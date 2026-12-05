@@ -20,6 +20,60 @@ data class ChineseDictEntry(
 )
 
 /**
+ * 可切换的两部词库。
+ *
+ * 两套库由不同的构建脚本生成，但 schema 完全一致（entry / alias / wordbook / def_gram），
+ * 所以切换只需要换库文件与文案，查询代码不用分叉。生词本存在各自的库里，互不影响。
+ */
+enum class ChineseDictionary(
+    val prefValue: String,
+    val title: String,
+    val edition: String,
+    val dbName: String,
+    val assetVersion: String,
+    val sourceNote: String,
+) {
+    MODERN(
+        prefValue = "modern",
+        title = "现代汉语词典",
+        edition = "第 7 版 · 现代汉语常用字词",
+        dbName = "zhdict.db",
+        assetVersion = "2",
+        sourceNote = "词库来源：现代汉语词典（第 7 版）mdx 资源 · pampas9000/ModernChineseDict",
+    ),
+    CLASSICAL(
+        prefValue = "classical",
+        title = "古代汉语词典",
+        edition = "第 2 版 · 文言字词与书证",
+        dbName = "gudict.db",
+        assetVersion = "1",
+        sourceNote = "词库来源：古代汉语词典（第 2 版）mdx 资源",
+    ),
+    ;
+
+    companion object {
+        fun fromPref(value: String?): ChineseDictionary =
+            entries.firstOrNull { it.prefValue == value } ?: MODERN
+    }
+}
+
+/** 词典选择只是这个页面的偏好，单独存一份 SharedPreferences，不挤进全站 DataStore。 */
+object ChineseDictionaryPrefs {
+    private const val FILE = "stb_zhdict"
+    private const val KEY = "selected_dictionary"
+
+    fun selected(context: Context): ChineseDictionary =
+        ChineseDictionary.fromPref(prefs(context).getString(KEY, null))
+
+    fun select(context: Context, dictionary: ChineseDictionary) {
+        prefs(context).edit().putString(KEY, dictionary.prefValue).apply()
+    }
+
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+}
+
+/**
  * 一次检索的结果。
  *
  * [entries] 是词条本身的命中（精确、别名、前缀、拼音），[related] 是释义主干里提到查询词的词条，
@@ -32,20 +86,23 @@ data class ChineseSearchResult(
 )
 
 /**
- * 离线汉语词库。
+ * 离线汉语词库，按 [dictionary] 打开现汉或古汉语的预置库。
  *
- * 数据来自 ModernChineseDict（https://github.com/pampas9000/ModernChineseDict）的
+ * 现汉词库来自 ModernChineseDict（https://github.com/pampas9000/ModernChineseDict）的
  * 《现代汉语词典》第 7 版 mdx 资源，构建期用 `tools/dictionary/build_zh_dict_db.py`
- * 把解包后的 7 万条词条摊平成预置 SQLite，随包发布。繁体、异体和 @@@LINK 重定向
+ * 把 7 万条词条摊平成预置 SQLite，随包发布；古汉语词库由 `build_gu_dict_db.py`
+ * 从《古代汉语词典》第 2 版 mdx 生成，schema 相同。繁体、异体和 @@@LINK 重定向
  * 都收进 alias 表，查「醜」也能落到「丑²」。
  *
  * 查询顺序：精确 → 别名 → 前缀 → 拼音 → 释义反查。前四步都走索引；释义反查不再用
  * `LIKE '%词%'` 扫全表，而是用构建期生成的 `def_gram` 倒排表（汉字二元组 → 词条 id），
- * 取查询词各二元组的交集后回表校验，7 万条规模基本在 1–5ms。
- * 释义反查只匹配 `definition_main`（去掉「：」后面的例句），所以「搜苹果出来一堆造句」
- * 的情况不会再有；结果另作一组展示，不与词条命中混排。
+ * 取查询词各二元组的交集后回表校验，几万条规模基本在 1–5ms。
+ * 释义反查只匹配 `definition_main`（不含例句/书证），结果另作一组展示，不与词条命中混排。
  */
-class ChineseDictionaryRepository(private val context: Context) {
+class ChineseDictionaryRepository(
+    private val context: Context,
+    private val dictionary: ChineseDictionary = ChineseDictionary.MODERN,
+) {
 
     private val reader = AssetReader(context)
 
@@ -54,19 +111,19 @@ class ChineseDictionaryRepository(private val context: Context) {
     /**
      * 词库版本标记：内置常量 + 覆盖层文件大小。
      *
-     * 词库不进日常更新通道（110 MB 量级），但万一通过内容包替换了，
+     * 词库不进日常更新通道（上百 MB 量级），但万一通过内容包替换了，
      * 文件大小变化会触发重新复制；生词本照旧先读出再写回。
      */
     private fun assetStamp(): String {
-        val overlaySize = reader.overlayFile("content/chinese/$DB_NAME")?.length() ?: 0L
-        return "$ASSET_VERSION:$overlaySize"
+        val overlaySize = reader.overlayFile("content/chinese/${dictionary.dbName}")?.length() ?: 0L
+        return "${dictionary.assetVersion}:$overlaySize"
     }
 
     private fun openPrebuilt(): SQLiteDatabase? {
-        val target = context.getDatabasePath(DB_NAME)
+        val target = context.getDatabasePath(dictionary.dbName)
         return runCatching {
             target.parentFile?.mkdirs()
-            val stamp = File(target.parentFile, "$DB_NAME.version")
+            val stamp = File(target.parentFile, "${dictionary.dbName}.version")
             val cached = if (stamp.exists()) stamp.readText().trim() else ""
             if (!target.exists() || cached != assetStamp()) {
                 // 生词本和预置库同库，覆盖前先读出来，复制完再写回。
@@ -82,9 +139,9 @@ class ChineseDictionaryRepository(private val context: Context) {
     }
 
     private fun copyAsset(target: File) {
-        val tmp = File(target.parentFile, "$DB_NAME.tmp")
+        val tmp = File(target.parentFile, "${dictionary.dbName}.tmp")
         // 覆盖层里有新词库就用它，否则回落到 APK 内置
-        reader.open("content/chinese/$DB_NAME").use { input ->
+        reader.open("content/chinese/${dictionary.dbName}").use { input ->
             tmp.outputStream().use { output -> input.copyTo(output, 64 * 1024) }
         }
         if (target.exists()) target.delete()
@@ -425,10 +482,6 @@ class ChineseDictionaryRepository(private val context: Context) {
 
     private companion object {
         const val TAG = "ChineseDictionaryRepo"
-        const val DB_NAME = "zhdict.db"
-
-        /** 词库 schema 版本：2 起带 definition_main 与 def_gram 倒排表，旧包需要重新复制 assets。 */
-        const val ASSET_VERSION = "2"
         const val ENTRY_COLUMNS = "id, key, word, pinyin, traditional, variants, definition"
 
         /** 释义反查最多给几条：再多也只是重复「某字释义里提过这个词」，没有查阅价值。 */

@@ -38,6 +38,7 @@ CST = timezone(timedelta(hours=8))
 DATASETS: list[tuple[str, str, str]] = [
     ("chinese.poetry", "chinese/poems.json", "json"),
     ("chinese.dict", "chinese/zhdict.db", "sqlite"),
+    ("chinese.classical-dict", "chinese/gudict.db", "sqlite"),
     ("english.dict", "english/dict.db", "sqlite"),
     ("english.grammar", "english/grammar.json", "json"),
     ("chemistry.equation", "chemistry/equations.json", "json"),

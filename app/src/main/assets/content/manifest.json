@@ -1,9 +1,9 @@
 {
   "schema": 2,
-  "contentVersion": 7,
+  "contentVersion": 8,
   "versionName": "2026.12.06",
   "minAppVersionCode": 3,
-  "builtAt": "2026-12-06T07:13:43+08:00",
+  "builtAt": "2026-12-06T07:26:54+08:00",
   "notes": "内置内容基线，云端发布新版本后会被覆盖层替换",
   "datasets": [
     {
@@ -29,6 +29,14 @@
       "sha256": "6ce120fd1fc060eb4c1753868eaf10788a374a3e2b88799ee13676ae43f89b39",
       "kind": "json",
       "version": 2
+    },
+    {
+      "id": "chinese.classical-dict",
+      "path": "content/chinese/gudict.db",
+      "bytes": 21725184,
+      "sha256": "2bc6c4ff6a7b7317e2357acf2834b39518ba167b03e3e8dd15e99eab1ed70a05",
+      "kind": "sqlite",
+      "version": 1
     },
     {
       "id": "chinese.poetry",

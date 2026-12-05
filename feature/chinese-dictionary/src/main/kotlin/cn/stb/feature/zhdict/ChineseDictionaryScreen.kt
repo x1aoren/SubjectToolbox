@@ -1,6 +1,7 @@
 package cn.stb.feature.zhdict
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,12 +23,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,6 +48,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
@@ -93,10 +98,12 @@ private const val PAGE_SIZE = 60
 @Composable
 fun ChineseDictionaryScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-    val repository = remember { ChineseDictionaryRepository(context) }
+    var dictionary by remember { mutableStateOf(ChineseDictionaryPrefs.selected(context)) }
+    val repository = remember(dictionary) { ChineseDictionaryRepository(context, dictionary) }
 
     var query by rememberSaveable { mutableStateOf("") }
     var savedOnly by rememberSaveable { mutableStateOf(false) }
+    var settingsOpen by remember { mutableStateOf(false) }
     var entries by remember { mutableStateOf<List<ChineseDictEntry>>(emptyList()) }
     var related by remember { mutableStateOf<List<ChineseDictEntry>>(emptyList()) }
     // 释义反查结果默认收起：它们只是「某个字的释义里提过这个词」，不该和词条命中抢位置。
@@ -106,9 +113,9 @@ fun ChineseDictionaryScreen(onBack: () -> Unit) {
     var total by remember { mutableStateOf(0) }
     var loading by remember { mutableStateOf(true) }
     var hasMore by remember { mutableStateOf(false) }
-    var limit by remember(query, savedOnly) { mutableStateOf(PAGE_SIZE) }
+    var limit by remember(dictionary, query, savedOnly) { mutableStateOf(PAGE_SIZE) }
 
-    LaunchedEffect(query, savedOnly, limit) {
+    LaunchedEffect(dictionary, query, savedOnly, limit) {
         loading = true
         // 释义反查走倒排索引，但拼音/前缀仍是全表范围扫描，防抖 300ms 避免每敲一个字都查一次。
         delay(300)
@@ -137,6 +144,27 @@ fun ChineseDictionaryScreen(onBack: () -> Unit) {
         loading = false
     }
 
+    if (settingsOpen) {
+        DictionarySettingsDialog(
+            current = dictionary,
+            onPick = { next ->
+                settingsOpen = false
+                if (next != dictionary) {
+                    ChineseDictionaryPrefs.select(context, next)
+                    dictionary = next
+                    query = ""
+                    savedOnly = false
+                    entries = emptyList()
+                    related = emptyList()
+                    selected = null
+                    total = 0
+                    loading = true
+                }
+            },
+            onDismiss = { settingsOpen = false },
+        )
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -145,7 +173,11 @@ fun ChineseDictionaryScreen(onBack: () -> Unit) {
                     Column {
                         Text("汉语词典")
                         Text(
-                            text = if (total > 0) "现代汉语词典 · 共 $total 条" else "本地词库",
+                            text = when {
+                                loading && total == 0 -> "正在载入${dictionary.title}"
+                                total > 0 -> "${dictionary.title} · 共 $total 条"
+                                else -> "本地词库"
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -154,6 +186,11 @@ fun ChineseDictionaryScreen(onBack: () -> Unit) {
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { settingsOpen = true }) {
+                        Icon(Icons.Filled.Settings, contentDescription = "切换词典")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -237,6 +274,7 @@ fun ChineseDictionaryScreen(onBack: () -> Unit) {
                                 EntryDetail(
                                     entry = it,
                                     saved = it.key in savedKeys,
+                                    sourceNote = dictionary.sourceNote,
                                     onToggleSave = {
                                         val now = repository.toggleSaved(it.key)
                                         savedKeys = if (now) savedKeys + it.key else savedKeys - it.key
@@ -270,6 +308,7 @@ fun ChineseDictionaryScreen(onBack: () -> Unit) {
                             EntryDetail(
                                 entry = selected!!,
                                 saved = selected!!.key in savedKeys,
+                                sourceNote = dictionary.sourceNote,
                                 onToggleSave = {
                                     val entry = selected!!
                                     val now = repository.toggleSaved(entry.key)
@@ -283,6 +322,51 @@ fun ChineseDictionaryScreen(onBack: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun DictionarySettingsDialog(
+    current: ChineseDictionary,
+    onPick: (ChineseDictionary) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("切换词典") },
+        text = {
+            Column {
+                ChineseDictionary.entries.forEach { item ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable { onPick(item) }
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = item == current, onClick = { onPick(item) })
+                        Column(modifier = Modifier.padding(start = 4.dp)) {
+                            Text(item.title, style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                item.edition,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = "生词本按词典分开保存，切换不会互相覆盖。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 10.dp),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("关闭") }
+        },
+    )
 }
 
 @Composable
@@ -442,6 +526,7 @@ private fun EntryRow(
 private fun EntryDetail(
     entry: ChineseDictEntry,
     saved: Boolean,
+    sourceNote: String,
     onToggleSave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -497,7 +582,7 @@ private fun EntryDetail(
 
         Spacer(Modifier.height(28.dp))
         Text(
-            text = "词库来源：现代汉语词典（第 7 版）mdx 资源 · pampas9000/ModernChineseDict",
+            text = sourceNote,
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
         )
@@ -555,5 +640,5 @@ private fun buildDefinitionText(text: String, accent: Color): AnnotatedString = 
 }
 
 private val DEFINITION_MARKER = Regex(
-    "([\\u2460-\\u2473\\u3251-\\u325F\\u32B1-\\u32BF]|〔[^〕]{1,8}〕|【[^】]{1,12}】)",
+    "([\\u2460-\\u2473\\u2776-\\u277F\\u3251-\\u325F\\u32B1-\\u32BF]|〔[^〕]{1,8}〕|【[^】]{1,12}】)",
 )

@@ -65,7 +65,7 @@ class DictionaryToolProvider : ToolProvider {
     override val spec = ToolSpec(
         id = ToolId("english.dictionary"),
         subjectId = SubjectId("english"),
-        title = "词典",
+        title = "英汉词典",
         summary = "英汉释义 · 音标例句 · 本地生词本",
         glyph = "词",
         icon = ToolIcon.DICTIONARY,
@@ -129,7 +129,7 @@ fun DictionaryScreen(onBack: () -> Unit) {
             TopAppBar(
                 title = {
                     Column {
-                        Text("英语词典")
+                        Text("英汉词典")
                         Text(
                             text = if (total > 0) "ECDICT 词库 · 共 $total 条" else "本地词库",
                             style = MaterialTheme.typography.bodySmall,
