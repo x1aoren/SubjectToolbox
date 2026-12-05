@@ -11,6 +11,9 @@
     "初中"
    ],
    "chapter": "代数",
+   "topics": [
+    "乘法公式"
+   ],
    "name": "完全平方公式",
    "latex": "(a \\pm b)^2 = a^2 \\pm 2ab + b^2",
    "plain": "(a ± b)² = a² ± 2ab + b²",
@@ -36,6 +39,9 @@
     "初中"
    ],
    "chapter": "代数",
+   "topics": [
+    "乘法公式"
+   ],
    "name": "平方差公式",
    "latex": "a^2 - b^2 = (a + b)(a - b)",
    "plain": "a² - b² = (a + b)(a - b)",
@@ -61,6 +67,9 @@
     "初中"
    ],
    "chapter": "代数",
+   "topics": [
+    "乘法公式"
+   ],
    "name": "立方和公式",
    "latex": "a^3 + b^3 = (a + b)(a^2 - ab + b^2)",
    "plain": "a³ + b³ = (a + b)(a² - ab + b²)",
@@ -86,6 +95,9 @@
     "初中"
    ],
    "chapter": "代数",
+   "topics": [
+    "乘法公式"
+   ],
    "name": "立方差公式",
    "latex": "a^3 - b^3 = (a - b)(a^2 + ab + b^2)",
    "plain": "a³ - b³ = (a - b)(a² + ab + b²)",
@@ -111,6 +123,9 @@
     "初中"
    ],
    "chapter": "代数",
+   "topics": [
+    "一元一次方程"
+   ],
    "name": "一元一次方程",
    "latex": "ax + b = 0, \\quad x = -\\frac{b}{a}",
    "plain": "ax + b = 0，解为 x = -b/a",
@@ -141,6 +156,9 @@
     "初中"
    ],
    "chapter": "代数",
+   "topics": [
+    "二元一次方程组"
+   ],
    "name": "二元一次方程组（代入法）",
    "latex": "\\begin{cases} ax + by = c \\\\ dx + ey = f \\end{cases}",
    "plain": "ax + by = c, dx + ey = f",
@@ -171,6 +189,9 @@
     "初中"
    ],
    "chapter": "代数",
+   "topics": [
+    "幂的运算"
+   ],
    "name": "幂的乘法法则",
    "latex": "a^m \\times a^n = a^{m+n}",
    "plain": "aᵐ × aⁿ = aᵐ⁺ⁿ",
@@ -196,6 +217,9 @@
     "初中"
    ],
    "chapter": "代数",
+   "topics": [
+    "幂的运算"
+   ],
    "name": "幂的除法法则",
    "latex": "a^m \\div a^n = a^{m-n}",
    "plain": "aᵐ ÷ aⁿ = aᵐ⁻ⁿ",
@@ -221,6 +245,9 @@
     "初中"
    ],
    "chapter": "代数",
+   "topics": [
+    "幂的运算"
+   ],
    "name": "幂的乘方法则",
    "latex": "(a^m)^n = a^{mn}",
    "plain": "(aᵐ)ⁿ = aᵐⁿ",
@@ -246,6 +273,9 @@
     "初中"
    ],
    "chapter": "代数",
+   "topics": [
+    "分式运算"
+   ],
    "name": "分式加减法",
    "latex": "\\frac{a}{b} \\pm \\frac{c}{d} = \\frac{ad \\pm bc}{bd}",
    "plain": "a/b ± c/d = (ad ± bc) / bd",
@@ -271,6 +301,9 @@
     "初中"
    ],
    "chapter": "几何",
+   "topics": [
+    "勾股定理"
+   ],
    "name": "勾股定理",
    "latex": "a^2 + b^2 = c^2",
    "plain": "a² + b² = c²",
@@ -301,6 +334,9 @@
     "初中"
    ],
    "chapter": "几何",
+   "topics": [
+    "圆"
+   ],
    "name": "圆的面积公式",
    "latex": "S = \\pi r^2",
    "plain": "S = πr²",
@@ -331,6 +367,9 @@
     "初中"
    ],
    "chapter": "几何",
+   "topics": [
+    "三角形"
+   ],
    "name": "三角形内角和",
    "latex": "\\angle A + \\angle B + \\angle C = 180^\\circ",
    "plain": "∠A + ∠B + ∠C = 180°",
@@ -351,6 +390,9 @@
     "初中"
    ],
    "chapter": "几何",
+   "topics": [
+    "三角形"
+   ],
    "name": "三角形外角和",
    "latex": "\\text{外角} = \\text{不相邻两内角之和}",
    "plain": "外角 = 不相邻两内角之和",
@@ -371,6 +413,9 @@
     "初中"
    ],
    "chapter": "几何",
+   "topics": [
+    "多边形"
+   ],
    "name": "多边形内角和",
    "latex": "\\text{内角和} = (n - 2) \\times 180^\\circ",
    "plain": "内角和 = (n - 2) × 180°",
@@ -391,6 +436,9 @@
     "初中"
    ],
    "chapter": "几何",
+   "topics": [
+    "多边形"
+   ],
    "name": "多边形外角和",
    "latex": "\\text{外角和} = 360^\\circ",
    "plain": "外角和 = 360°",
@@ -411,6 +459,9 @@
     "初中"
    ],
    "chapter": "几何",
+   "topics": [
+    "圆"
+   ],
    "name": "扇形面积",
    "latex": "S = \\frac{n}{360} \\times \\pi r^2 = \\frac{1}{2}lr",
    "plain": "S = (n/360) × πr² = (1/2)lr",
@@ -446,6 +497,9 @@
     "初中"
    ],
    "chapter": "几何",
+   "topics": [
+    "圆"
+   ],
    "name": "扇形弧长",
    "latex": "l = \\frac{n}{360} \\times 2\\pi r = \\frac{n\\pi r}{180}",
    "plain": "l = (n/360) × 2πr = (nπr)/180",
@@ -476,6 +530,9 @@
     "初中"
    ],
    "chapter": "几何",
+   "topics": [
+    "柱体与锥体"
+   ],
    "name": "圆柱体积",
    "latex": "V = \\pi r^2 h",
    "plain": "V = πr²h",
@@ -506,6 +563,9 @@
     "初中"
    ],
    "chapter": "几何",
+   "topics": [
+    "柱体与锥体"
+   ],
    "name": "圆柱表面积",
    "latex": "S = 2\\pi r^2 + 2\\pi rh = 2\\pi r(r + h)",
    "plain": "S = 2πr² + 2πrh = 2πr(r + h)",
@@ -536,6 +596,9 @@
     "初中"
    ],
    "chapter": "几何",
+   "topics": [
+    "柱体与锥体"
+   ],
    "name": "圆锥体积",
    "latex": "V = \\frac{1}{3}\\pi r^2 h",
    "plain": "V = (1/3)πr²h",
@@ -566,6 +629,9 @@
     "初中"
    ],
    "chapter": "几何",
+   "topics": [
+    "柱体与锥体"
+   ],
    "name": "圆锥侧面积",
    "latex": "S = \\pi rl",
    "plain": "S = πrl",
@@ -597,6 +663,9 @@
     "高中"
    ],
    "chapter": "几何",
+   "topics": [
+    "球"
+   ],
    "name": "球体积",
    "latex": "V = \\frac{4}{3}\\pi r^3",
    "plain": "V = (4/3)πr³",
@@ -623,6 +692,9 @@
     "高中"
    ],
    "chapter": "几何",
+   "topics": [
+    "球"
+   ],
    "name": "球表面积",
    "latex": "S = 4\\pi r^2",
    "plain": "S = 4πr²",
@@ -648,6 +720,9 @@
     "初中"
    ],
    "chapter": "几何",
+   "topics": [
+    "相似与全等"
+   ],
    "name": "相似三角形性质",
    "latex": "\\frac{a_1}{a_2} = \\frac{b_1}{b_2} = \\frac{c_1}{c_2}",
    "plain": "对应边成比例，对应角相等",
@@ -673,6 +748,9 @@
     "高中"
    ],
    "chapter": "代数",
+   "topics": [
+    "一元二次方程"
+   ],
    "name": "一元二次方程求根公式",
    "latex": "x = \\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}",
    "plain": "x = (-b ± √(b²-4ac)) / 2a",
@@ -702,7 +780,10 @@
    "grades": [
     "高中"
    ],
-   "chapter": "代数",
+   "chapter": "数列",
+   "topics": [
+    "等比数列"
+   ],
    "name": "等比数列求和公式",
    "latex": "S = a_1\\frac{1-q^n}{1-q}",
    "plain": "S = a₁(1-qⁿ)/(1-q)",
@@ -738,6 +819,9 @@
     "高中"
    ],
    "chapter": "函数",
+   "topics": [
+    "指数函数"
+   ],
    "name": "指数函数",
    "latex": "y = a^x \\quad (a > 0, a \\neq 1)",
    "plain": "y = aˣ (a > 0, a ≠ 1)",
@@ -768,6 +852,9 @@
     "高中"
    ],
    "chapter": "函数",
+   "topics": [
+    "对数函数"
+   ],
    "name": "对数函数",
    "latex": "y = \\log_a x \\quad (a > 0, a \\neq 1, x > 0)",
    "plain": "y = logₐx (a > 0, a ≠ 1, x > 0)",
@@ -798,6 +885,9 @@
     "高中"
    ],
    "chapter": "函数",
+   "topics": [
+    "对数函数"
+   ],
    "name": "对数运算法则",
    "latex": "\\log_a(MN) = \\log_a M + \\log_a N, \\quad \\log_a(M/N) = \\log_a M - \\log_a N, \\quad \\log_a M^n = n\\log_a M",
    "plain": "logₐ(MN) = logₐM + logₐN, logₐ(M/N) = logₐM - logₐN, logₐMⁿ = nlogₐM",
@@ -828,6 +918,9 @@
     "高中"
    ],
    "chapter": "函数",
+   "topics": [
+    "对数函数"
+   ],
    "name": "换底公式",
    "latex": "\\log_a b = \\frac{\\log_c b}{\\log_c a}",
    "plain": "logₐb = logᵢb / logᵢa",
@@ -853,6 +946,9 @@
     "高中"
    ],
    "chapter": "函数",
+   "topics": [
+    "幂函数"
+   ],
    "name": "幂函数",
    "latex": "y = x^n",
    "plain": "y = xⁿ",
@@ -883,6 +979,9 @@
     "高中"
    ],
    "chapter": "三角函数",
+   "topics": [
+    "图像与性质"
+   ],
    "name": "正弦函数",
    "latex": "y = \\sin x",
    "plain": "y = sin x",
@@ -908,6 +1007,9 @@
     "高中"
    ],
    "chapter": "三角函数",
+   "topics": [
+    "图像与性质"
+   ],
    "name": "余弦函数",
    "latex": "y = \\cos x",
    "plain": "y = cos x",
@@ -933,6 +1035,9 @@
     "高中"
    ],
    "chapter": "三角函数",
+   "topics": [
+    "图像与性质"
+   ],
    "name": "正切函数",
    "latex": "y = \\tan x = \\frac{\\sin x}{\\cos x}",
    "plain": "y = tan x = sin x / cos x",
@@ -958,6 +1063,9 @@
     "高中"
    ],
    "chapter": "三角函数",
+   "topics": [
+    "同角关系"
+   ],
    "name": "同角三角函数基本关系",
    "latex": "\\sin^2 \\alpha + \\cos^2 \\alpha = 1, \\quad \\tan \\alpha = \\frac{\\sin \\alpha}{\\cos \\alpha}",
    "plain": "sin²α + cos²α = 1, tan α = sin α / cos α",
@@ -978,6 +1086,9 @@
     "高中"
    ],
    "chapter": "三角函数",
+   "topics": [
+    "和差角公式"
+   ],
    "name": "两角和公式",
    "latex": "\\sin(\\alpha \\pm \\beta) = \\sin \\alpha \\cos \\beta \\pm \\cos \\alpha \\sin \\beta, \\quad \\cos(\\alpha \\pm \\beta) = \\cos \\alpha \\cos \\beta \\mp \\sin \\alpha \\sin \\beta",
    "plain": "sin(α ± β) = sin α cos β ± cos α sin β, cos(α ± β) = cos α cos β ∓ sin α sin β",
@@ -998,6 +1109,9 @@
     "高中"
    ],
    "chapter": "三角函数",
+   "topics": [
+    "和差角公式"
+   ],
    "name": "两角差公式",
    "latex": "\\tan(\\alpha \\pm \\beta) = \\frac{\\tan \\alpha \\pm \\tan \\beta}{1 \\mp \\tan \\alpha \\tan \\beta}",
    "plain": "tan(α ± β) = (tan α ± tan β) / (1 ∓ tan α tan β)",
@@ -1018,6 +1132,9 @@
     "高中"
    ],
    "chapter": "三角函数",
+   "topics": [
+    "倍角与半角"
+   ],
    "name": "二倍角公式",
    "latex": "\\sin 2\\alpha = 2\\sin \\alpha \\cos \\alpha, \\quad \\cos 2\\alpha = \\cos^2 \\alpha - \\sin^2 \\alpha = 2\\cos^2 \\alpha - 1 = 1 - 2\\sin^2 \\alpha, \\quad \\tan 2\\alpha = \\frac{2\\tan \\alpha}{1 - \\tan^2 \\alpha}",
    "plain": "sin 2α = 2 sin α cos α, cos 2α = cos²α - sin²α = 2cos²α - 1 = 1 - 2sin²α, tan 2α = 2tan α / (1 - tan²α)",
@@ -1038,6 +1155,9 @@
     "高中"
    ],
    "chapter": "三角函数",
+   "topics": [
+    "倍角与半角"
+   ],
    "name": "半角公式",
    "latex": "\\sin^2 \\frac{\\alpha}{2} = \\frac{1 - \\cos \\alpha}{2}, \\quad \\cos^2 \\frac{\\alpha}{2} = \\frac{1 + \\cos \\alpha}{2}, \\quad \\tan \\frac{\\alpha}{2} = \\frac{\\sin \\alpha}{1 + \\cos \\alpha}",
    "plain": "sin²(α/2) = (1 - cos α) / 2, cos²(α/2) = (1 + cos α) / 2, tan(α/2) = sin α / (1 + cos α)",
@@ -1058,6 +1178,9 @@
     "高中"
    ],
    "chapter": "三角函数",
+   "topics": [
+    "诱导公式"
+   ],
    "name": "诱导公式",
    "latex": "\\sin(\\frac{\\pi}{2} \\pm \\alpha) = \\cos \\alpha, \\quad \\cos(\\frac{\\pi}{2} \\pm \\alpha) = \\mp \\sin \\alpha, \\quad \\sin(\\pi \\pm \\alpha) = \\mp \\sin \\alpha, \\quad \\cos(\\pi \\pm \\alpha) = -\\cos \\alpha",
    "plain": "sin(π/2 ± α) = cos α, cos(π/2 ± α) = ∓ sin α, sin(π ± α) = ∓ sin α, cos(π ± α) = -cos α",
@@ -1078,6 +1201,9 @@
     "高中"
    ],
    "chapter": "三角函数",
+   "topics": [
+    "解三角形"
+   ],
    "name": "正弦定理",
    "latex": "\\frac{a}{\\sin A} = \\frac{b}{\\sin B} = \\frac{c}{\\sin C} = 2R",
    "plain": "a / sin A = b / sin B = c / sin C = 2R",
@@ -1108,6 +1234,9 @@
     "高中"
    ],
    "chapter": "三角函数",
+   "topics": [
+    "解三角形"
+   ],
    "name": "余弦定理",
    "latex": "a^2 = b^2 + c^2 - 2bc\\cos A",
    "plain": "a² = b² + c² - 2bc cos A",
@@ -1133,6 +1262,9 @@
     "高中"
    ],
    "chapter": "三角函数",
+   "topics": [
+    "积化和差与和差化积"
+   ],
    "name": "积化和差公式",
    "latex": "\\sin \\alpha \\cos \\beta = \\frac{1}{2}[\\sin(\\alpha+\\beta) + \\sin(\\alpha-\\beta)], \\quad \\cos \\alpha \\sin \\beta = \\frac{1}{2}[\\sin(\\alpha+\\beta) - \\sin(\\alpha-\\beta)], \\quad \\cos \\alpha \\cos \\beta = \\frac{1}{2}[\\cos(\\alpha+\\beta) + \\cos(\\alpha-\\beta)], \\quad \\sin \\alpha \\sin \\beta = -\\frac{1}{2}[\\cos(\\alpha+\\beta) - \\cos(\\alpha-\\beta)]",
    "plain": "sin α cos β = ½[sin(α+β) + sin(α-β)], cos α sin β = ½[sin(α+β) - sin(α-β)], cos α cos β = ½[cos(α+β) + cos(α-β)], sin α sin β = -½[cos(α+β) - cos(α-β)]",
@@ -1153,6 +1285,9 @@
     "高中"
    ],
    "chapter": "三角函数",
+   "topics": [
+    "积化和差与和差化积"
+   ],
    "name": "和差化积公式",
    "latex": "\\sin \\alpha + \\sin \\beta = 2\\sin\\frac{\\alpha+\\beta}{2}\\cos\\frac{\\alpha-\\beta}{2}, \\quad \\sin \\alpha - \\sin \\beta = 2\\cos\\frac{\\alpha+\\beta}{2}\\sin\\frac{\\alpha-\\beta}{2}, \\quad \\cos \\alpha + \\cos \\beta = 2\\cos\\frac{\\alpha+\\beta}{2}\\cos\\frac{\\alpha-\\beta}{2}, \\quad \\cos \\alpha - \\cos \\beta = -2\\sin\\frac{\\alpha+\\beta}{2}\\sin\\frac{\\alpha-\\beta}{2}",
    "plain": "sin α + sin β = 2sin[(α+β)/2]cos[(α-β)/2], sin α - sin β = 2cos[(α+β)/2]sin[(α-β)/2], cos α + cos β = 2cos[(α+β)/2]cos[(α-β)/2], cos α - cos β = -2sin[(α+β)/2]sin[(α-β)/2]",
@@ -1172,7 +1307,10 @@
    "grades": [
     "高中"
    ],
-   "chapter": "几何",
+   "chapter": "解析几何",
+   "topics": [
+    "椭圆"
+   ],
    "name": "椭圆面积",
    "latex": "S = \\pi ab",
    "plain": "S = πab",
@@ -1208,6 +1346,9 @@
     "高中"
    ],
    "chapter": "立体几何",
+   "topics": [
+    "表面积与体积"
+   ],
    "name": "棱柱体积",
    "latex": "V = Sh",
    "plain": "V = Sh",
@@ -1238,6 +1379,9 @@
     "高中"
    ],
    "chapter": "立体几何",
+   "topics": [
+    "表面积与体积"
+   ],
    "name": "棱锥体积",
    "latex": "V = \\frac{1}{3}Sh",
    "plain": "V = (1/3)Sh",
@@ -1268,6 +1412,9 @@
     "高中"
    ],
    "chapter": "立体几何",
+   "topics": [
+    "表面积与体积"
+   ],
    "name": "正四面体体积",
    "latex": "V = \\frac{\\sqrt{2}}{12}a^3",
    "plain": "V = (√2/12)a³",
@@ -1293,6 +1440,9 @@
     "高中"
    ],
    "chapter": "立体几何",
+   "topics": [
+    "表面积与体积"
+   ],
    "name": "正六面体（正方体）体积",
    "latex": "V = a^3",
    "plain": "V = a³",
@@ -1318,6 +1468,9 @@
     "高中"
    ],
    "chapter": "立体几何",
+   "topics": [
+    "表面积与体积"
+   ],
    "name": "正八面体体积",
    "latex": "V = \\frac{\\sqrt{2}}{3}a^3",
    "plain": "V = (√2/3)a³",
@@ -1343,6 +1496,9 @@
     "高中"
    ],
    "chapter": "立体几何",
+   "topics": [
+    "表面积与体积"
+   ],
    "name": "圆台体积",
    "latex": "V = \\frac{1}{3}\\pi h(r_1^2 + r_1r_2 + r_2^2)",
    "plain": "V = (1/3)πh(r₁² + r₁r₂ + r₂²)",
@@ -1378,6 +1534,9 @@
     "高中"
    ],
    "chapter": "立体几何",
+   "topics": [
+    "表面积与体积"
+   ],
    "name": "圆台侧面积",
    "latex": "S = \\pi l(r_1 + r_2)",
    "plain": "S = πl(r₁ + r₂)",
@@ -1413,6 +1572,9 @@
     "高中"
    ],
    "chapter": "立体几何",
+   "topics": [
+    "球与球冠"
+   ],
    "name": "球冠体积",
    "latex": "V = \\frac{1}{3}\\pi h^2(3r - h)",
    "plain": "V = (1/3)πh²(3r - h)",
@@ -1443,6 +1605,9 @@
     "高中"
    ],
    "chapter": "立体几何",
+   "topics": [
+    "球与球冠"
+   ],
    "name": "球冠面积",
    "latex": "S = 2\\pi rh",
    "plain": "S = 2πrh",
@@ -1472,7 +1637,10 @@
    "grades": [
     "高中"
    ],
-   "chapter": "统计",
+   "chapter": "概率统计",
+   "topics": [
+    "统计与回归"
+   ],
    "name": "平均值公式",
    "latex": "\\bar{x} = \\frac{x_1 + x_2 + \\cdots + x_n}{n}",
    "plain": "x̄ = (x₁ + x₂ + ... + xₙ) / n",
@@ -1503,6 +1671,9 @@
     "初中"
    ],
    "chapter": "基础",
+   "topics": [
+    "密度"
+   ],
    "name": "密度公式",
    "latex": "\\rho = \\frac{m}{V}",
    "plain": "ρ = m/V",
@@ -1533,6 +1704,9 @@
     "初中"
    ],
    "chapter": "基础",
+   "topics": [
+    "压强与浮力"
+   ],
    "name": "压强公式",
    "latex": "p = \\frac{F}{S}",
    "plain": "p = F/S",
@@ -1563,6 +1737,9 @@
     "初中"
    ],
    "chapter": "基础",
+   "topics": [
+    "压强与浮力"
+   ],
    "name": "液体压强公式",
    "latex": "p = \\rho gh",
    "plain": "p = ρgh",
@@ -1598,6 +1775,9 @@
     "初中"
    ],
    "chapter": "基础",
+   "topics": [
+    "压强与浮力"
+   ],
    "name": "浮力公式（阿基米德原理）",
    "latex": "F_{\\text{浮}} = \\rho_{\\text{液}} g V_{\\text{排}}",
    "plain": "F浮 = ρ液gV排",
@@ -1633,6 +1813,9 @@
     "初中"
    ],
    "chapter": "基础",
+   "topics": [
+    "功和功率"
+   ],
    "name": "功的公式",
    "latex": "W = Fs",
    "plain": "W = Fs",
@@ -1663,6 +1846,9 @@
     "初中"
    ],
    "chapter": "基础",
+   "topics": [
+    "功和功率"
+   ],
    "name": "功率公式",
    "latex": "P = \\frac{W}{t} = Fv",
    "plain": "P = W/t = Fv",
@@ -1703,6 +1889,9 @@
     "初中"
    ],
    "chapter": "基础",
+   "topics": [
+    "功和功率"
+   ],
    "name": "机械效率",
    "latex": "\\eta = \\frac{W_{\\text{有用}}}{W_{\\text{总}}} \\times 100\\%",
    "plain": "η = (W有用/W总) × 100%",
@@ -1733,6 +1922,9 @@
     "初中"
    ],
    "chapter": "基础",
+   "topics": [
+    "简单机械"
+   ],
    "name": "杠杆平衡条件",
    "latex": "F_1 l_1 = F_2 l_2",
    "plain": "F₁l₁ = F₂l₂",
@@ -1758,6 +1950,9 @@
     "初中"
    ],
    "chapter": "热学",
+   "topics": [
+    "热量的计算"
+   ],
    "name": "比热容公式",
    "latex": "Q = cm\\Delta t",
    "plain": "Q = cmΔt",
@@ -1793,6 +1988,9 @@
     "初中"
    ],
    "chapter": "热学",
+   "topics": [
+    "热量的计算"
+   ],
    "name": "热值公式",
    "latex": "Q = qm",
    "plain": "Q = qm",
@@ -1823,6 +2021,9 @@
     "初中"
    ],
    "chapter": "电学",
+   "topics": [
+    "欧姆定律"
+   ],
    "name": "欧姆定律",
    "latex": "I = \\frac{U}{R}",
    "plain": "I = U/R",
@@ -1853,6 +2054,9 @@
     "初中"
    ],
    "chapter": "电学",
+   "topics": [
+    "电功与电功率"
+   ],
    "name": "电功公式",
    "latex": "W = UIt = Pt",
    "plain": "W = UIt = Pt",
@@ -1893,6 +2097,9 @@
     "初中"
    ],
    "chapter": "电学",
+   "topics": [
+    "电功与电功率"
+   ],
    "name": "电功率公式",
    "latex": "P = UI = I^2R = \\frac{U^2}{R}",
    "plain": "P = UI = I²R = U²/R",
@@ -1928,6 +2135,9 @@
     "初中"
    ],
    "chapter": "电学",
+   "topics": [
+    "串并联电路"
+   ],
    "name": "串联电路总电阻",
    "latex": "R = R_1 + R_2 + \\cdots + R_n",
    "plain": "R = R₁ + R₂ + ... + Rₙ",
@@ -1953,6 +2163,9 @@
     "初中"
    ],
    "chapter": "电学",
+   "topics": [
+    "串并联电路"
+   ],
    "name": "并联电路总电阻",
    "latex": "\\frac{1}{R} = \\frac{1}{R_1} + \\frac{1}{R_2} + \\cdots + \\frac{1}{R_n}",
    "plain": "1/R = 1/R₁ + 1/R₂ + ... + 1/Rₙ",
@@ -1978,6 +2191,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "牛顿运动定律"
+   ],
    "name": "牛顿第二定律",
    "latex": "F = ma",
    "plain": "F = ma",
@@ -2008,6 +2224,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "功和能"
+   ],
    "name": "动能公式",
    "latex": "E_k = \\frac{1}{2}mv^2",
    "plain": "Ek = ½mv²",
@@ -2038,6 +2257,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "万有引力与航天"
+   ],
    "name": "万有引力定律",
    "latex": "F = G\\frac{m_1m_2}{r^2}",
    "plain": "F = G(m₁m₂)/r²",
@@ -2078,6 +2300,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "匀变速直线运动"
+   ],
    "name": "匀变速直线运动速度公式",
    "latex": "v = v_0 + at",
    "plain": "v = v₀ + at",
@@ -2113,6 +2338,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "匀变速直线运动"
+   ],
    "name": "匀变速直线运动位移公式",
    "latex": "s = v_0t + \\frac{1}{2}at^2",
    "plain": "s = v₀t + (1/2)at²",
@@ -2148,6 +2376,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "匀变速直线运动"
+   ],
    "name": "匀变速直线运动速度位移关系",
    "latex": "v^2 = v_0^2 + 2as",
    "plain": "v² = v₀² + 2as",
@@ -2183,6 +2414,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "自由落体与抛体"
+   ],
    "name": "自由落体运动",
    "latex": "v = gt, \\quad h = \\frac{1}{2}gt^2, \\quad v^2 = 2gh",
    "plain": "v = gt, h = (1/2)gt², v² = 2gh",
@@ -2218,6 +2452,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "自由落体与抛体"
+   ],
    "name": "平抛运动",
    "latex": "x = v_0t, \\quad y = \\frac{1}{2}gt^2, \\quad v_x = v_0, \\quad v_y = gt",
    "plain": "x = v₀t, y = (1/2)gt², vₓ = v₀, vᵧ = gt",
@@ -2263,6 +2500,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "圆周运动"
+   ],
    "name": "向心力公式",
    "latex": "F = \\frac{mv^2}{r} = m\\omega^2r = \\frac{4\\pi^2mr}{T^2}",
    "plain": "F = mv²/r = mω²r = 4π²mr/T²",
@@ -2308,6 +2548,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "万有引力与航天"
+   ],
    "name": "万有引力提供向心力",
    "latex": "G\\frac{Mm}{r^2} = \\frac{mv^2}{r} = m\\omega^2r",
    "plain": "GMm/r² = mv²/r = mω²r",
@@ -2353,6 +2596,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "万有引力与航天"
+   ],
    "name": "开普勒第三定律",
    "latex": "\\frac{T^2}{r^3} = \\frac{4\\pi^2}{GM} = \\text{常数}",
    "plain": "T²/r³ = 4π²/(GM) = 常数",
@@ -2388,6 +2634,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "动量与冲量"
+   ],
    "name": "动量定理",
    "latex": "Ft = mv - mv_0 = \\Delta p",
    "plain": "Ft = mv - mv₀ = Δp",
@@ -2433,6 +2682,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "动量与冲量"
+   ],
    "name": "动量守恒定律",
    "latex": "m_1v_1 + m_2v_2 = m_1v_1' + m_2v_2'",
    "plain": "m₁v₁ + m₂v₂ = m₁v₁' + m₂v₂'",
@@ -2463,6 +2715,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "功和能"
+   ],
    "name": "机械能守恒定律",
    "latex": "E_{k1} + E_{p1} = E_{k2} + E_{p2}",
    "plain": "Ek₁ + Ep₁ = Ek₂ + Ep₂",
@@ -2488,6 +2743,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "功和能"
+   ],
    "name": "重力势能",
    "latex": "E_p = mgh",
    "plain": "Ep = mgh",
@@ -2523,6 +2781,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "功和能"
+   ],
    "name": "弹性势能",
    "latex": "E_p = \\frac{1}{2}kx^2",
    "plain": "Ep = (1/2)kx²",
@@ -2553,6 +2814,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "静电场"
+   ],
    "name": "库仑定律",
    "latex": "F = k\\frac{q_1q_2}{r^2}",
    "plain": "F = k(q₁q₂)/r²",
@@ -2588,6 +2852,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "静电场"
+   ],
    "name": "电场强度",
    "latex": "E = \\frac{F}{q} = k\\frac{Q}{r^2}",
    "plain": "E = F/q = kQ/r²",
@@ -2628,6 +2895,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "电势与电势能"
+   ],
    "name": "电势能",
    "latex": "E_p = q\\varphi",
    "plain": "Ep = qφ",
@@ -2658,6 +2928,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "电容器"
+   ],
    "name": "电容公式",
    "latex": "C = \\frac{Q}{U} = \\frac{\\varepsilon S}{4\\pi kd}",
    "plain": "C = Q/U = εS/(4πkd)",
@@ -2703,6 +2976,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "磁场与安培力"
+   ],
    "name": "磁感应强度",
    "latex": "B = \\frac{F}{IL}",
    "plain": "B = F/(IL)",
@@ -2738,6 +3014,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "磁场与安培力"
+   ],
    "name": "安培力公式",
    "latex": "F = BIL\\sin\\theta",
    "plain": "F = BIL sin θ",
@@ -2778,6 +3057,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "磁场与安培力"
+   ],
    "name": "洛伦兹力",
    "latex": "F = qvB\\sin\\theta",
    "plain": "F = qvB sin θ",
@@ -2818,6 +3100,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "电磁感应"
+   ],
    "name": "法拉第电磁感应定律",
    "latex": "E = -n\\frac{\\Delta\\Phi}{\\Delta t}",
    "plain": "E = -nΔΦ/Δt",
@@ -2853,6 +3138,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "电磁感应"
+   ],
    "name": "磁通量",
    "latex": "\\Phi = BS\\cos\\theta",
    "plain": "Φ = BS cos θ",
@@ -2888,6 +3176,9 @@
     "初中"
    ],
    "chapter": "基础",
+   "topics": [
+    "质量守恒"
+   ],
    "name": "质量守恒定律",
    "latex": "\\sum m_{\\text{反应前}} = \\sum m_{\\text{反应后}}",
    "plain": "反应前各物质质量总和 = 反应后各物质质量总和",
@@ -2908,6 +3199,9 @@
     "初中"
    ],
    "chapter": "基础",
+   "topics": [
+    "相对分子质量"
+   ],
    "name": "相对分子质量",
    "latex": "M_r = \\sum M_{\\text{原子}}",
    "plain": "Mr = 各原子相对原子质量之和",
@@ -2933,6 +3227,9 @@
     "初中"
    ],
    "chapter": "基础",
+   "topics": [
+    "溶液组成"
+   ],
    "name": "质量分数",
    "latex": "\\omega = \\frac{m_{\\text{质}}}{m_{\\text{液}}} \\times 100\\%",
    "plain": "ω = (m质/m液) × 100%",
@@ -2963,6 +3260,9 @@
     "初中"
    ],
    "chapter": "基础",
+   "topics": [
+    "溶液组成"
+   ],
    "name": "溶质质量",
    "latex": "m_{\\text{质}} = m_{\\text{液}} \\times \\omega",
    "plain": "m质 = m液 × ω",
@@ -2993,6 +3293,9 @@
     "初中"
    ],
    "chapter": "基础",
+   "topics": [
+    "溶液组成"
+   ],
    "name": "溶液质量",
    "latex": "m_{\\text{液}} = m_{\\text{质}} + m_{\\text{剂}}",
    "plain": "m液 = m质 + m剂",
@@ -3023,6 +3326,9 @@
     "初中"
    ],
    "chapter": "基础",
+   "topics": [
+    "化学方程式"
+   ],
    "name": "化学方程式配平",
    "latex": "\\text{反应物} \\rightarrow \\text{生成物}",
    "plain": "根据质量守恒定律配平",
@@ -3043,6 +3349,9 @@
     "初中"
    ],
    "chapter": "基础",
+   "topics": [
+    "化学式与化合价"
+   ],
    "name": "原子个数比",
    "latex": "\\text{原子个数比} = \\text{化学式下标比}",
    "plain": "原子个数比 = 化学式中各元素右下角数字之比",
@@ -3064,6 +3373,9 @@
     "高中"
    ],
    "chapter": "基础",
+   "topics": [
+    "物质的量"
+   ],
    "name": "物质的量",
    "latex": "n = \\frac{m}{M} = \\frac{N}{N_A} = \\frac{V}{V_m}",
    "plain": "n = m/M = N/NA = V/Vm",
@@ -3114,6 +3426,9 @@
     "高中"
    ],
    "chapter": "基础",
+   "topics": [
+    "物质的量浓度"
+   ],
    "name": "物质的量浓度",
    "latex": "c = \\frac{n}{V}",
    "plain": "c = n/V",
@@ -3144,6 +3459,9 @@
     "高中"
    ],
    "chapter": "基础",
+   "topics": [
+    "物质的量浓度"
+   ],
    "name": "质量分数与物质的量浓度换算",
    "latex": "c = \\frac{1000\\rho\\omega}{M}",
    "plain": "c = 1000ρω/M",
@@ -3179,6 +3497,9 @@
     "高中"
    ],
    "chapter": "化学反应",
+   "topics": [
+    "化学反应速率"
+   ],
    "name": "化学反应速率",
    "latex": "v = \\frac{\\Delta c}{\\Delta t}",
    "plain": "v = Δc/Δt",
@@ -3209,6 +3530,9 @@
     "高中"
    ],
    "chapter": "化学反应",
+   "topics": [
+    "化学平衡"
+   ],
    "name": "化学平衡常数",
    "latex": "K = \\frac{[C]^c[D]^d}{[A]^a[B]^b}",
    "plain": "K = [C]ᶜ[D]ᵈ / [A]ᵃ[B]ᵇ",
@@ -3244,6 +3568,9 @@
     "高中"
    ],
    "chapter": "化学反应",
+   "topics": [
+    "电离平衡"
+   ],
    "name": "电离平衡常数",
    "latex": "K_a = \\frac{[H^+][A^-]}{[HA]}",
    "plain": "Ka = [H⁺][A⁻] / [HA]",
@@ -3279,6 +3606,9 @@
     "高中"
    ],
    "chapter": "化学反应",
+   "topics": [
+    "溶液酸碱性"
+   ],
    "name": "pH值",
    "latex": "\\text{pH} = -\\lg[H^+]",
    "plain": "pH = -lg[H⁺]",
@@ -3304,6 +3634,9 @@
     "高中"
    ],
    "chapter": "化学反应",
+   "topics": [
+    "溶液酸碱性"
+   ],
    "name": "pOH值",
    "latex": "\\text{pOH} = -\\lg[OH^-]",
    "plain": "pOH = -lg[OH⁻]",
@@ -3329,6 +3662,9 @@
     "高中"
    ],
    "chapter": "化学反应",
+   "topics": [
+    "溶液酸碱性"
+   ],
    "name": "水的离子积",
    "latex": "K_w = [H^+][OH^-] = 1.0 \\times 10^{-14}",
    "plain": "Kw = [H⁺][OH⁻] = 1.0×10⁻¹⁴",
@@ -3359,6 +3695,9 @@
     "高中"
    ],
    "chapter": "化学反应",
+   "topics": [
+    "化学反应速率"
+   ],
    "name": "阿伦尼乌斯方程",
    "latex": "k = Ae^{-\\frac{E_a}{RT}}",
    "plain": "k = Ae^(-Ea/RT)",
@@ -3399,6 +3738,9 @@
     "高中"
    ],
    "chapter": "电化学",
+   "topics": [
+    "原电池"
+   ],
    "name": "原电池电动势",
    "latex": "E = E^+ - E^-",
    "plain": "E = E⁺ - E⁻",
@@ -3429,6 +3771,9 @@
     "高中"
    ],
    "chapter": "电化学",
+   "topics": [
+    "原电池"
+   ],
    "name": "能斯特方程",
    "latex": "E = E^\\circ - \\frac{RT}{nF}\\ln Q",
    "plain": "E = E° - (RT/nF)ln Q",
@@ -3479,6 +3824,9 @@
     "高中"
    ],
    "chapter": "物理化学",
+   "topics": [
+    "理想气体"
+   ],
    "name": "理想气体状态方程",
    "latex": "PV = nRT",
    "plain": "PV = nRT",
@@ -3519,6 +3867,9 @@
     "高中"
    ],
    "chapter": "集合与逻辑",
+   "topics": [
+    "集合运算"
+   ],
    "name": "交集",
    "latex": "A \\cap B = \\{x \\mid x \\in A \\text{ 且 } x \\in B\\}",
    "plain": "A ∩ B = {x | x∈A 且 x∈B}",
@@ -3544,6 +3895,9 @@
     "高中"
    ],
    "chapter": "集合与逻辑",
+   "topics": [
+    "集合运算"
+   ],
    "name": "并集",
    "latex": "A \\cup B = \\{x \\mid x \\in A \\text{ 或 } x \\in B\\}",
    "plain": "A ∪ B = {x | x∈A 或 x∈B}",
@@ -3569,6 +3923,9 @@
     "高中"
    ],
    "chapter": "集合与逻辑",
+   "topics": [
+    "集合运算"
+   ],
    "name": "补集",
    "latex": "\\complement_U A = \\{x \\mid x \\in U \\text{ 且 } x \\notin A\\}",
    "plain": "∁ᵤA = {x | x∈U 且 x∉A}",
@@ -3594,6 +3951,9 @@
     "高中"
    ],
    "chapter": "集合与逻辑",
+   "topics": [
+    "集合运算"
+   ],
    "name": "子集个数",
    "latex": "2^n",
    "plain": "2ⁿ",
@@ -3614,6 +3974,9 @@
     "高中"
    ],
    "chapter": "函数",
+   "topics": [
+    "二次函数"
+   ],
    "name": "二次函数顶点式",
    "latex": "y = a(x-h)^2 + k",
    "plain": "y = a(x−h)² + k",
@@ -3644,6 +4007,9 @@
     "高中"
    ],
    "chapter": "函数",
+   "topics": [
+    "指数函数"
+   ],
    "name": "指数运算法则",
    "latex": "\\begin{aligned} a^m a^n &= a^{m+n} \\\\ (a^m)^n &= a^{mn} \\\\ (ab)^n &= a^n b^n \\end{aligned}",
    "plain": "aᵐ·aⁿ = aᵐ⁺ⁿ；(aᵐ)ⁿ = aᵐⁿ；(ab)ⁿ = aⁿbⁿ",
@@ -3679,6 +4045,9 @@
     "高中"
    ],
    "chapter": "函数",
+   "topics": [
+    "对数函数"
+   ],
    "name": "对数恒等式",
    "latex": "a^{\\log_a N} = N,\\quad \\log_a a^N = N",
    "plain": "a^(logₐN) = N；logₐaᴺ = N",
@@ -3704,6 +4073,9 @@
     "高中"
    ],
    "chapter": "函数",
+   "topics": [
+    "函数性质"
+   ],
    "name": "奇偶性判定",
    "latex": "\\begin{aligned} f(-x) &= f(x) && \\text{偶函数} \\\\ f(-x) &= -f(x) && \\text{奇函数} \\end{aligned}",
    "plain": "f(−x) = f(x) 为偶函数；f(−x) = −f(x) 为奇函数",
@@ -3729,6 +4101,9 @@
     "高中"
    ],
    "chapter": "数列",
+   "topics": [
+    "等差数列"
+   ],
    "name": "等差数列通项公式",
    "latex": "a_n = a_1 + (n-1)d",
    "plain": "aₙ = a₁ + (n−1)d",
@@ -3764,6 +4139,9 @@
     "高中"
    ],
    "chapter": "数列",
+   "topics": [
+    "等差数列"
+   ],
    "name": "等差数列前n项和",
    "latex": "S_n = \\frac{n(a_1+a_n)}{2} = na_1 + \\frac{n(n-1)}{2}d",
    "plain": "Sₙ = n(a₁+aₙ)/2 = na₁ + n(n−1)d/2",
@@ -3804,6 +4182,9 @@
     "高中"
    ],
    "chapter": "数列",
+   "topics": [
+    "等差数列"
+   ],
    "name": "等差中项",
    "latex": "2b = a + c",
    "plain": "2b = a + c",
@@ -3834,6 +4215,9 @@
     "高中"
    ],
    "chapter": "数列",
+   "topics": [
+    "等比数列"
+   ],
    "name": "等比数列通项公式",
    "latex": "a_n = a_1 q^{\\,n-1}",
    "plain": "aₙ = a₁qⁿ⁻¹",
@@ -3869,6 +4253,9 @@
     "高中"
    ],
    "chapter": "数列",
+   "topics": [
+    "等比数列"
+   ],
    "name": "等比中项",
    "latex": "b^2 = ac",
    "plain": "b² = ac",
@@ -3899,6 +4286,9 @@
     "高中"
    ],
    "chapter": "不等式",
+   "topics": [
+    "基本不等式"
+   ],
    "name": "基本不等式",
    "latex": "\\sqrt{ab} \\le \\frac{a+b}{2}",
    "plain": "√(ab) ≤ (a+b)/2",
@@ -3924,6 +4314,9 @@
     "高中"
    ],
    "chapter": "不等式",
+   "topics": [
+    "一元二次不等式"
+   ],
    "name": "一元二次不等式解集",
    "latex": "\\begin{aligned} \\Delta>0 &: \\{x \\mid x<x_1 \\text{ 或 } x>x_2\\} \\\\ \\Delta=0 &: \\left\\{x \\mid x \\ne -\\frac{b}{2a}\\right\\} \\\\ \\Delta<0 &: \\mathbb{R} \\end{aligned}",
    "plain": "Δ>0：x<x₁ 或 x>x₂；Δ=0：x≠−b/(2a)；Δ<0：全体实数",
@@ -3954,6 +4347,9 @@
     "高中"
    ],
    "chapter": "不等式",
+   "topics": [
+    "绝对值不等式"
+   ],
    "name": "绝对值三角不等式",
    "latex": "\\left|\\,|a|-|b|\\,\\right| \\le |a+b| \\le |a|+|b|",
    "plain": "||a|−|b|| ≤ |a+b| ≤ |a|+|b|",
@@ -3979,6 +4375,9 @@
     "高中"
    ],
    "chapter": "不等式",
+   "topics": [
+    "柯西不等式"
+   ],
    "name": "柯西不等式",
    "latex": "(a_1^2+a_2^2)(b_1^2+b_2^2) \\ge (a_1b_1+a_2b_2)^2",
    "plain": "(a₁²+a₂²)(b₁²+b₂²) ≥ (a₁b₁+a₂b₂)²",
@@ -4004,6 +4403,9 @@
     "高中"
    ],
    "chapter": "复数",
+   "topics": [
+    "复数的概念与运算"
+   ],
    "name": "复数的模",
    "latex": "|z| = \\sqrt{a^2+b^2}",
    "plain": "|z| = √(a²+b²)",
@@ -4034,6 +4436,9 @@
     "高中"
    ],
    "chapter": "复数",
+   "topics": [
+    "复数的概念与运算"
+   ],
    "name": "共轭复数",
    "latex": "z\\bar z = (a+bi)(a-bi) = a^2+b^2",
    "plain": "z·z̄ = (a+bi)(a−bi) = a²+b²",
@@ -4059,6 +4464,9 @@
     "高中"
    ],
    "chapter": "复数",
+   "topics": [
+    "复数的概念与运算"
+   ],
    "name": "复数除法",
    "latex": "\\frac{a+bi}{c+di} = \\frac{(a+bi)(c-di)}{c^2+d^2}",
    "plain": "(a+bi)/(c+di) = (a+bi)(c−di)/(c²+d²)",
@@ -4084,6 +4492,9 @@
     "高中"
    ],
    "chapter": "复数",
+   "topics": [
+    "复数的三角形式"
+   ],
    "name": "复数三角形式",
    "latex": "z = r(\\cos\\theta + i\\sin\\theta)",
    "plain": "z = r(cosθ + i sinθ)",
@@ -4109,6 +4520,9 @@
     "高中"
    ],
    "chapter": "计数原理",
+   "topics": [
+    "排列"
+   ],
    "name": "排列数公式",
    "latex": "A_n^m = \\frac{n!}{(n-m)!}",
    "plain": "Aₙᵐ = n!/(n−m)!",
@@ -4134,6 +4548,9 @@
     "高中"
    ],
    "chapter": "计数原理",
+   "topics": [
+    "组合"
+   ],
    "name": "组合数公式",
    "latex": "C_n^m = \\frac{n!}{m!\\,(n-m)!}",
    "plain": "Cₙᵐ = n!/[m!(n−m)!]",
@@ -4159,6 +4576,9 @@
     "高中"
    ],
    "chapter": "计数原理",
+   "topics": [
+    "组合"
+   ],
    "name": "组合数性质",
    "latex": "\\begin{aligned} C_n^m &= C_n^{\\,n-m} \\\\ C_{n+1}^m &= C_n^m + C_n^{m-1} \\end{aligned}",
    "plain": "Cₙᵐ = Cₙⁿ⁻ᵐ；Cₙ₊₁ᵐ = Cₙᵐ + Cₙᵐ⁻¹",
@@ -4184,6 +4604,9 @@
     "高中"
    ],
    "chapter": "计数原理",
+   "topics": [
+    "二项式定理"
+   ],
    "name": "二项式定理",
    "latex": "(a+b)^n = \\sum_{k=0}^{n} C_n^k a^{\\,n-k} b^k",
    "plain": "(a+b)ⁿ = Σ Cₙᵏ aⁿ⁻ᵏ bᵏ（k=0 到 n）",
@@ -4209,6 +4632,9 @@
     "高中"
    ],
    "chapter": "计数原理",
+   "topics": [
+    "二项式定理"
+   ],
    "name": "二项展开通项",
    "latex": "T_{k+1} = C_n^k a^{\\,n-k} b^k",
    "plain": "Tₖ₊₁ = Cₙᵏ aⁿ⁻ᵏ bᵏ",
@@ -4239,6 +4665,9 @@
     "高中"
    ],
    "chapter": "三角函数",
+   "topics": [
+    "和差角公式"
+   ],
    "name": "辅助角公式",
    "latex": "a\\sin x + b\\cos x = \\sqrt{a^2+b^2}\\,\\sin(x+\\varphi)",
    "plain": "a sinx + b cosx = √(a²+b²)·sin(x+φ)",
@@ -4264,6 +4693,9 @@
     "高中"
    ],
    "chapter": "三角函数",
+   "topics": [
+    "倍角与半角"
+   ],
    "name": "万能公式",
    "latex": "\\begin{aligned} \\sin\\alpha &= \\frac{2t}{1+t^2} \\\\ \\cos\\alpha &= \\frac{1-t^2}{1+t^2} \\\\ \\tan\\alpha &= \\frac{2t}{1-t^2} \\end{aligned}",
    "plain": "sinα = 2t/(1+t²)；cosα = (1−t²)/(1+t²)；tanα = 2t/(1−t²)",
@@ -4289,6 +4721,9 @@
     "高中"
    ],
    "chapter": "三角函数",
+   "topics": [
+    "解三角形"
+   ],
    "name": "三角形面积公式",
    "latex": "S = \\frac{1}{2}ab\\sin C = \\frac{1}{2}bc\\sin A = \\frac{1}{2}ca\\sin B",
    "plain": "S = ½ab sinC = ½bc sinA = ½ca sinB",
@@ -4314,6 +4749,9 @@
     "高中"
    ],
    "chapter": "平面向量",
+   "topics": [
+    "向量坐标运算"
+   ],
    "name": "向量坐标加减法",
    "latex": "\\vec a \\pm \\vec b = (x_1 \\pm x_2,\\ y_1 \\pm y_2)",
    "plain": "a ± b = (x₁±x₂, y₁±y₂)",
@@ -4339,6 +4777,9 @@
     "高中"
    ],
    "chapter": "平面向量",
+   "topics": [
+    "向量坐标运算"
+   ],
    "name": "数乘向量坐标",
    "latex": "\\lambda \\vec a = (\\lambda x,\\ \\lambda y)",
    "plain": "λa = (λx, λy)",
@@ -4364,6 +4805,9 @@
     "高中"
    ],
    "chapter": "平面向量",
+   "topics": [
+    "数量积"
+   ],
    "name": "数量积",
    "latex": "\\vec a \\cdot \\vec b = x_1x_2+y_1y_2 = |\\vec a||\\vec b|\\cos\\theta",
    "plain": "a·b = x₁x₂+y₁y₂ = |a||b|cosθ",
@@ -4389,6 +4833,9 @@
     "高中"
    ],
    "chapter": "平面向量",
+   "topics": [
+    "数量积"
+   ],
    "name": "向量的模",
    "latex": "|\\vec a| = \\sqrt{x^2+y^2}",
    "plain": "|a| = √(x²+y²)",
@@ -4409,6 +4856,9 @@
     "高中"
    ],
    "chapter": "平面向量",
+   "topics": [
+    "数量积"
+   ],
    "name": "向量夹角余弦",
    "latex": "\\cos\\theta = \\frac{x_1x_2+y_1y_2}{\\sqrt{x_1^2+y_1^2}\\,\\sqrt{x_2^2+y_2^2}}",
    "plain": "cosθ = (x₁x₂+y₁y₂)/[√(x₁²+y₁²)·√(x₂²+y₂²)]",
@@ -4434,6 +4884,9 @@
     "高中"
    ],
    "chapter": "平面向量",
+   "topics": [
+    "平行与垂直"
+   ],
    "name": "向量平行条件",
    "latex": "\\vec a \\parallel \\vec b \\iff x_1y_2-x_2y_1 = 0",
    "plain": "a∥b ⇔ x₁y₂−x₂y₁ = 0",
@@ -4454,6 +4907,9 @@
     "高中"
    ],
    "chapter": "平面向量",
+   "topics": [
+    "平行与垂直"
+   ],
    "name": "向量垂直条件",
    "latex": "\\vec a \\perp \\vec b \\iff x_1x_2+y_1y_2 = 0",
    "plain": "a⊥b ⇔ x₁x₂+y₁y₂ = 0",
@@ -4474,6 +4930,9 @@
     "高中"
    ],
    "chapter": "解析几何",
+   "topics": [
+    "直线与点"
+   ],
    "name": "两点间距离公式",
    "latex": "|P_1P_2| = \\sqrt{(x_2-x_1)^2+(y_2-y_1)^2}",
    "plain": "|P₁P₂| = √[(x₂−x₁)²+(y₂−y₁)²]",
@@ -4499,6 +4958,9 @@
     "高中"
    ],
    "chapter": "解析几何",
+   "topics": [
+    "直线与点"
+   ],
    "name": "中点坐标公式",
    "latex": "\\begin{aligned} x &= \\frac{x_1+x_2}{2} \\\\ y &= \\frac{y_1+y_2}{2} \\end{aligned}",
    "plain": "x = (x₁+x₂)/2；y = (y₁+y₂)/2",
@@ -4524,6 +4986,9 @@
     "高中"
    ],
    "chapter": "解析几何",
+   "topics": [
+    "直线与点"
+   ],
    "name": "定比分点坐标公式",
    "latex": "\\begin{aligned} x &= \\frac{x_1+\\lambda x_2}{1+\\lambda} \\\\ y &= \\frac{y_1+\\lambda y_2}{1+\\lambda} \\end{aligned}",
    "plain": "x = (x₁+λx₂)/(1+λ)；y = (y₁+λy₂)/(1+λ)",
@@ -4549,6 +5014,9 @@
     "高中"
    ],
    "chapter": "解析几何",
+   "topics": [
+    "直线方程"
+   ],
    "name": "直线斜率公式",
    "latex": "k = \\frac{y_2-y_1}{x_2-x_1} = \\tan\\alpha",
    "plain": "k = (y₂−y₁)/(x₂−x₁) = tanα",
@@ -4574,6 +5042,9 @@
     "高中"
    ],
    "chapter": "解析几何",
+   "topics": [
+    "直线方程"
+   ],
    "name": "直线点斜式方程",
    "latex": "y-y_0 = k(x-x_0)",
    "plain": "y−y₀ = k(x−x₀)",
@@ -4599,6 +5070,9 @@
     "高中"
    ],
    "chapter": "解析几何",
+   "topics": [
+    "直线方程"
+   ],
    "name": "直线斜截式方程",
    "latex": "y = kx+b",
    "plain": "y = kx+b",
@@ -4624,6 +5098,9 @@
     "高中"
    ],
    "chapter": "解析几何",
+   "topics": [
+    "直线方程"
+   ],
    "name": "两直线平行与垂直",
    "latex": "\\begin{aligned} l_1 \\parallel l_2 &\\iff k_1 = k_2 \\\\ l_1 \\perp l_2 &\\iff k_1k_2 = -1 \\end{aligned}",
    "plain": "l₁∥l₂ ⇔ k₁=k₂；l₁⊥l₂ ⇔ k₁k₂=−1",
@@ -4649,6 +5126,9 @@
     "高中"
    ],
    "chapter": "解析几何",
+   "topics": [
+    "直线与点"
+   ],
    "name": "点到直线的距离",
    "latex": "d = \\frac{|Ax_0+By_0+C|}{\\sqrt{A^2+B^2}}",
    "plain": "d = |Ax₀+By₀+C|/√(A²+B²)",
@@ -4679,6 +5159,9 @@
     "高中"
    ],
    "chapter": "解析几何",
+   "topics": [
+    "直线与点"
+   ],
    "name": "两平行线间距离",
    "latex": "d = \\frac{|C_1-C_2|}{\\sqrt{A^2+B^2}}",
    "plain": "d = |C₁−C₂|/√(A²+B²)",
@@ -4704,6 +5187,9 @@
     "高中"
    ],
    "chapter": "解析几何",
+   "topics": [
+    "圆的方程"
+   ],
    "name": "圆的标准方程",
    "latex": "(x-a)^2+(y-b)^2 = r^2",
    "plain": "(x−a)²+(y−b)² = r²",
@@ -4729,6 +5215,9 @@
     "高中"
    ],
    "chapter": "解析几何",
+   "topics": [
+    "圆的方程"
+   ],
    "name": "圆的一般方程",
    "latex": "x^2+y^2+Dx+Ey+F = 0",
    "plain": "x²+y²+Dx+Ey+F = 0",
@@ -4749,6 +5238,9 @@
     "高中"
    ],
    "chapter": "解析几何",
+   "topics": [
+    "椭圆"
+   ],
    "name": "椭圆标准方程",
    "latex": "\\frac{x^2}{a^2}+\\frac{y^2}{b^2} = 1",
    "plain": "x²/a² + y²/b² = 1",
@@ -4774,6 +5266,9 @@
     "高中"
    ],
    "chapter": "解析几何",
+   "topics": [
+    "椭圆"
+   ],
    "name": "椭圆的几何性质",
    "latex": "\\begin{aligned} c^2 &= a^2-b^2 \\\\ e &= \\frac{c}{a} \\\\ &F_1(-c,0),\\ F_2(c,0) \\end{aligned}",
    "plain": "c² = a²−b²；e = c/a；焦点 F₁(−c,0)、F₂(c,0)",
@@ -4809,6 +5304,9 @@
     "高中"
    ],
    "chapter": "解析几何",
+   "topics": [
+    "双曲线"
+   ],
    "name": "双曲线标准方程",
    "latex": "\\frac{x^2}{a^2}-\\frac{y^2}{b^2} = 1",
    "plain": "x²/a² − y²/b² = 1",
@@ -4834,6 +5332,9 @@
     "高中"
    ],
    "chapter": "解析几何",
+   "topics": [
+    "双曲线"
+   ],
    "name": "双曲线的渐近线与离心率",
    "latex": "\\begin{aligned} y &= \\pm\\frac{b}{a}x \\\\ e &= \\frac{c}{a},\\quad c^2 = a^2+b^2 \\end{aligned}",
    "plain": "渐近线 y = ±(b/a)x；e = c/a，c² = a²+b²",
@@ -4869,6 +5370,9 @@
     "高中"
    ],
    "chapter": "解析几何",
+   "topics": [
+    "抛物线"
+   ],
    "name": "抛物线标准方程",
    "latex": "y^2 = 2px,\\quad y^2 = -2px,\\quad x^2 = 2py,\\quad x^2 = -2py",
    "plain": "y² = 2px；y² = −2px；x² = 2py；x² = −2py",
@@ -4889,6 +5393,9 @@
     "高中"
    ],
    "chapter": "解析几何",
+   "topics": [
+    "抛物线"
+   ],
    "name": "抛物线的焦点与准线",
    "latex": "F\\left(\\frac{p}{2},0\\right),\\quad x = -\\frac{p}{2}",
    "plain": "焦点 F(p/2,0)，准线 x = −p/2",
@@ -4909,6 +5416,9 @@
     "高中"
    ],
    "chapter": "概率统计",
+   "topics": [
+    "古典概型"
+   ],
    "name": "古典概型",
    "latex": "P(A) = \\frac{m}{n}",
    "plain": "P(A) = m/n",
@@ -4934,6 +5444,9 @@
     "高中"
    ],
    "chapter": "概率统计",
+   "topics": [
+    "概率的加法与乘法"
+   ],
    "name": "互斥事件加法公式",
    "latex": "P(A \\cup B) = P(A)+P(B)",
    "plain": "P(A∪B) = P(A)+P(B)",
@@ -4954,6 +5467,9 @@
     "高中"
    ],
    "chapter": "概率统计",
+   "topics": [
+    "概率的加法与乘法"
+   ],
    "name": "对立事件概率",
    "latex": "P(\\bar A) = 1-P(A)",
    "plain": "P(Ā) = 1−P(A)",
@@ -4979,6 +5495,9 @@
     "高中"
    ],
    "chapter": "概率统计",
+   "topics": [
+    "条件概率"
+   ],
    "name": "条件概率",
    "latex": "P(B|A) = \\frac{P(A \\cap B)}{P(A)}",
    "plain": "P(B|A) = P(A∩B)/P(A)",
@@ -4999,6 +5518,9 @@
     "高中"
    ],
    "chapter": "概率统计",
+   "topics": [
+    "概率的加法与乘法"
+   ],
    "name": "独立事件乘法公式",
    "latex": "P(A \\cap B) = P(A)P(B)",
    "plain": "P(A∩B) = P(A)P(B)",
@@ -5019,6 +5541,9 @@
     "高中"
    ],
    "chapter": "概率统计",
+   "topics": [
+    "全概率公式"
+   ],
    "name": "全概率公式",
    "latex": "P(B) = \\sum_{i=1}^{n} P(A_i)P(B \\mid A_i)",
    "plain": "P(B) = Σ P(Aᵢ)P(B|Aᵢ)",
@@ -5044,6 +5569,9 @@
     "高中"
    ],
    "chapter": "概率统计",
+   "topics": [
+    "常见分布"
+   ],
    "name": "二项分布",
    "latex": "P(X=k) = C_n^k p^k(1-p)^{n-k}",
    "plain": "P(X=k) = Cₙᵏpᵏ(1−p)ⁿ⁻ᵏ",
@@ -5074,6 +5602,9 @@
     "高中"
    ],
    "chapter": "概率统计",
+   "topics": [
+    "常见分布"
+   ],
    "name": "超几何分布",
    "latex": "P(X=k) = \\frac{C_M^k\\,C_{N-M}^{\\,n-k}}{C_N^n}",
    "plain": "P(X=k) = Cₘᵏ·C_(N−M)^(n−k)/C_Nⁿ",
@@ -5109,6 +5640,9 @@
     "高中"
    ],
    "chapter": "概率统计",
+   "topics": [
+    "期望与方差"
+   ],
    "name": "数学期望",
    "latex": "E(X) = \\sum_{i=1}^{n} x_i p_i",
    "plain": "E(X) = Σ xᵢpᵢ",
@@ -5134,6 +5668,9 @@
     "高中"
    ],
    "chapter": "概率统计",
+   "topics": [
+    "期望与方差"
+   ],
    "name": "方差",
    "latex": "D(X) = \\sum_{i=1}^{n}\\left(x_i-E(X)\\right)^2 p_i",
    "plain": "D(X) = Σ (xᵢ−E(X))²pᵢ",
@@ -5159,6 +5696,9 @@
     "高中"
    ],
    "chapter": "概率统计",
+   "topics": [
+    "统计与回归"
+   ],
    "name": "线性回归方程",
    "latex": "\\begin{aligned} \\hat b &= \\frac{\\sum (x_i-\\bar x)(y_i-\\bar y)}{\\sum (x_i-\\bar x)^2} \\\\ \\hat a &= \\bar y-\\hat b\\,\\bar x \\end{aligned}",
    "plain": "b̂ = Σ(xᵢ−x̄)(yᵢ−ȳ)/Σ(xᵢ−x̄)²；â = ȳ−b̂x̄",
@@ -5189,6 +5729,9 @@
     "高中"
    ],
    "chapter": "导数",
+   "topics": [
+    "导数概念"
+   ],
    "name": "导数定义",
    "latex": "f'(x_0) = \\lim_{\\Delta x \\to 0}\\frac{f(x_0+\\Delta x)-f(x_0)}{\\Delta x}",
    "plain": "f′(x₀) = lim(Δx→0)[f(x₀+Δx)−f(x₀)]/Δx",
@@ -5214,6 +5757,9 @@
     "高中"
    ],
    "chapter": "导数",
+   "topics": [
+    "求导公式与法则"
+   ],
    "name": "幂函数求导公式",
    "latex": "(x^n)' = n x^{\\,n-1}",
    "plain": "(xⁿ)′ = n xⁿ⁻¹",
@@ -5239,6 +5785,9 @@
     "高中"
    ],
    "chapter": "导数",
+   "topics": [
+    "求导公式与法则"
+   ],
    "name": "三角函数求导公式",
    "latex": "\\begin{aligned} (\\sin x)' &= \\cos x \\\\ (\\cos x)' &= -\\sin x \\end{aligned}",
    "plain": "(sinx)′ = cosx；(cosx)′ = −sinx",
@@ -5259,6 +5808,9 @@
     "高中"
    ],
    "chapter": "导数",
+   "topics": [
+    "求导公式与法则"
+   ],
    "name": "指数函数求导公式",
    "latex": "\\begin{aligned} (a^x)' &= a^x \\ln a \\\\ (e^x)' &= e^x \\end{aligned}",
    "plain": "(aˣ)′ = aˣlna；(eˣ)′ = eˣ",
@@ -5284,6 +5836,9 @@
     "高中"
    ],
    "chapter": "导数",
+   "topics": [
+    "求导公式与法则"
+   ],
    "name": "对数函数求导公式",
    "latex": "\\begin{aligned} (\\log_a x)' &= \\frac{1}{x\\ln a} \\\\ (\\ln x)' &= \\frac{1}{x} \\end{aligned}",
    "plain": "(logₐx)′ = 1/(xlna)；(lnx)′ = 1/x",
@@ -5309,6 +5864,9 @@
     "高中"
    ],
    "chapter": "导数",
+   "topics": [
+    "求导公式与法则"
+   ],
    "name": "导数四则运算法则",
    "latex": "\\begin{aligned} (f \\pm g)' &= f' \\pm g' \\\\ (fg)' &= f'g+fg' \\\\ \\left(\\frac{f}{g}\\right)' &= \\frac{f'g-fg'}{g^2} \\end{aligned}",
    "plain": "(f±g)′ = f′±g′；(fg)′ = f′g+fg′；(f/g)′ = (f′g−fg′)/g²",
@@ -5329,6 +5887,9 @@
     "高中"
    ],
    "chapter": "导数",
+   "topics": [
+    "求导公式与法则"
+   ],
    "name": "复合函数求导",
    "latex": "y' = f'(u)\\cdot g'(x)",
    "plain": "y′ = f′(u)·g′(x)",
@@ -5354,6 +5915,9 @@
     "高中"
    ],
    "chapter": "导数",
+   "topics": [
+    "切线方程"
+   ],
    "name": "切线方程",
    "latex": "y-f(x_0) = f'(x_0)(x-x_0)",
    "plain": "y−f(x₀) = f′(x₀)(x−x₀)",
@@ -5379,6 +5943,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "弹力与摩擦力"
+   ],
    "name": "胡克定律",
    "latex": "F = kx",
    "plain": "F = kx",
@@ -5409,6 +5976,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "弹力与摩擦力"
+   ],
    "name": "滑动摩擦力",
    "latex": "f = \\mu N",
    "plain": "f = μN",
@@ -5439,6 +6009,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "力的合成与分解"
+   ],
    "name": "互成角度的二力合成",
    "latex": "F = \\sqrt{F_1^2+F_2^2+2F_1F_2\\cos\\theta}",
    "plain": "F = √(F₁²+F₂²+2F₁F₂cosθ)",
@@ -5469,6 +6042,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "力的合成与分解"
+   ],
    "name": "共点力平衡条件",
    "latex": "\\begin{aligned} \\sum F_x &= 0 \\\\ \\sum F_y &= 0 \\end{aligned}",
    "plain": "ΣFₓ = 0；ΣF_y = 0",
@@ -5494,6 +6070,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "力的合成与分解"
+   ],
    "name": "力矩",
    "latex": "M = FL",
    "plain": "M = FL",
@@ -5524,6 +6103,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "运动学基础"
+   ],
    "name": "匀速直线运动",
    "latex": "x = vt",
    "plain": "x = vt",
@@ -5554,6 +6136,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "运动学基础"
+   ],
    "name": "平均速度",
    "latex": "\\bar v = \\frac{\\Delta x}{\\Delta t} = \\frac{v_0+v}{2}",
    "plain": "v̄ = Δx/Δt = (v₀+v)/2",
@@ -5589,6 +6174,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "自由落体与抛体"
+   ],
    "name": "竖直上抛运动",
    "latex": "\\begin{aligned} v &= v_0-gt \\\\ h &= v_0t-\\frac{1}{2}gt^2 \\\\ v^2 &= v_0^2-2gh \\end{aligned}",
    "plain": "v = v₀−gt；h = v₀t−½gt²；v² = v₀²−2gh",
@@ -5624,6 +6212,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "自由落体与抛体"
+   ],
    "name": "斜抛运动",
    "latex": "\\begin{aligned} x &= v_0\\cos\\theta\\,t \\\\ y &= v_0\\sin\\theta\\,t-\\frac{1}{2}gt^2 \\\\ y &= x\\tan\\theta-\\frac{gx^2}{2v_0^2\\cos^2\\theta} \\end{aligned}",
    "plain": "x = v₀cosθ·t；y = v₀sinθ·t−½gt²；y = xtanθ−gx²/(2v₀²cos²θ)",
@@ -5659,6 +6250,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "圆周运动"
+   ],
    "name": "圆周运动",
    "latex": "\\begin{aligned} v &= \\omega r = \\frac{2\\pi r}{T} \\\\ \\omega &= \\frac{2\\pi}{T} = 2\\pi n \\\\ n &= \\frac{1}{T} \\end{aligned}",
    "plain": "v = ωr = 2πr/T；ω = 2π/T = 2πn；n = 1/T",
@@ -5699,6 +6293,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "圆周运动"
+   ],
    "name": "向心加速度",
    "latex": "a_n = \\frac{v^2}{r} = \\omega^2 r = \\frac{4\\pi^2 r}{T^2}",
    "plain": "aₙ = v²/r = ω²r = 4π²r/T²",
@@ -5739,6 +6336,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "匀变速直线运动"
+   ],
    "name": "匀变速直线运动位移差",
    "latex": "\\Delta x = aT^2",
    "plain": "Δx = aT²",
@@ -5769,6 +6369,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "牛顿运动定律"
+   ],
    "name": "牛顿第三定律",
    "latex": "\\vec F = -\\vec F'",
    "plain": "F = −F′",
@@ -5794,6 +6397,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "功和能"
+   ],
    "name": "动能定理",
    "latex": "W_{\\text{合}} = \\frac{1}{2}mv^2-\\frac{1}{2}mv_0^2",
    "plain": "W合 = ½mv²−½mv₀²",
@@ -5824,6 +6430,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "动量与冲量"
+   ],
    "name": "动量",
    "latex": "p = mv",
    "plain": "p = mv",
@@ -5854,6 +6463,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "动量与冲量"
+   ],
    "name": "冲量",
    "latex": "I = Ft",
    "plain": "I = Ft",
@@ -5884,6 +6496,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "碰撞"
+   ],
    "name": "弹性碰撞",
    "latex": "\\begin{aligned} v_1' &= \\frac{m_1-m_2}{m_1+m_2}v_1 \\\\ v_2' &= \\frac{2m_1}{m_1+m_2}v_1 \\end{aligned}",
    "plain": "v₁′ = (m₁−m₂)/(m₁+m₂)·v₁；v₂′ = 2m₁/(m₁+m₂)·v₁",
@@ -5914,6 +6529,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "碰撞"
+   ],
    "name": "完全非弹性碰撞",
    "latex": "v = \\frac{m_1v_1+m_2v_2}{m_1+m_2}",
    "plain": "v = (m₁v₁+m₂v₂)/(m₁+m₂)",
@@ -5944,6 +6562,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "机械振动"
+   ],
    "name": "简谐运动位移公式",
    "latex": "x = A\\sin(\\omega t+\\varphi)",
    "plain": "x = A sin(ωt+φ)",
@@ -5979,6 +6600,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "机械振动"
+   ],
    "name": "单摆周期",
    "latex": "T = 2\\pi\\sqrt{\\frac{l}{g}}",
    "plain": "T = 2π√(l/g)",
@@ -6009,6 +6633,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "机械振动"
+   ],
    "name": "弹簧振子周期",
    "latex": "T = 2\\pi\\sqrt{\\frac{m}{k}}",
    "plain": "T = 2π√(m/k)",
@@ -6039,6 +6666,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "机械波"
+   ],
    "name": "波速公式",
    "latex": "v = \\lambda f = \\frac{\\lambda}{T}",
    "plain": "v = λf = λ/T",
@@ -6074,6 +6704,9 @@
     "高中"
    ],
    "chapter": "力学",
+   "topics": [
+    "机械波"
+   ],
    "name": "波的干涉加强与减弱",
    "latex": "\\begin{aligned} \\Delta r &= k\\lambda && \\text{加强} \\\\ \\Delta r &= (2k+1)\\frac{\\lambda}{2} && \\text{减弱} \\end{aligned}",
    "plain": "Δr = kλ 加强；Δr = (2k+1)λ/2 减弱",
@@ -6104,6 +6737,9 @@
     "高中"
    ],
    "chapter": "热学",
+   "topics": [
+    "气体实验定律"
+   ],
    "name": "热力学温度",
    "latex": "T = t + 273.15",
    "plain": "T = t + 273.15",
@@ -6129,6 +6765,9 @@
     "高中"
    ],
    "chapter": "热学",
+   "topics": [
+    "气体实验定律"
+   ],
    "name": "玻意耳定律",
    "latex": "p_1V_1 = p_2V_2",
    "plain": "p₁V₁ = p₂V₂",
@@ -6154,6 +6793,9 @@
     "高中"
    ],
    "chapter": "热学",
+   "topics": [
+    "气体实验定律"
+   ],
    "name": "查理定律",
    "latex": "\\frac{p_1}{T_1} = \\frac{p_2}{T_2}",
    "plain": "p₁/T₁ = p₂/T₂",
@@ -6179,6 +6821,9 @@
     "高中"
    ],
    "chapter": "热学",
+   "topics": [
+    "气体实验定律"
+   ],
    "name": "盖-吕萨克定律",
    "latex": "\\frac{V_1}{T_1} = \\frac{V_2}{T_2}",
    "plain": "V₁/T₁ = V₂/T₂",
@@ -6204,6 +6849,9 @@
     "高中"
    ],
    "chapter": "热学",
+   "topics": [
+    "热力学定律"
+   ],
    "name": "热力学第一定律",
    "latex": "\\Delta U = Q+W",
    "plain": "ΔU = Q+W",
@@ -6234,6 +6882,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "静电场"
+   ],
    "name": "电场力",
    "latex": "F = qE",
    "plain": "F = qE",
@@ -6264,6 +6915,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "电势与电势能"
+   ],
    "name": "电势差",
    "latex": "U_{AB} = \\frac{W_{AB}}{q}",
    "plain": "U_AB = W_AB/q",
@@ -6294,6 +6948,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "电势与电势能"
+   ],
    "name": "电场力做功",
    "latex": "W_{AB} = qU_{AB}",
    "plain": "W_AB = qU_AB",
@@ -6324,6 +6981,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "电容器"
+   ],
    "name": "平行板电容器的电容",
    "latex": "C = \\frac{\\varepsilon_r S}{4\\pi k d}",
    "plain": "C = εᵣS/(4πkd)",
@@ -6364,6 +7024,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "电容器"
+   ],
    "name": "电容串联",
    "latex": "\\frac{1}{C} = \\frac{1}{C_1}+\\frac{1}{C_2}",
    "plain": "1/C = 1/C₁+1/C₂",
@@ -6389,6 +7052,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "电容器"
+   ],
    "name": "电容并联",
    "latex": "C = C_1+C_2",
    "plain": "C = C₁+C₂",
@@ -6414,6 +7080,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "恒定电流"
+   ],
    "name": "电流的微观表达式",
    "latex": "I = nqSv",
    "plain": "I = nqSv",
@@ -6449,6 +7118,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "恒定电流"
+   ],
    "name": "电阻定律",
    "latex": "R = \\rho\\frac{L}{S}",
    "plain": "R = ρL/S",
@@ -6484,6 +7156,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "恒定电流"
+   ],
    "name": "闭合电路欧姆定律",
    "latex": "I = \\frac{E}{R+r}",
    "plain": "I = E/(R+r)",
@@ -6520,6 +7195,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "恒定电流"
+   ],
    "name": "焦耳定律",
    "latex": "Q = I^2Rt",
    "plain": "Q = I²Rt",
@@ -6555,6 +7233,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "磁场与安培力"
+   ],
    "name": "带电粒子在磁场中的圆周运动",
    "latex": "\\begin{aligned} r &= \\frac{mv}{qB} \\\\ T &= \\frac{2\\pi m}{qB} \\end{aligned}",
    "plain": "r = mv/(qB)；T = 2πm/(qB)",
@@ -6600,6 +7281,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "电磁感应"
+   ],
    "name": "动生电动势",
    "latex": "E = BLv",
    "plain": "E = BLv",
@@ -6635,6 +7319,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "交流电与变压器"
+   ],
    "name": "正弦交流电的有效值",
    "latex": "U = \\frac{U_m}{\\sqrt{2}},\\quad I = \\frac{I_m}{\\sqrt{2}}",
    "plain": "U = Uₘ/√2；I = Iₘ/√2",
@@ -6660,6 +7347,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "交流电与变压器"
+   ],
    "name": "理想变压器",
    "latex": "\\begin{aligned} \\frac{U_1}{U_2} &= \\frac{n_1}{n_2} \\\\ \\frac{I_1}{I_2} &= \\frac{n_2}{n_1} \\end{aligned}",
    "plain": "U₁/U₂ = n₁/n₂；I₁/I₂ = n₂/n₁",
@@ -6690,6 +7380,9 @@
     "高中"
    ],
    "chapter": "电学",
+   "topics": [
+    "电磁波"
+   ],
    "name": "电磁波波速",
    "latex": "c = \\lambda f",
    "plain": "c = λf",
@@ -6720,6 +7413,9 @@
     "高中"
    ],
    "chapter": "光学",
+   "topics": [
+    "折射与全反射"
+   ],
    "name": "折射率",
    "latex": "n = \\frac{\\sin i}{\\sin r} = \\frac{c}{v}",
    "plain": "n = sini/sinr = c/v",
@@ -6760,6 +7456,9 @@
     "高中"
    ],
    "chapter": "光学",
+   "topics": [
+    "折射与全反射"
+   ],
    "name": "光的折射定律",
    "latex": "n_1\\sin\\theta_1 = n_2\\sin\\theta_2",
    "plain": "n₁sinθ₁ = n₂sinθ₂",
@@ -6790,6 +7489,9 @@
     "高中"
    ],
    "chapter": "光学",
+   "topics": [
+    "折射与全反射"
+   ],
    "name": "全反射临界角",
    "latex": "\\sin C = \\frac{1}{n}",
    "plain": "sinC = 1/n",
@@ -6816,6 +7518,9 @@
     "高中"
    ],
    "chapter": "光学",
+   "topics": [
+    "透镜成像"
+   ],
    "name": "透镜成像公式",
    "latex": "\\frac{1}{u}+\\frac{1}{v} = \\frac{1}{f},\\quad m = \\frac{v}{u}",
    "plain": "1/u+1/v = 1/f；m = v/u",
@@ -6851,6 +7556,9 @@
     "高中"
    ],
    "chapter": "原子物理",
+   "topics": [
+    "光电效应"
+   ],
    "name": "光子能量",
    "latex": "E = h\\nu = \\frac{hc}{\\lambda}",
    "plain": "E = hν = hc/λ",
@@ -6886,6 +7594,9 @@
     "高中"
    ],
    "chapter": "原子物理",
+   "topics": [
+    "光电效应"
+   ],
    "name": "光电效应方程",
    "latex": "E_{k\\max} = h\\nu-W_0",
    "plain": "Eₖmax = hν−W₀",
@@ -6916,6 +7627,9 @@
     "高中"
    ],
    "chapter": "原子物理",
+   "topics": [
+    "能级与跃迁"
+   ],
    "name": "能级跃迁",
    "latex": "h\\nu = E_m-E_n",
    "plain": "hν = Eₘ−Eₙ",
@@ -6941,6 +7655,9 @@
     "高中"
    ],
    "chapter": "原子物理",
+   "topics": [
+    "核反应"
+   ],
    "name": "质能方程",
    "latex": "E = mc^2,\\quad \\Delta E = \\Delta m\\,c^2",
    "plain": "E = mc²；ΔE = Δmc²",
@@ -6976,6 +7693,9 @@
     "高中"
    ],
    "chapter": "原子物理",
+   "topics": [
+    "放射性衰变"
+   ],
    "name": "半衰期",
    "latex": "m = m_0\\left(\\frac{1}{2}\\right)^{t/T}",
    "plain": "m = m₀(1/2)^(t/T)",
@@ -7011,6 +7731,9 @@
     "高中"
    ],
    "chapter": "近代物理",
+   "topics": [
+    "相对论"
+   ],
    "name": "时间膨胀",
    "latex": "\\Delta t = \\frac{\\Delta t_0}{\\sqrt{1-v^2/c^2}}",
    "plain": "Δt = Δt₀/√(1−v²/c²)",
@@ -7046,6 +7769,9 @@
     "高中"
    ],
    "chapter": "近代物理",
+   "topics": [
+    "相对论"
+   ],
    "name": "长度收缩",
    "latex": "l = l_0\\sqrt{1-v^2/c^2}",
    "plain": "l = l₀√(1−v²/c²)",
@@ -7081,6 +7807,9 @@
     "高中"
    ],
    "chapter": "基础",
+   "topics": [
+    "物质的量"
+   ],
    "name": "摩尔质量",
    "latex": "M = \\frac{m}{n}",
    "plain": "M = m/n",
@@ -7111,6 +7840,9 @@
     "高中"
    ],
    "chapter": "基础",
+   "topics": [
+    "气体摩尔体积"
+   ],
    "name": "气体摩尔体积",
    "latex": "n = \\frac{V}{V_m}",
    "plain": "n = V/Vₘ",
@@ -7141,6 +7873,9 @@
     "高中"
    ],
    "chapter": "基础",
+   "topics": [
+    "气体摩尔体积"
+   ],
    "name": "阿伏加德罗定律及推论",
    "latex": "\\begin{aligned} \\text{同温同压} &: \\frac{V_1}{V_2} = \\frac{n_1}{n_2} \\\\ \\text{同温同容} &: \\frac{p_1}{p_2} = \\frac{n_1}{n_2} \\end{aligned}",
    "plain": "同温同压：V₁/V₂=n₁/n₂；同温同容：p₁/p₂=n₁/n₂",
@@ -7172,6 +7907,9 @@
     "高中"
    ],
    "chapter": "基础",
+   "topics": [
+    "溶液组成"
+   ],
    "name": "溶液稀释定律",
    "latex": "c_1V_1 = c_2V_2",
    "plain": "c₁V₁ = c₂V₂",
@@ -7197,6 +7935,9 @@
     "高中"
    ],
    "chapter": "基础",
+   "topics": [
+    "溶解度"
+   ],
    "name": "溶解度",
    "latex": "S = \\frac{m_{\\text{溶质}}}{m_{\\text{溶剂}}}\\times 100\\,\\text{g}",
    "plain": "S = m溶质/m溶剂×100 g",
@@ -7227,6 +7968,9 @@
     "高中"
    ],
    "chapter": "基础",
+   "topics": [
+    "物质的量"
+   ],
    "name": "平均摩尔质量",
    "latex": "\\bar M = \\frac{m_{\\text{总}}}{n_{\\text{总}}} = \\sum M_i x_i",
    "plain": "M̄ = m总/n总 = Σ Mᵢxᵢ",
@@ -7262,6 +8006,9 @@
     "高中"
    ],
    "chapter": "基础",
+   "topics": [
+    "原子结构"
+   ],
    "name": "质量数与质子数、中子数的关系",
    "latex": "A = Z+N",
    "plain": "A = Z+N",
@@ -7292,6 +8039,9 @@
     "高中"
    ],
    "chapter": "化学反应",
+   "topics": [
+    "化学反应速率"
+   ],
    "name": "化学反应速率之比",
    "latex": "\\frac{v(A)}{v(B)} = \\frac{\\nu(A)}{\\nu(B)}",
    "plain": "v(A)/v(B) = ν(A)/ν(B)",
@@ -7317,6 +8067,9 @@
     "高中"
    ],
    "chapter": "化学反应",
+   "topics": [
+    "化学平衡"
+   ],
    "name": "平衡转化率",
    "latex": "\\alpha = \\frac{\\text{已转化量}}{\\text{起始量}}\\times 100\\%",
    "plain": "α = 已转化量/起始量×100%",
@@ -7347,6 +8100,9 @@
     "高中"
    ],
    "chapter": "化学反应",
+   "topics": [
+    "电离平衡"
+   ],
    "name": "电离度",
    "latex": "\\alpha = \\frac{\\text{已电离的分子数}}{\\text{电离前的分子总数}}\\times 100\\%",
    "plain": "α = 已电离的分子数/电离前的分子总数×100%",
@@ -7367,6 +8123,9 @@
     "高中"
    ],
    "chapter": "化学反应",
+   "topics": [
+    "沉淀溶解平衡"
+   ],
    "name": "溶度积",
    "latex": "K_{sp} = [A^{m+}]^n[B^{n-}]^m",
    "plain": "Ksp = [Aᵐ⁺]ⁿ[Bⁿ⁻]ᵐ",
@@ -7392,6 +8151,9 @@
     "高中"
    ],
    "chapter": "物质结构",
+   "topics": [
+    "原子结构与周期表"
+   ],
    "name": "元素周期表位置与原子结构",
    "latex": "\\begin{aligned} \\text{周期数} &= \\text{电子层数} \\\\ \\text{主族序数} &= \\text{最外层电子数} \\\\ \\text{最高正价} &= \\text{主族序数} \\end{aligned}",
    "plain": "周期数=电子层数；主族序数=最外层电子数=最高正价",
@@ -7417,6 +8179,9 @@
     "高中"
    ],
    "chapter": "有机化学",
+   "topics": [
+    "烃的分子式"
+   ],
    "name": "烃的燃烧通式",
    "latex": "C_xH_y + \\left(x+\\frac{y}{4}\\right)O_2 \\xrightarrow{\\text{点燃}} xCO_2 + \\frac{y}{2}H_2O",
    "plain": "CₓHᵧ + (x+y/4)O₂ →(点燃) xCO₂ + (y/2)H₂O",
@@ -7442,6 +8207,9 @@
     "高中"
    ],
    "chapter": "有机化学",
+   "topics": [
+    "烃的分子式"
+   ],
    "name": "商余法确定烃的分子式",
    "latex": "M = 12x + y",
    "plain": "M = 12x + y",
@@ -7472,6 +8240,9 @@
     "初中"
    ],
    "chapter": "代数",
+   "topics": [
+    "绝对值"
+   ],
    "name": "绝对值",
    "latex": "|a| = \\begin{cases} a, & a \\ge 0 \\\\ -a, & a < 0 \\end{cases}",
    "plain": "|a| = a（a≥0）；|a| = −a（a<0）",
@@ -7492,6 +8263,9 @@
     "初中"
    ],
    "chapter": "代数",
+   "topics": [
+    "因式分解"
+   ],
    "name": "十字相乘法",
    "latex": "x^2+(p+q)x+pq = (x+p)(x+q)",
    "plain": "x²+(p+q)x+pq = (x+p)(x+q)",
@@ -7512,6 +8286,9 @@
     "初中"
    ],
    "chapter": "代数",
+   "topics": [
+    "二次根式"
+   ],
    "name": "二次根式的性质",
    "latex": "\\sqrt{a^2} = |a|,\\quad \\sqrt{ab} = \\sqrt{a}\\,\\sqrt{b}",
    "plain": "√(a²) = |a|；√(ab) = √a·√b",
@@ -7532,6 +8309,9 @@
     "初中"
    ],
    "chapter": "代数",
+   "topics": [
+    "不等式性质"
+   ],
    "name": "不等式的基本性质",
    "latex": "\\begin{aligned} a>b &\\Rightarrow a+c>b+c \\\\ a>b,\\ c>0 &\\Rightarrow ac>bc \\\\ a>b,\\ c<0 &\\Rightarrow ac<bc \\end{aligned}",
    "plain": "a>b ⇒ a+c>b+c；c>0 时 ac>bc；c<0 时 ac<bc",
@@ -7557,6 +8337,9 @@
     "初中"
    ],
    "chapter": "几何",
+   "topics": [
+    "直角三角形"
+   ],
    "name": "锐角三角函数",
    "latex": "\\sin A = \\frac{a}{c},\\quad \\cos A = \\frac{b}{c},\\quad \\tan A = \\frac{a}{b}",
    "plain": "sinA = a/c；cosA = b/c；tanA = a/b",
@@ -7592,6 +8375,9 @@
     "初中"
    ],
    "chapter": "几何",
+   "topics": [
+    "三角形"
+   ],
    "name": "三角形面积",
    "latex": "S = \\frac{1}{2}ah",
    "plain": "S = ½ah",
@@ -7622,6 +8408,9 @@
     "初中"
    ],
    "chapter": "几何",
+   "topics": [
+    "多边形"
+   ],
    "name": "平行四边形与梯形面积",
    "latex": "\\begin{aligned} S_{\\text{平行四边形}} &= ah \\\\ S_{\\text{梯形}} &= \\frac{1}{2}(a+b)h \\end{aligned}",
    "plain": "平行四边形 S=ah；梯形 S=½(a+b)h",
@@ -7647,6 +8436,9 @@
     "初中"
    ],
    "chapter": "代数",
+   "topics": [
+    "一元二次方程"
+   ],
    "name": "一元二次方程根与系数的关系",
    "latex": "x_1+x_2 = -\\frac{b}{a},\\quad x_1x_2 = \\frac{c}{a}",
    "plain": "x₁+x₂ = −b/a；x₁x₂ = c/a",
@@ -7667,6 +8459,9 @@
     "初中"
    ],
    "chapter": "几何",
+   "topics": [
+    "圆"
+   ],
    "name": "圆的周长",
    "latex": "C = 2\\pi r",
    "plain": "C = 2πr",
@@ -7692,6 +8487,9 @@
     "初中"
    ],
    "chapter": "几何",
+   "topics": [
+    "圆"
+   ],
    "name": "两圆的位置关系",
    "latex": "\\begin{aligned} d>R+r &: \\text{外离} \\\\ d=R+r &: \\text{外切} \\\\ |R-r|<d<R+r &: \\text{相交} \\\\ d=|R-r| &: \\text{内切} \\\\ d<|R-r| &: \\text{内含} \\end{aligned}",
    "plain": "d>R+r 外离；d=R+r 外切；|R−r|<d<R+r 相交；d=|R−r| 内切；d<|R−r| 内含",
@@ -7717,6 +8515,9 @@
     "初中"
    ],
    "chapter": "力学",
+   "topics": [
+    "运动学基础"
+   ],
    "name": "速度",
    "latex": "v = \\frac{s}{t}",
    "plain": "v = s/t",
@@ -7747,6 +8548,9 @@
     "初中"
    ],
    "chapter": "力学",
+   "topics": [
+    "重力与受力"
+   ],
    "name": "重力",
    "latex": "G = mg",
    "plain": "G = mg",
@@ -7777,6 +8581,9 @@
     "初中"
    ],
    "chapter": "力学",
+   "topics": [
+    "力的合成与分解"
+   ],
    "name": "同一直线上二力的合成",
    "latex": "F = F_1 \\pm F_2",
    "plain": "F = F₁ ± F₂",
@@ -7802,6 +8609,9 @@
     "初中"
    ],
    "chapter": "电学",
+   "topics": [
+    "电流与电压"
+   ],
    "name": "电流",
    "latex": "I = \\frac{Q}{t}",
    "plain": "I = Q/t",
@@ -7832,6 +8642,9 @@
     "初中"
    ],
    "chapter": "基础",
+   "topics": [
+    "相对原子质量"
+   ],
    "name": "相对原子质量",
    "latex": "A_r = \\frac{\\text{该原子的质量}}{\\text{一个碳-12原子质量的}1/12}",
    "plain": "Ar = 该原子质量 ÷ (碳-12原子质量的 1/12)",
@@ -7852,6 +8665,9 @@
     "初中"
    ],
    "chapter": "基础",
+   "topics": [
+    "元素质量分数"
+   ],
    "name": "元素质量比",
    "latex": "m(A):m(B) = A_r(A)\\cdot x : A_r(B)\\cdot y",
    "plain": "m(A):m(B) = Ar(A)·x : Ar(B)·y",
@@ -7877,6 +8693,9 @@
     "初中"
    ],
    "chapter": "基础",
+   "topics": [
+    "元素质量分数"
+   ],
    "name": "元素质量分数",
    "latex": "w(A) = \\frac{A_r(A)\\times m}{M_r}\\times 100\\%",
    "plain": "w(A) = Ar(A)×m/Mr×100%",
@@ -7912,6 +8731,9 @@
     "初中"
    ],
    "chapter": "基础",
+   "topics": [
+    "元素质量分数"
+   ],
    "name": "纯度",
    "latex": "\\text{纯度} = \\frac{\\text{纯物质的质量}}{\\text{混合物总质量}}\\times 100\\%",
    "plain": "纯度 = 纯物质质量/混合物总质量×100%",
@@ -7932,6 +8754,9 @@
     "初中"
    ],
    "chapter": "基础",
+   "topics": [
+    "气体摩尔体积"
+   ],
    "name": "标准状况下气体密度",
    "latex": "\\rho = \\frac{M}{22.4}",
    "plain": "ρ = M/22.4",
@@ -7957,6 +8782,9 @@
     "高中"
    ],
    "chapter": "立体几何",
+   "topics": [
+    "空间向量"
+   ],
    "name": "空间两点间距离公式",
    "latex": "|P_1P_2| = \\sqrt{(x_2-x_1)^2+(y_2-y_1)^2+(z_2-z_1)^2}",
    "plain": "|P₁P₂| = √[(x₂−x₁)²+(y₂−y₁)²+(z₂−z₁)²]",
@@ -7982,6 +8810,9 @@
     "高中"
    ],
    "chapter": "立体几何",
+   "topics": [
+    "空间向量"
+   ],
    "name": "空间向量夹角余弦",
    "latex": "\\cos\\theta = \\frac{\\vec a \\cdot \\vec b}{|\\vec a||\\vec b|} = \\frac{x_1x_2+y_1y_2+z_1z_2}{\\sqrt{x_1^2+y_1^2+z_1^2}\\,\\sqrt{x_2^2+y_2^2+z_2^2}}",
    "plain": "cosθ = (x₁x₂+y₁y₂+z₁z₂)/[√(x₁²+y₁²+z₁²)·√(x₂²+y₂²+z₂²)]",
@@ -8007,6 +8838,9 @@
     "高中"
    ],
    "chapter": "立体几何",
+   "topics": [
+    "空间角"
+   ],
    "name": "直线与平面所成的角",
    "latex": "\\sin\\theta = \\frac{|\\vec a \\cdot \\vec n|}{|\\vec a||\\vec n|}",
    "plain": "sinθ = |a·n|/(|a||n|)",
@@ -8037,6 +8871,9 @@
     "高中"
    ],
    "chapter": "立体几何",
+   "topics": [
+    "空间角"
+   ],
    "name": "二面角",
    "latex": "\\cos\\theta = \\frac{\\vec n_1 \\cdot \\vec n_2}{|\\vec n_1||\\vec n_2|}",
    "plain": "cosθ = (n₁·n₂)/(|n₁||n₂|)",
@@ -8062,6 +8899,9 @@
     "高中"
    ],
    "chapter": "概率统计",
+   "topics": [
+    "常见分布"
+   ],
    "name": "正态分布密度函数",
    "latex": "f(x) = \\frac{1}{\\sigma\\sqrt{2\\pi}}\\,e^{-\\frac{(x-\\mu)^2}{2\\sigma^2}}",
    "plain": "f(x) = 1/(σ√(2π))·e^(−(x−μ)²/(2σ²))",
@@ -8092,6 +8932,9 @@
     "高中"
    ],
    "chapter": "光学",
+   "topics": [
+    "光的干涉"
+   ],
    "name": "双缝干涉条纹间距",
    "latex": "\\Delta x = \\frac{L}{d}\\lambda",
    "plain": "Δx = Lλ/d",
@@ -8119,6 +8962,352 @@
    ],
    "cond": "双缝干涉，L 远大于 d",
    "note": "条纹间距与波长成正比；测出 Δx、L、d 可求光的波长。"
+  },
+  {
+   "id": "high_geo_101",
+   "subject": "数学",
+   "grades": [
+    "高中"
+   ],
+   "chapter": "解析几何",
+   "topics": [
+    "弦长与中点弦"
+   ],
+   "name": "弦长公式",
+   "latex": "|AB| = \\sqrt{1+k^{2}}\\,\\lvert x_1-x_2\\rvert = \\sqrt{1+k^{2}}\\sqrt{(x_1+x_2)^2-4x_1x_2}",
+   "plain": "|AB| = √(1+k²)·|x₁ − x₂|",
+   "vars": [
+    {
+     "n": "k",
+     "d": "直线斜率",
+     "u": ""
+    },
+    {
+     "n": "x_1, x_2",
+     "d": "直线与曲线两交点的横坐标",
+     "u": ""
+    }
+   ],
+   "cond": "直线斜率存在，且联立方程后能用韦达定理算出 x₁+x₂ 与 x₁x₂",
+   "note": "弦长问题的通用入口，椭圆、双曲线、抛物线都适用；斜率不存在时改用 |y₁−y₂|"
+  },
+  {
+   "id": "high_geo_102",
+   "subject": "数学",
+   "grades": [
+    "高中"
+   ],
+   "chapter": "解析几何",
+   "topics": [
+    "弦长与中点弦"
+   ],
+   "name": "椭圆中点弦斜率",
+   "latex": "k = -\\frac{b^{2}x_0}{a^{2}y_0}",
+   "plain": "k = −b²x₀ / (a²y₀)",
+   "vars": [
+    {
+     "n": "a, b",
+     "d": "椭圆的长半轴、短半轴",
+     "u": ""
+    },
+    {
+     "n": "x_0, y_0",
+     "d": "弦的中点坐标",
+     "u": ""
+    }
+   ],
+   "cond": "椭圆 x²/a² + y²/b² = 1，弦中点不在坐标轴上",
+   "note": "点差法结论；把 b² 换成 −b² 就是双曲线的中点弦斜率"
+  },
+  {
+   "id": "high_geo_103",
+   "subject": "数学",
+   "grades": [
+    "高中"
+   ],
+   "chapter": "解析几何",
+   "topics": [
+    "弦长与中点弦"
+   ],
+   "name": "双曲线中点弦斜率",
+   "latex": "k = \\frac{b^{2}x_0}{a^{2}y_0}",
+   "plain": "k = b²x₀ / (a²y₀)",
+   "vars": [
+    {
+     "n": "a, b",
+     "d": "双曲线的实半轴、虚半轴",
+     "u": ""
+    },
+    {
+     "n": "x_0, y_0",
+     "d": "弦的中点坐标",
+     "u": ""
+    }
+   ],
+   "cond": "双曲线 x²/a² − y²/b² = 1，且弦与同一支相交",
+   "note": "点差法结论；中点落在渐近线与双曲线之间时这样的弦不存在"
+  },
+  {
+   "id": "high_geo_104",
+   "subject": "数学",
+   "grades": [
+    "高中"
+   ],
+   "chapter": "解析几何",
+   "topics": [
+    "椭圆"
+   ],
+   "name": "椭圆焦半径公式",
+   "latex": "|PF_1| = a + ex_0,\\qquad |PF_2| = a - ex_0",
+   "plain": "|PF₁| = a + ex₀，|PF₂| = a − ex₀",
+   "vars": [
+    {
+     "n": "e",
+     "d": "离心率 c/a",
+     "u": ""
+    },
+    {
+     "n": "x_0",
+     "d": "椭圆上点 P 的横坐标",
+     "u": ""
+    },
+    {
+     "n": "F_1, F_2",
+     "d": "左焦点、右焦点",
+     "u": ""
+    }
+   ],
+   "cond": "椭圆 x²/a² + y²/b² = 1（a > b > 0），焦点在 x 轴上",
+   "note": "焦点在 y 轴时把 x₀ 换成 y₀，得到 a ± ey₀"
+  },
+  {
+   "id": "high_geo_105",
+   "subject": "数学",
+   "grades": [
+    "高中"
+   ],
+   "chapter": "解析几何",
+   "topics": [
+    "椭圆"
+   ],
+   "name": "椭圆焦点弦长",
+   "latex": "|AB| = 2a - e(x_1 + x_2)",
+   "plain": "|AB| = 2a − e(x₁ + x₂)",
+   "vars": [
+    {
+     "n": "a",
+     "d": "长半轴",
+     "u": ""
+    },
+    {
+     "n": "e",
+     "d": "离心率",
+     "u": ""
+    },
+    {
+     "n": "x_1, x_2",
+     "d": "弦的两个端点的横坐标",
+     "u": ""
+    }
+   ],
+   "cond": "AB 是过右焦点 F(c, 0) 的弦",
+   "note": "两条焦半径相加即得；过左焦点时改为 2a + e(x₁+x₂)"
+  },
+  {
+   "id": "high_geo_106",
+   "subject": "数学",
+   "grades": [
+    "高中"
+   ],
+   "chapter": "解析几何",
+   "topics": [
+    "椭圆"
+   ],
+   "name": "椭圆通径",
+   "latex": "\\frac{2b^{2}}{a}",
+   "plain": "2b² / a",
+   "vars": [
+    {
+     "n": "a, b",
+     "d": "长半轴、短半轴",
+     "u": ""
+    }
+   ],
+   "cond": "过焦点且垂直于长轴的弦",
+   "note": "所有过焦点的弦里最短的一条，抛物线通径为 2p"
+  },
+  {
+   "id": "high_geo_107",
+   "subject": "数学",
+   "grades": [
+    "高中"
+   ],
+   "chapter": "解析几何",
+   "topics": [
+    "椭圆"
+   ],
+   "name": "椭圆切线方程",
+   "latex": "\\frac{x_0x}{a^{2}} + \\frac{y_0y}{b^{2}} = 1",
+   "plain": "x₀x/a² + y₀y/b² = 1",
+   "vars": [
+    {
+     "n": "a, b",
+     "d": "长半轴、短半轴",
+     "u": ""
+    },
+    {
+     "n": "x_0, y_0",
+     "d": "切点坐标",
+     "u": ""
+    }
+   ],
+   "cond": "点 (x₀, y₀) 在椭圆上",
+   "note": "把 x² 拆成 x₀x、y² 拆成 y₀y，双曲线只需把加号改成减号"
+  },
+  {
+   "id": "high_geo_108",
+   "subject": "数学",
+   "grades": [
+    "高中"
+   ],
+   "chapter": "解析几何",
+   "topics": [
+    "双曲线"
+   ],
+   "name": "双曲线焦半径公式",
+   "latex": "|PF_1| = \\lvert ex_0 + a\\rvert,\\qquad |PF_2| = \\lvert ex_0 - a\\rvert",
+   "plain": "|PF₁| = |ex₀ + a|，|PF₂| = |ex₀ − a|",
+   "vars": [
+    {
+     "n": "e",
+     "d": "离心率 c/a",
+     "u": ""
+    },
+    {
+     "n": "x_0",
+     "d": "双曲线上点 P 的横坐标",
+     "u": ""
+    },
+    {
+     "n": "F_1, F_2",
+     "d": "左焦点、右焦点",
+     "u": ""
+    }
+   ],
+   "cond": "双曲线 x²/a² − y²/b² = 1，焦点在 x 轴上",
+   "note": "带绝对值的形式对左右两支都成立，右支时 ex₀ > a"
+  },
+  {
+   "id": "high_geo_109",
+   "subject": "数学",
+   "grades": [
+    "高中"
+   ],
+   "chapter": "解析几何",
+   "topics": [
+    "双曲线"
+   ],
+   "name": "双曲线切线方程",
+   "latex": "\\frac{x_0x}{a^{2}} - \\frac{y_0y}{b^{2}} = 1",
+   "plain": "x₀x/a² − y₀y/b² = 1",
+   "vars": [
+    {
+     "n": "a, b",
+     "d": "实半轴、虚半轴",
+     "u": ""
+    },
+    {
+     "n": "x_0, y_0",
+     "d": "切点坐标",
+     "u": ""
+    }
+   ],
+   "cond": "点 (x₀, y₀) 在双曲线上",
+   "note": "和椭圆切线只差一个符号，容易记混"
+  },
+  {
+   "id": "high_geo_110",
+   "subject": "数学",
+   "grades": [
+    "高中"
+   ],
+   "chapter": "解析几何",
+   "topics": [
+    "抛物线"
+   ],
+   "name": "抛物线焦点弦长",
+   "latex": "|AB| = x_1 + x_2 + p = \\frac{2p}{\\sin^{2}\\theta}",
+   "plain": "|AB| = x₁ + x₂ + p = 2p / sin²θ",
+   "vars": [
+    {
+     "n": "p",
+     "d": "焦准距",
+     "u": ""
+    },
+    {
+     "n": "\\theta",
+     "d": "焦点弦的倾斜角",
+     "u": ""
+    }
+   ],
+   "cond": "抛物线 y² = 2px，AB 是过焦点 F(p/2, 0) 的弦",
+   "note": "θ = 90° 时最短，等于通径 2p"
+  },
+  {
+   "id": "high_geo_111",
+   "subject": "数学",
+   "grades": [
+    "高中"
+   ],
+   "chapter": "解析几何",
+   "topics": [
+    "抛物线"
+   ],
+   "name": "抛物线焦点弦性质",
+   "latex": "y_1y_2 = -p^{2},\\qquad x_1x_2 = \\frac{p^{2}}{4}",
+   "plain": "y₁y₂ = −p²，x₁x₂ = p²/4",
+   "vars": [
+    {
+     "n": "p",
+     "d": "焦准距",
+     "u": ""
+    },
+    {
+     "n": "x_1, x_2, y_1, y_2",
+     "d": "两个端点的坐标",
+     "u": ""
+    }
+   ],
+   "cond": "抛物线 y² = 2px，弦 AB 过焦点",
+   "note": "这两个定值配合焦点弦长公式，是抛物线大题的常用套路"
+  },
+  {
+   "id": "high_geo_112",
+   "subject": "数学",
+   "grades": [
+    "高中"
+   ],
+   "chapter": "解析几何",
+   "topics": [
+    "抛物线"
+   ],
+   "name": "抛物线切线方程",
+   "latex": "y_0y = p(x + x_0)",
+   "plain": "y₀y = p(x + x₀)",
+   "vars": [
+    {
+     "n": "p",
+     "d": "焦准距",
+     "u": ""
+    },
+    {
+     "n": "x_0, y_0",
+     "d": "切点坐标",
+     "u": ""
+    }
+   ],
+   "cond": "点 (x₀, y₀) 在抛物线 y² = 2px 上",
+   "note": "抛物线的切线写法和其他圆锥曲线不同，注意别套椭圆那条"
   }
  ]
 }

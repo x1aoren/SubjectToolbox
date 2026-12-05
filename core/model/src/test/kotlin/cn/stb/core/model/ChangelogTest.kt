@@ -100,7 +100,7 @@ class ChangelogTest {
     @Test
     fun `1_1_1 覆盖内容热更新与函数编辑器改进`() {
         val changes = Changelog.releases.first { it.versionName == "1.1.1" }.changes
-        assertEquals(8, changes.size)
+        assertEquals(11, changes.size)
 
         // 本版的两条主线：内容云端更新、示意图后台推送
         assertTrue(
@@ -138,6 +138,20 @@ class ChangelogTest {
         assertTrue(
             "应说明更大的缩放范围",
             changes.any { it.kind == ChangeKind.IMPROVE && it.text.contains("50000") },
+        )
+
+        // 公式大全按知识点分类是这一版面向用户的主要新增
+        assertTrue(
+            "应说明公式大全的知识点分类",
+            changes.any { it.kind == ChangeKind.NEW && it.text.contains("公式大全") && it.text.contains("知识点") },
+        )
+        assertTrue(
+            "应说明补充的圆锥曲线二级结论",
+            changes.any { it.kind == ChangeKind.NEW && it.text.contains("二级结论") && it.text.contains("弦长") },
+        )
+        assertTrue(
+            "应说明公式大全顶部高度收窄",
+            changes.any { it.kind == ChangeKind.IMPROVE && it.text.contains("公式大全") && it.text.contains("74dp") },
         )
         assertEquals(
             setOf(ChangeKind.NEW, ChangeKind.IMPROVE, ChangeKind.FIX),

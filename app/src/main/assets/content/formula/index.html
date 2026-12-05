@@ -23,7 +23,7 @@
 
   body {
     margin: 0;
-    padding: 4px 20px 44px;
+    padding: 0 20px 44px;
     background: var(--bg);
     color: var(--on-surface);
     font-family: system-ui, "Noto Sans CJK SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -34,14 +34,52 @@
 
   .wrap { max-width: 1060px; margin: 0 auto; }
 
-  .section {
+  /* 知识点导航：一行吸顶，内容随层级替换，不再额外占一行高度 */
+  .chips {
     position: sticky;
     top: 0;
-    z-index: 2;
+    z-index: 3;
+    display: flex;
+    gap: 6px;
+    padding: 6px 0 8px;
+    background: var(--bg);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+
+  .chips::-webkit-scrollbar { display: none; }
+
+  .chip-btn {
+    flex: 0 0 auto;
+    height: 30px;
+    padding: 0 12px;
+    border: 1px solid var(--outline);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--on-surface-variant);
+    font-family: inherit;
+    font-size: 0.78rem;
+    line-height: 28px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .chip-btn.on {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--surface);
+  }
+
+  .chip-btn .n { margin-left: 4px; opacity: 0.6; }
+  .chip-btn.on .n { opacity: 0.75; }
+  .chip-btn.back { padding: 0 10px; }
+
+  .section {
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 14px 2px 10px;
+    padding: 12px 2px 8px;
     background: var(--bg);
   }
 
@@ -81,6 +119,19 @@
     line-height: 1.6;
     white-space: nowrap;
   }
+
+  /* 知识点 chip 可点，跳该知识点的公式列表 */
+  .chip.topic {
+    color: var(--primary);
+    cursor: pointer;
+  }
+
+  .chip.topic::after {
+    content: " ›";
+    opacity: 0.7;
+  }
+
+  .chip.topic:active { opacity: 0.6; }
 
   .chip.subject {
     background: transparent;
@@ -162,20 +213,41 @@
 </style>
 </head>
 <body>
-<div class="wrap" id="root"></div>
+<div class="wrap">
+  <div class="chips" id="chips"></div>
+  <div id="root"></div>
+</div>
 <script src="katex.min.js"></script>
 <script>
 (function () {
   var formulas = [];
-  var view = { subject: "数学", query: "" };
+  var view = { subject: "数学", chapter: "", topic: "", query: "" };
+  var painted = false;
   var accents = {};
   var root = document.getElementById("root");
+  var chips = document.getElementById("chips");
+
+  // 板块的呈现顺序按教学进度排，数据里没提到的板块仍然会出现在末尾
+  var CHAPTER_ORDER = {
+    "数学": ["代数", "几何", "集合与逻辑", "函数", "三角函数", "平面向量", "数列", "不等式", "立体几何", "解析几何", "计数原理", "概率统计", "导数", "复数"],
+    "物理": ["基础", "力学", "热学", "电学", "光学", "原子物理", "近代物理"],
+    "化学": ["基础", "物质结构", "化学反应", "电化学", "物理化学", "有机化学"]
+  };
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
     if (cls) node.className = cls;
     if (text !== undefined && text !== null) node.textContent = text;
     return node;
+  }
+
+  function topicsOf(f) {
+    if (f.topics && f.topics.length) return f.topics;
+    return f.chapter ? [f.chapter] : [];
+  }
+
+  function chapterOf(f) {
+    return f.chapter || "未分类";
   }
 
   // 搜索只认公式本身：名称、纯文本公式、LaTeX。变量说明和备注不参与匹配。
@@ -197,6 +269,91 @@
     // 逐段匹配，允许用户忽略空格输入
     if (hay.indexOf(q) >= 0) return true;
     return hay.replace(/\s+/g, "").indexOf(q.replace(/\s+/g, "")) >= 0;
+  }
+
+  function inSubject(subject) {
+    return formulas.filter(function (f) { return f.subject === subject; });
+  }
+
+  function chaptersOf(subject) {
+    var counts = {}, seen = [];
+    inSubject(subject).forEach(function (f) {
+      var c = chapterOf(f);
+      if (counts[c] === undefined) { counts[c] = 0; seen.push(c); }
+      counts[c] += 1;
+    });
+
+    var index = {};
+    seen.forEach(function (c, i) { index[c] = i; });
+    var pref = CHAPTER_ORDER[subject] || [];
+    seen.sort(function (a, b) {
+      var ia = pref.indexOf(a);
+      var ib = pref.indexOf(b);
+      if (ia < 0) ia = 1000 + index[a];
+      if (ib < 0) ib = 1000 + index[b];
+      return ia - ib;
+    });
+
+    return seen.map(function (c) { return { name: c, count: counts[c] }; });
+  }
+
+  function topicsOfChapter(subject, chapter) {
+    var counts = {}, seen = [];
+    inSubject(subject).forEach(function (f) {
+      if (chapterOf(f) !== chapter) return;
+      topicsOf(f).forEach(function (t) {
+        if (counts[t] === undefined) { counts[t] = 0; seen.push(t); }
+        counts[t] += 1;
+      });
+    });
+    return seen.map(function (t) { return { name: t, count: counts[t] }; });
+  }
+
+  function chipButton(label, count, active, onClick, extraClass) {
+    var btn = el("button", "chip-btn" + (active ? " on" : "") + (extraClass ? " " + extraClass : ""));
+    btn.type = "button";
+    btn.appendChild(document.createTextNode(label));
+    if (count !== null && count !== undefined) {
+      btn.appendChild(el("span", "n", count));
+    }
+    btn.addEventListener("click", onClick);
+    return btn;
+  }
+
+  function buildChips() {
+    chips.textContent = "";
+
+    if (view.chapter) {
+      chips.appendChild(chipButton("‹ 返回", null, false, function () {
+        view.chapter = "";
+        view.topic = "";
+        commit();
+      }, "back"));
+      chips.appendChild(chipButton("全部", null, !view.topic, function () {
+        view.topic = "";
+        commit();
+      }));
+      topicsOfChapter(view.subject, view.chapter).forEach(function (t) {
+        chips.appendChild(chipButton(t.name, t.count, view.topic === t.name, function () {
+          view.topic = t.name;
+          commit();
+        }));
+      });
+      return;
+    }
+
+    chips.appendChild(chipButton("全部", null, true, function () {
+      view.chapter = "";
+      view.topic = "";
+      commit();
+    }));
+    chaptersOf(view.subject).forEach(function (c) {
+      chips.appendChild(chipButton(c.name, c.count, false, function () {
+        view.chapter = c.name;
+        view.topic = "";
+        commit();
+      }));
+    });
   }
 
   function appendFormula(card, f) {
@@ -243,19 +400,28 @@
     card.appendChild(block);
   }
 
-  function buildCard(f, showSubject) {
+  function buildCard(f, searching) {
     var card = el("article", "card");
     var head = el("div", "card-head");
     head.appendChild(el("div", "name", f.name));
-    head.appendChild(el("div", "chip", f.chapter));
-    if (showSubject) {
+
+    topicsOf(f).forEach(function (topic) {
+      var chip = el("div", "chip topic", topic);
+      chip.addEventListener("click", function () { drill(f, topic); });
+      head.appendChild(chip);
+    });
+
+    if (searching) {
+      head.appendChild(el("div", "chip", chapterOf(f)));
       var badge = el("div", "chip subject", f.subject);
       if (accents[f.subject]) badge.style.color = accents[f.subject];
       head.appendChild(badge);
-      if (f.grades && f.grades.length) {
-        head.appendChild(el("div", "chip", f.grades.join(" / ")));
-      }
     }
+
+    if (f.grades && f.grades.length) {
+      head.appendChild(el("div", "chip", f.grades.join(" / ")));
+    }
+
     card.appendChild(head);
     appendFormula(card, f);
     appendVariables(card, f);
@@ -272,50 +438,78 @@
     return head;
   }
 
+  function appendCards(list, searching) {
+    list.forEach(function (f) {
+      root.appendChild(buildCard(f, searching));
+    });
+  }
+
+  function renderAll() {
+    var chapters = chaptersOf(view.subject);
+    if (!chapters.length) {
+      empty("这个学科还没有公式", "换一个学科看看");
+      return;
+    }
+    chapters.forEach(function (c) {
+      var list = inSubject(view.subject).filter(function (f) { return chapterOf(f) === c.name; });
+      root.appendChild(sectionHeader(c.name, list.length));
+      appendCards(list, false);
+    });
+  }
+
+  function renderChapter() {
+    var topics = topicsOfChapter(view.subject, view.chapter);
+    if (!topics.length) {
+      empty("这个板块还没有公式", "返回上一级换个板块");
+      return;
+    }
+    var list = inSubject(view.subject).filter(function (f) { return chapterOf(f) === view.chapter; });
+    topics.forEach(function (t) {
+      var items = list.filter(function (f) { return topicsOf(f).indexOf(t.name) >= 0; });
+      root.appendChild(sectionHeader(t.name, items.length));
+      appendCards(items, false);
+    });
+  }
+
+  function renderTopic() {
+    var list = inSubject(view.subject).filter(function (f) {
+      return chapterOf(f) === view.chapter && topicsOf(f).indexOf(view.topic) >= 0;
+    });
+    if (!list.length) {
+      empty("这个知识点还没有公式", "返回上一级换个知识点");
+      return;
+    }
+    root.appendChild(sectionHeader(view.topic, list.length));
+    appendCards(list, false);
+  }
+
+  function renderSearch(query) {
+    var list = formulas.filter(function (f) { return matches(f, query); });
+    if (!list.length) {
+      empty("没有匹配的公式", "换个别名或符号试试，例如「勾股」「sin」「密度」");
+      return;
+    }
+    root.appendChild(sectionHeader("搜索结果", list.length));
+    appendCards(list, true);
+  }
+
   function render() {
     var query = (view.query || "").trim();
-
-    var list = formulas.filter(function (f) {
-      return matches(f, query);
-    });
-
+    painted = true;
     root.textContent = "";
 
     if (query) {
-      if (!list.length) {
-        empty("没有匹配的公式", "换个别名或符号试试，例如「勾股」「sin」「密度」");
-        return;
-      }
-      root.appendChild(sectionHeader("搜索结果", list.length));
-      list.forEach(function (f) {
-        root.appendChild(buildCard(f, true));
-      });
+      chips.style.display = "none";
+      renderSearch(query);
     } else {
-      var byGrade = {};
-      list.filter(function (f) {
-        return f.subject === view.subject && f.grades.indexOf("初中") >= 0;
-      }).forEach(function (f) { (byGrade["初中"] = byGrade["初中"] || []).push(f); });
-
-      list.filter(function (f) {
-        return f.subject === view.subject && f.grades.indexOf("高中") >= 0;
-      }).forEach(function (f) { (byGrade["高中"] = byGrade["高中"] || []).push(f); });
-
-      ["初中", "高中"].forEach(function (grade) {
-        var items = byGrade[grade] || [];
-        if (!items.length) return;
-        root.appendChild(sectionHeader(grade, items.length));
-        items.forEach(function (f) {
-          root.appendChild(buildCard(f, false));
-        });
-      });
-
-      if (!root.children.length) {
-        empty("这个学科还没有公式", "换一个学科看看");
-        return;
-      }
+      chips.style.display = "";
+      buildChips();
+      if (view.topic) renderTopic();
+      else if (view.chapter) renderChapter();
+      else renderAll();
     }
 
-    var source = el("div", "source", "基础数据来自 HuiTurn/Formula（MIT License），补充条目参考 drhuang.com 公式大全");
+    var source = el("div", "source", "基础数据来自 HuiTurn/Formula（MIT License），补充条目参考 drhuang.com 公式大全；圆锥曲线二级结论为手工整理");
     root.appendChild(source);
     window.scrollTo(0, 0);
   }
@@ -325,6 +519,34 @@
     box.appendChild(el("div", "big", title));
     box.appendChild(el("div", null, desc));
     root.appendChild(box);
+  }
+
+  /** 页内切到某个知识点，同时把学科和板块一起带上，避免跨学科跳转后导航对不上 */
+  function drill(f, topic) {
+    view.subject = f.subject;
+    view.chapter = chapterOf(f);
+    view.topic = topic;
+    view.query = "";
+    notify();
+    render();
+  }
+
+  function commit() {
+    notify();
+    render();
+  }
+
+  /** 把筛选状态回传给宿主，让上方的学科切换与搜索框保持一致 */
+  function notify() {
+    try {
+      if (window.Android && window.Android.onFilter) {
+        window.Android.onFilter(JSON.stringify({
+          subject: view.subject,
+          chapter: view.chapter,
+          topic: view.topic
+        }));
+      }
+    } catch (e) { /* 没有宿主时忽略 */ }
   }
 
   window.FormulaUI = {
@@ -341,7 +563,18 @@
       formulas = list || [];
     },
     setView: function (next) {
-      view = { subject: next.subject || "数学", query: next.query || "" };
+      var incoming = {
+        subject: next.subject || "数学",
+        chapter: next.chapter || "",
+        topic: next.topic || "",
+        query: next.query || ""
+      };
+      // 页内自己改的筛选也会回传一次，内容没变就别重排
+      if (painted && incoming.subject === view.subject && incoming.chapter === view.chapter &&
+          incoming.topic === view.topic && incoming.query === view.query) {
+        return;
+      }
+      view = incoming;
       render();
     }
   };

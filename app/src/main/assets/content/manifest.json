@@ -1,9 +1,9 @@
 {
   "schema": 2,
-  "contentVersion": 6,
-  "versionName": "2026.11.22",
+  "contentVersion": 7,
+  "versionName": "2026.12.06",
   "minAppVersionCode": 3,
-  "builtAt": "2026-11-22T15:07:56+08:00",
+  "builtAt": "2026-12-06T07:13:43+08:00",
   "notes": "内置内容基线，云端发布新版本后会被覆盖层替换",
   "datasets": [
     {
@@ -225,16 +225,16 @@
     {
       "id": "formula.standard",
       "path": "content/formula/formulas.json",
-      "bytes": 174092,
-      "sha256": "8f960b9a78ad7bec06386a9e804601ebe597d323cdf6d2418252e1b7698dc82b",
+      "bytes": 185387,
+      "sha256": "27dda088a7c9f23ac0288f3ddfd4726bb8625c0a20ea7f317c987858cb82573d",
       "kind": "json",
       "version": 1
     },
     {
       "id": "formula.page.formula.index.html",
       "path": "content/formula/index.html",
-      "bytes": 9513,
-      "sha256": "89dc6aeaa13b2686a34dc25a86f80aa86e90f5c5611f38849430a0d54162ff06",
+      "bytes": 16309,
+      "sha256": "cc4a1f0a6997158287ba9623027ea7f7a9027b4ed02fab530e41eefc8f9bd980",
       "kind": "html",
       "version": 1
     },
