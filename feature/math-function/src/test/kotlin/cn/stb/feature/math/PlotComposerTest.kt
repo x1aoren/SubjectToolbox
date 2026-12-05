@@ -401,6 +401,94 @@ class PlotComposerTest {
         assertTrue(result.intersections.isEmpty())
     }
 
+    /* ---------------- 坐标轴交点 ---------------- */
+
+    @Test
+    fun `坐标轴交点默认不标注`() {
+        val result = intersect(listOf(PlotFn(1, "sin(x)", 1L)))
+
+        assertTrue(result.axisIntersections.isEmpty())
+    }
+
+    @Test
+    fun `开启后标出 sin 与坐标轴的交点`() {
+        val result = intersect(
+            listOf(PlotFn(1, "sin(x)", 1L)),
+            options = PlotOptions(
+                widthPx = 1200,
+                heightPx = 740,
+                showIntersections = true,
+                showAxisIntersections = true,
+            ),
+        )
+
+        // 视野 [-5,5] 内 x 轴截距 −π、0、π；(0,0) 同时是纵轴截距，只算一个点
+        assertEquals(3, result.axisIntersections.size)
+        val xs = result.axisIntersections.map { it.x }.sorted()
+        assertEquals(-Math.PI, xs[0], 0.01)
+        assertEquals(0.0, xs[1], 0.01)
+        assertEquals(Math.PI, xs[2], 0.01)
+        result.axisIntersections.forEach { assertEquals(0.0, it.y, 1e-6) }
+    }
+
+    @Test
+    fun `圆与坐标轴交于四个顶点`() {
+        val result = intersect(
+            listOf(PlotFn(1, "x^2+y^2=25", 1L, mode = FnMode.IMPLICIT)),
+            xSpan = 20.0,
+            ySpanAspect = 1.0,
+            options = PlotOptions(
+                widthPx = 1200,
+                heightPx = 740,
+                showIntersections = true,
+                showAxisIntersections = true,
+            ),
+        )
+
+        assertEquals(4, result.axisIntersections.size)
+        assertEquals(5.0, result.axisIntersections.maxOf { it.x }, 0.01)
+        assertEquals(-5.0, result.axisIntersections.minOf { it.x }, 0.01)
+        assertEquals(5.0, result.axisIntersections.maxOf { it.y }, 0.01)
+        assertEquals(-5.0, result.axisIntersections.minOf { it.y }, 0.01)
+        result.axisIntersections.forEach {
+            assertTrue(
+                "圆上的轴交点应落在坐标轴上，实际 ($it.x, $it.y)",
+                abs(it.x) < 0.01 || abs(it.y) < 0.01,
+            )
+        }
+    }
+
+    @Test
+    fun `贴着坐标轴的曲线不会沿轴标出一排点`() {
+        // y=0 与 x 轴重合；x 轴方向的“交点”有无穷多个，不应标满屏幕
+        val result = intersect(
+            listOf(PlotFn(1, "x*0", 1L)),
+            options = PlotOptions(
+                widthPx = 1200,
+                heightPx = 740,
+                showIntersections = true,
+                showAxisIntersections = true,
+            ),
+        )
+
+        assertTrue("只应有纵轴截距 (0,0)，实际 ${result.axisIntersections.size} 个", result.axisIntersections.size <= 1)
+    }
+
+    @Test
+    fun `关掉交点坐标后坐标轴交点也不标注`() {
+        val result = intersect(
+            listOf(PlotFn(1, "sin(x)", 1L)),
+            options = PlotOptions(
+                widthPx = 1200,
+                heightPx = 740,
+                showIntersections = false,
+                showAxisIntersections = true,
+            ),
+        )
+
+        assertTrue(result.axisIntersections.isEmpty())
+    }
+
     /* ---------------- 极端情况 ---------------- */
 
     @Test

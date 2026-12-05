@@ -167,9 +167,10 @@ fun MathScreen(onBack: () -> Unit) {
     var yCenter by rememberSaveable { mutableStateOf(0.0) }
     var aspect by rememberSaveable { mutableStateOf(0.62f) }
 
-    // 绘图设置：网格与交点坐标都能单独关掉，和缩放一样跟着屏幕旋转保留
+    // 绘图设置：网格、曲线交点与坐标轴交点都能单独关掉，和缩放一样跟着屏幕旋转保留
     var showGrid by rememberSaveable { mutableStateOf(true) }
     var showIntersections by rememberSaveable { mutableStateOf(true) }
+    var showAxisIntersections by rememberSaveable { mutableStateOf(false) }
     var showPlotSettings by remember { mutableStateOf(false) }
 
     // 画布实际像素尺寸：采样密度按它算（宽屏多采点，才不会把曲线拉成折线）
@@ -319,13 +320,15 @@ fun MathScreen(onBack: () -> Unit) {
     // 留在组合里会把每帧的主线程占满。手势变化时旧计算会被取消，画布继续显示上一帧结果。
     val scene by produceState<PlotScene?>(
         initialValue = null,
-        functions, xCenter, xSpan, yCenter, paramsMap, aspect, canvasSize, interacting, showIntersections,
+        functions, xCenter, xSpan, yCenter, paramsMap, aspect, canvasSize, interacting,
+        showIntersections, showAxisIntersections,
     ) {
         val options = PlotOptions(
             widthPx = canvasSize.width,
             heightPx = canvasSize.height,
             interactive = interacting,
             showIntersections = showIntersections,
+            showAxisIntersections = showAxisIntersections,
             isActive = { isActive },
         )
         value = withContext(Dispatchers.Default) {
@@ -517,6 +520,14 @@ fun MathScreen(onBack: () -> Unit) {
                         subtitle = "标出同一坐标系里两条曲线的交点，最多 16 个",
                         checked = showIntersections,
                         onCheckedChange = { showIntersections = it },
+                    )
+                    PlotToggleRow(
+                        title = "同时标出与坐标轴的交点",
+                        subtitle = "曲线在 x 轴、y 轴上的截距",
+                        checked = showAxisIntersections,
+                        onCheckedChange = { showAxisIntersections = it },
+                        enabled = showIntersections,
+                        nested = true,
                     )
                 }
             },
@@ -1480,32 +1491,53 @@ private fun PlotPane(
     }
 }
 
-/** 设置弹窗里的一行开关：标题 + 说明 + 右侧 Switch，整行可点。 */
+/**
+ * 设置弹窗里的一行开关：标题 + 说明 + 右侧 Switch，整行可点。
+ *
+ * [nested] 用于子设置：缩进一级、标题小一号；[enabled] 为 false 时整行变淡且点不动
+ * （父开关关掉后，子开关保留自己的状态但不生效）。
+ */
 @Composable
 private fun PlotToggleRow(
     title: String,
     subtitle: String,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+    nested: Boolean = false,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(10.dp))
-            .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 6.dp),
+            .clickable(enabled = enabled) { onCheckedChange(!checked) }
+            .padding(
+                start = if (nested) 20.dp else 0.dp,
+                top = 6.dp,
+                bottom = 6.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = title,
+                style = if (nested) {
+                    MaterialTheme.typography.bodyMedium
+                } else {
+                    MaterialTheme.typography.bodyLarge
+                },
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.44f),
+            )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
+                    alpha = if (enabled) 1f else 0.44f,
+                ),
             )
         }
         Spacer(Modifier.width(12.dp))
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
     }
 }
 
@@ -1731,8 +1763,9 @@ private fun DrawScope.drawPlot(
         }
     }
 
-    // 交点：圆点 + 坐标小标签（最多 16 个，互相重叠时后来的省略）
-    if (showIntersections && plot.intersections.isNotEmpty()) {
+    // 交点：圆点 + 坐标小标签（各自最多 16 个，互相重叠时后来的省略）
+    val markedPoints = plot.intersections + plot.axisIntersections
+    if (showIntersections && markedPoints.isNotEmpty()) {
         val dotRadius = 3.2.dp.toPx()
         val ringWidth = 1.4.dp.toPx()
         val labelTextSize = 9.5.sp.toPx()
@@ -1748,7 +1781,7 @@ private fun DrawScope.drawPlot(
                 color = labelColor.toArgb()
             }
 
-            plot.intersections.forEach { point ->
+            markedPoints.forEach { point ->
                 val cx = px(point.x)
                 val cy = py(point.y)
                 if (cx < -dotRadius || cx > w + dotRadius || cy < -dotRadius || cy > h + dotRadius) {

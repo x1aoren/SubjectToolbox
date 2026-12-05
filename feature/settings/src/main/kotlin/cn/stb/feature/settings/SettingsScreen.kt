@@ -129,7 +129,7 @@ fun SettingsScreen(
             // 「关于」放最前：一进设置就能看到软件信息与作者。
             item {
                 SettingsGroup(title = "关于") {
-                    // logo 在左、中英文名在右：logo 用白色圆角贴片（原图就是白底），
+                    // logo 在左、中英文名在右：logo 裁成圆角贴片（原图是草绿底），
                     // 深色模式下像一枚 App 图标，浅色模式靠描边和卡片区分开。
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Image(

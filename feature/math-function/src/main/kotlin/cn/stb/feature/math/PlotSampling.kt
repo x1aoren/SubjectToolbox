@@ -39,6 +39,8 @@ internal data class PlotData(
     val series: List<Series>,
     /** 同一坐标系里两两曲线的交点，已按视野裁剪、去重并限量。 */
     val intersections: List<PlotPoint> = emptyList(),
+    /** 曲线与 x 轴、y 轴的交点，同样已裁剪、去重并限量。 */
+    val axisIntersections: List<PlotPoint> = emptyList(),
 )
 
 /** 缩放上限（放大）：可视宽度最小 0.05，再小屏幕上一屏只剩几个像素的信息量。 */
@@ -71,6 +73,8 @@ internal data class PlotOptions(
     val heightPx: Int = 0,
     val interactive: Boolean = false,
     val showIntersections: Boolean = false,
+    /** 「显示交点坐标」的子开关：把曲线与坐标轴的交点也一起标出来。 */
+    val showAxisIntersections: Boolean = false,
     /** 采样过程中周期性询问；返回 false 时尽早收工（手势期间旧计算会被新计算取消）。 */
     val isActive: () -> Boolean = { true },
 )
@@ -175,6 +179,23 @@ internal fun composePlot(
         emptyList()
     }
 
+    // 与坐标轴的交点单条曲线也要标，所以不看 series.size；它是「显示交点坐标」的子开关
+    val axisIntersections = if (
+        options.showIntersections && options.showAxisIntersections && !options.interactive
+    ) {
+        findAxisIntersections(
+            curves = parsed.map { it.fn to it.def },
+            params = params,
+            xMin = xMin,
+            xMax = xMax,
+            yMin = yMin,
+            yMax = yMax,
+            isActive = options.isActive,
+        )
+    } else {
+        emptyList()
+    }
+
     return PlotData(
         xMin = xMin,
         xMax = xMax,
@@ -182,6 +203,7 @@ internal fun composePlot(
         yMax = yMax,
         series = series,
         intersections = intersections,
+        axisIntersections = axisIntersections,
     )
 }
 
@@ -729,6 +751,138 @@ internal fun findIntersections(
         }
     }
     return spreadIntersections(found)
+}
+
+/**
+ * 求曲线与坐标轴的交点。
+ *
+ * 与曲线之间的交点不同，这里直接把轴上的点代进去扫：x 轴就是 y=0，沿 x 采样；
+ * y 轴就是 x=0，隐式方程沿 y 采样。显式函数的纵轴截距只有一个点 (0, f(0))。
+ * 曲线本身贴着轴走（整段都是 0）时不记点，否则会沿轴标出一排重复坐标。
+ */
+internal fun findAxisIntersections(
+    curves: List<Pair<PlotFn, CurveDef>>,
+    params: Map<String, Double>,
+    xMin: Double,
+    xMax: Double,
+    yMin: Double,
+    yMax: Double,
+    isActive: () -> Boolean = { true },
+): List<PlotPoint> {
+    val spanX = (xMax - xMin).coerceAtLeast(1e-12)
+    val spanY = (yMax - yMin).coerceAtLeast(1e-12)
+    val found = mutableListOf<PlotPoint>()
+    val scanSteps = 800
+
+    fun addPoint(x: Double, y: Double) {
+        if (x < xMin - spanX * 0.02 || x > xMax + spanX * 0.02) return
+        if (y < yMin - spanY * 0.02 || y > yMax + spanY * 0.02) return
+        val duplicate = found.any {
+            abs(it.x - x) < spanX * 0.004 && abs(it.y - y) < spanY * 0.004
+        }
+        if (!duplicate) found += PlotPoint(x, y)
+    }
+
+    fun scanAxis(
+        start: Double,
+        end: Double,
+        valueAt: (Double) -> Double,
+        toPoint: (Double) -> PlotPoint,
+    ) {
+        var previousT = start
+        var previous = valueAt(start)
+        for (step in 1..scanSteps) {
+            val t = start + (end - start) * step / scanSteps
+            val value = valueAt(t)
+            if (previous.isFinite() && value.isFinite()) {
+                if (value == 0.0 && previous != 0.0) {
+                    val point = toPoint(t)
+                    addPoint(point.x, point.y)
+                }
+                if (previous * value < 0.0) {
+                    val root = bisectAxisRoot(previousT, t, previous, value, valueAt)
+                    if (root != null) {
+                        val point = toPoint(root)
+                        addPoint(point.x, point.y)
+                    }
+                }
+            }
+            previousT = t
+            previous = value
+            if (step % 64 == 0 && !isActive()) return
+        }
+    }
+
+    for ((fn, def) in curves) {
+        if (!isActive()) break
+        val domain = fn.effectiveDomain()
+        when (def) {
+            is CurveDef.Explicit -> {
+                if (0.0 in yMin..yMax) {
+                    scanAxis(
+                        start = xMin,
+                        end = xMax,
+                        valueAt = { x -> if (domain.contains(x)) def.f.eval(x, params) else Double.NaN },
+                        toPoint = { x -> PlotPoint(x, 0.0) },
+                    )
+                }
+                if (0.0 in xMin..xMax && domain.contains(0.0)) {
+                    val y = def.f.eval(0.0, params)
+                    if (y.isFinite()) addPoint(0.0, y)
+                }
+            }
+
+            is CurveDef.Implicit -> {
+                if (0.0 in yMin..yMax) {
+                    scanAxis(
+                        start = xMin,
+                        end = xMax,
+                        valueAt = { x ->
+                            if (domain.contains(x)) def.f.eval(x, params, 0.0) else Double.NaN
+                        },
+                        toPoint = { x -> PlotPoint(x, 0.0) },
+                    )
+                }
+                if (0.0 in xMin..xMax && domain.contains(0.0)) {
+                    scanAxis(
+                        start = yMin,
+                        end = yMax,
+                        valueAt = { y -> def.f.eval(0.0, params, y) },
+                        toPoint = { y -> PlotPoint(0.0, y) },
+                    )
+                }
+            }
+        }
+    }
+    return spreadIntersections(found)
+}
+
+/** 沿一条轴在两点之间二分求零点，残差过大（跨极点）的假根剔掉。 */
+private fun bisectAxisRoot(
+    lo0: Double,
+    hi0: Double,
+    vLo0: Double,
+    vHi0: Double,
+    valueAt: (Double) -> Double,
+): Double? {
+    var lo = lo0
+    var hi = hi0
+    var vLo = vLo0
+    repeat(24) {
+        val mid = (lo + hi) / 2
+        val value = valueAt(mid)
+        if (!value.isFinite()) return null
+        if ((vLo < 0) == (value < 0)) {
+            lo = mid
+            vLo = value
+        } else {
+            hi = mid
+        }
+    }
+    val root = (lo + hi) / 2
+    val residual = valueAt(root)
+    val tolerance = maxOf(abs(vLo0), abs(vHi0), 1e-9) * 0.05
+    return if (residual.isFinite() && abs(residual) <= tolerance) root else null
 }
 
 /** 显式 → y−f(x)，隐式 → F(x,y)。交点处两者的值都为 0。 */
