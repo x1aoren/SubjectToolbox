@@ -55,40 +55,16 @@ object Changelog {
         ReleaseNote(
             versionName = "1.1.1",
             versionCode = 3,
-            date = "2026-11-22",
+            date = "2026-12-07",
             headline = "内容支持云端更新，交互示意图可由后台直接推送到平板",
             changes = listOf(
                 ChangeItem(
                     ChangeKind.NEW,
-                    "内容热更新：古诗词、英语语法、公式、化学方程式这些 JSON 内容改好就能从后台下发，不用再为改一个错别字发一次版。更新按文件校验、先下载到临时目录、整批通过才落到本地，任何一步失败都保持原内容不动。",
+                    "交互示意图支持后台推送。",
                 ),
                 ChangeItem(
                     ChangeKind.NEW,
-                    "交互示意图支持后台推送：新做好一张 HTML 交互图，在后台选好归到「生物 / 地理 · 交互示意图」下发布，平板联网后会出现在列表里，和内置图一样可以搜索、离线打开，卡片上标一个「云端」小标。",
-                ),
-                ChangeItem(
-                    ChangeKind.NEW,
-                    "设置 → 关于 显示当前内容版本；云端有更新时标注「待更新」，「立即同步」会连同内容一起拉取。",
-                ),
-                ChangeItem(
-                    ChangeKind.NEW,
-                    "交互示意图支持图片：细胞结构图、地图这类不需要交互的内容可以直接传 png / jpg / webp / svg，平板上看图支持双指缩放、双击复位。",
-                ),
-                ChangeItem(
-                    ChangeKind.NEW,
-                    "「设置 → 关于」新增「内容日志」：每个内容版本改了哪几张示意图、修了哪段文字都按时间列出来，和应用更新日志分开发布、各自回看。",
-                ),
-                ChangeItem(
-                    ChangeKind.IMPROVE,
-                    "后台删掉一张示意图后，平板下次同步会连本地缓存的 HTML / 图片一起清掉，不会留下打不开的旧文件。",
-                ),
-                ChangeItem(
-                    ChangeKind.IMPROVE,
-                    "内容读取改为「覆盖层优先、安装包兜底」：云端更新只往本地写变化的文件，回滚是删掉覆盖层，安装包里的原内容始终完整保留。",
-                ),
-                ChangeItem(
-                    ChangeKind.IMPROVE,
-                    "两份词库（约 110 MB）不占用内容更新通道，仍跟随应用版本更新，避免在校园网络里突然下载上百兆。",
+                    "新增内容版本更新日志：设置 → 关于 显示当前内容版本。",
                 ),
                 ChangeItem(
                     ChangeKind.IMPROVE,
@@ -104,7 +80,7 @@ object Changelog {
             versionName = "1.1.0",
             versionCode = 2,
             date = "2026-11-20",
-            headline = "全年级公测 · 函数编辑器大更新，新增汉语词典与英语语法",
+            headline = "函数编辑器大更新，新增汉语词典与英语语法",
             changes = listOf(
                 ChangeItem(
                     ChangeKind.NEW,
