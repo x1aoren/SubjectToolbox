@@ -13,6 +13,7 @@ import cn.stb.core.model.CloudRelease
 import cn.stb.core.model.CloudSnapshot
 import cn.stb.core.model.CloudToolState
 import cn.stb.core.model.ContentRepository
+import cn.stb.core.model.FeedbackLink
 import cn.stb.core.model.FeedbackMessage
 import cn.stb.core.model.FeedbackThread
 import cn.stb.core.model.FeedbackTicket
@@ -640,6 +641,29 @@ class CloudControlImpl(
                             createdAt = item.optString("createdAt"),
                             updatedAt = item.optString("updatedAt"),
                             messages = messages,
+                            linked = item.optJSONObject("linked")?.let { link ->
+                                val linkMessages = mutableListOf<FeedbackMessage>()
+                                val rawLinkMessages = link.optJSONArray("messages")
+                                if (rawLinkMessages != null) {
+                                    for (linkIndex in 0 until rawLinkMessages.length()) {
+                                        val message = rawLinkMessages.optJSONObject(linkIndex) ?: continue
+                                        linkMessages += FeedbackMessage(
+                                            authorType = message.optString("authorType", "admin"),
+                                            authorName = message.optString("authorName"),
+                                            body = message.optString("body"),
+                                            createdAt = message.optString("createdAt"),
+                                        )
+                                    }
+                                }
+                                FeedbackLink(
+                                    id = link.optString("id"),
+                                    number = link.optString("number"),
+                                    title = link.optString("title"),
+                                    status = link.optString("status", "pending"),
+                                    updatedAt = link.optString("updatedAt"),
+                                    messages = linkMessages,
+                                )
+                            },
                         ),
                     )
                 }

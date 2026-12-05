@@ -270,6 +270,21 @@ data class FeedbackMessage(
     val createdAt: String,
 )
 
+/**
+ * 被链接合并的另一条反馈。
+ *
+ * 管理员把重复反馈合并后，客户端不再独立跟踪进度：状态与公开回复都以 [messages] 所属的
+ * 目标反馈为准，页面上会显示「已链接到 #xxx」的提示。
+ */
+data class FeedbackLink(
+    val id: String,
+    val number: String,
+    val title: String,
+    val status: String,
+    val updatedAt: String,
+    val messages: List<FeedbackMessage>,
+)
+
 data class FeedbackThread(
     val id: String,
     val number: String,
@@ -280,6 +295,7 @@ data class FeedbackThread(
     val createdAt: String,
     val updatedAt: String,
     val messages: List<FeedbackMessage>,
+    val linked: FeedbackLink? = null,
 )
 
 /**
