@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlin.math.sqrt
 
 class PlotComposerTest {
 
@@ -328,5 +329,197 @@ class PlotComposerTest {
             "隐式曲线的 y 分布应当覆盖很宽（竖线），而不是正弦波",
             implicitPoints.maxOf { it.second } - implicitPoints.minOf { it.second } > 3.0,
         )
+    }
+
+    /* ---------------- 交点坐标 ---------------- */
+
+    private fun intersect(
+        curves: List<PlotFn>,
+        xSpan: Double = 10.0,
+        ySpanAspect: Double = 0.62,
+        options: PlotOptions = PlotOptions(
+            widthPx = 1200,
+            heightPx = 740,
+            showIntersections = true,
+        ),
+    ) = composePlot(
+        curves = curves,
+        xCenter = 0.0,
+        xSpan = xSpan,
+        yCenter = 0.0,
+        params = emptyMap(),
+        aspect = ySpanAspect,
+        options = options,
+    )!!
+
+    @Test
+    fun `sin 与 cos 的交点落在四分之派`() {
+        val result = intersect(
+            listOf(
+                PlotFn(1, "sin(x)", 1L),
+                PlotFn(2, "cos(x)", 2L),
+            ),
+        )
+
+        // 默认视野 [-5,5] 里有三个交点：π/4 + kπ（−3π/4、π/4、5π/4）
+        assertEquals(3, result.intersections.size)
+        val near = result.intersections.minByOrNull { abs(it.x - 0.7854) }!!
+        assertEquals(0.7854, near.x, 0.01)
+        assertEquals(0.7071, near.y, 0.01)
+        assertTrue(result.intersections.any { it.x < 0 })
+    }
+
+    @Test
+    fun `直线与圆的交点两两对称`() {
+        val result = intersect(
+            listOf(
+                PlotFn(1, "x", 1L),
+                PlotFn(2, "x^2+y^2=25", 2L, mode = FnMode.IMPLICIT),
+            ),
+            xSpan = 12.0,
+            ySpanAspect = 1.0,
+        )
+
+        assertEquals(2, result.intersections.size)
+        val expected = sqrt(12.5)
+        val xs = result.intersections.map { it.x }.sorted()
+        assertEquals(-expected, xs[0], 0.05)
+        assertEquals(expected, xs[1], 0.05)
+        result.intersections.forEach { assertEquals(it.x, it.y, 0.05) }
+    }
+
+    @Test
+    fun `关掉交点后不再计算`() {
+        val result = intersect(
+            listOf(
+                PlotFn(1, "sin(x)", 1L),
+                PlotFn(2, "cos(x)", 2L),
+            ),
+            options = PlotOptions(widthPx = 1200, heightPx = 740, showIntersections = false),
+        )
+
+        assertTrue(result.intersections.isEmpty())
+    }
+
+    /* ---------------- 极端情况 ---------------- */
+
+    @Test
+    fun `sin 乘 y 这种密集隐函数仍能画出线并受线段上限约束`() {
+        val result = intersect(
+            listOf(PlotFn(1, "sin(x*y)", 1L, mode = FnMode.IMPLICIT)),
+            xSpan = 20.0,
+            ySpanAspect = 0.62,
+            options = PlotOptions(widthPx = 1200, heightPx = 740),
+        )
+
+        val segments = result.series.first().segments
+        assertTrue("密集曲线也要有线段，实际 ${segments.size}", segments.isNotEmpty())
+        assertTrue(
+            "线段数应被限制在 $MAX_IMPLICIT_SEGMENTS 以内，实际 ${segments.size}",
+            segments.size <= MAX_IMPLICIT_SEGMENTS,
+        )
+    }
+
+    @Test
+    fun `高频隐式曲线只保留通过原方程校验的线段`() {
+        val fn = { x: Double, y: Double -> kotlin.math.sin(x * y) }
+        val segments = sampleImplicit(
+            f = fn,
+            xMin = -81.73,
+            xMax = 90.16,
+            yMin = -60.95,
+            yMax = 70.61,
+            cols = 120,
+            rows = 90,
+            maxSegments = 60_000,
+            refineDepth = 3,
+        )
+
+        assertTrue("细分后仍应保留可辨识的曲线", segments.size > 1_000)
+        assertTrue("线段数应受预算约束", segments.size <= 60_000)
+        segments.forEach { segment ->
+            val (a, b) = segment[0] to segment[1]
+            val error = abs(fn((a.first + b.first) / 2, (a.second + b.second) / 2))
+            assertTrue("不应绘制偏离 sin(x*y)=0 的假线段，中点误差 $error", error <= 0.080_001)
+        }
+    }
+
+    @Test
+    fun `超密视野下的 sin x y 不再出现假闭环且每个点都在原曲线上`() {
+        val result = composePlot(
+            curves = listOf(PlotFn(1, "sin(x*y)", 1L, mode = FnMode.IMPLICIT)),
+            xCenter = 4.215,
+            xSpan = 171.89,
+            yCenter = 4.83,
+            params = emptyMap(),
+            aspect = 131.56 / 171.89,
+            options = PlotOptions(widthPx = 1200, heightPx = 740),
+        )!!
+        val series = result.series.single()
+
+        // 像素级过密：必须进入「零点 + 覆盖」模式，而不是把交点硬连成折线
+        assertTrue("过密区域应有覆盖块，实际 ${series.coverage.size}", series.coverage.isNotEmpty())
+        // 每段第二个点只是把圆头线帽拉成 0.4px 的小点，真正落在曲线上的是第一个点
+        val dots = series.segments.map { it.first() }
+        assertTrue("仍应保留可分辨的零点，实际 ${dots.size}", dots.size > 100)
+        assertTrue("点数应受预算约束，实际 ${dots.size}", dots.size <= 120_000)
+        val maxResidual = dots.maxOf { (x, y) -> abs(kotlin.math.sin(x * y)) }
+        assertTrue("每个被绘制的点都应落在 sin(x*y)=0 上，最大残差 $maxResidual", maxResidual < 1e-6)
+        // 覆盖块之间会共享边，但不应彼此交叉重叠出更深的方块
+        series.coverage.forEach { rect ->
+            assertTrue(rect.xMax > rect.xMin && rect.yMax > rect.yMin)
+            assertTrue(rect.alpha in 0f..0.22f)
+        }
+    }
+
+    @Test
+    fun `高频但处处不为零的方程不会被着色成一片`() {
+        val result = composePlot(
+            curves = listOf(PlotFn(1, "sin(x*y)+2", 1L, mode = FnMode.IMPLICIT)),
+            xCenter = 4.215,
+            xSpan = 171.89,
+            yCenter = 4.83,
+            params = emptyMap(),
+            aspect = 131.56 / 171.89,
+            options = PlotOptions(widthPx = 1200, heightPx = 740),
+        )!!
+        val series = result.series.single()
+        assertTrue("没有零线就不该有着色，实际 ${series.coverage.size}", series.coverage.isEmpty())
+        assertTrue("没有零线就不该有点", series.segments.flatten().isEmpty())
+    }
+
+    @Test
+    fun `缩到最小视野且远离原点时仍能画线`() {
+        // x^2 在 y≈100 附近：旧实现按 |y| > 50×视野高度 判断「太远」，
+        // 会把视野里的点全部丢掉，整条曲线空白。
+        // 视野中心移到 (10,100)，宽度收到 UI 允许的最小 0.05
+        val zoomed = composePlot(
+            curves = listOf(PlotFn(1, "x^2", 1L)),
+            xCenter = 10.0,
+            xSpan = MIN_X_SPAN,
+            yCenter = 100.0,
+            params = emptyMap(),
+            aspect = 0.62,
+            options = PlotOptions(widthPx = 1200, heightPx = 740),
+        )!!
+
+        val points = zoomed.series.first().segments.flatten()
+        assertTrue("缩到最小视野后仍应有采样点", points.isNotEmpty())
+        assertTrue("采样点应贴着当前视野", points.all { abs(it.first - 10.0) < MIN_X_SPAN })
+        assertTrue("y 应在视野附近", points.all { abs(it.second - 100.0) < 1.0 })
+    }
+
+    /* ---------------- 刻度文字 ---------------- */
+
+    @Test
+    fun `大范围时刻度与范围文字仍可读`() {
+        // 可视宽度放到 50000：刻度是 40000 这种整数，不再拖 ".00"
+        assertEquals("40000", formatAxisTick(40000.0, 5000.0))
+        assertEquals("5000", formatAxisTick(5000.0, 5000.0))
+        assertEquals("25000", formatRangeValue(25000.0, MAX_X_SPAN))
+        assertEquals("25000", formatRangeValue(-25000.0, MAX_X_SPAN).substring(1))
+
+        // 默认视野仍保留两位小数
+        assertEquals("-10.00", formatRangeValue(-10.0, 20.0))
     }
 }

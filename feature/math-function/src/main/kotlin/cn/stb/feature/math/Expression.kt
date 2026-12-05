@@ -321,6 +321,9 @@ fun sampleImplicit(
     yMax: Double,
     cols: Int = 180,
     rows: Int = 180,
+    maxSegments: Int = Int.MAX_VALUE,
+    isActive: () -> Boolean = { true },
+    refineDepth: Int = 0,
 ): List<List<Pair<Double, Double>>> {
     if (cols <= 0 || rows <= 0 || xMax <= xMin || yMax <= yMin) return emptyList()
 
@@ -328,53 +331,114 @@ fun sampleImplicit(
     val dx = (xMax - xMin) / cols
     val dy = (yMax - yMin) / rows
 
+    /**
+     * 提取一个格子；[depth] 只用于自适应细分。
+     *
+     * 仅凭四个角变号就连线，会在一个格子跨越多条等值线时拼出假闭环。sin(x*y)
+     * 在远离原点时最容易触发：零线是 xy=kπ 的双曲线，而不是一团小圆圈。
+     * 因此再检查线段中点的真实函数值；不符合线性插值结果就把格子四等分，
+     * 到指定深度仍不可靠时宁可不画，也不把猜测的拓扑提交给平滑与绘制。
+     */
+    fun emitCell(
+        x0: Double,
+        y0: Double,
+        x1: Double,
+        y1: Double,
+        v0: Double,
+        v1: Double,
+        v2: Double,
+        v3: Double,
+        depth: Int,
+    ) {
+        if (segments.size >= maxSegments) return
+        // 任何一角未定义就整格跳过，避免在渐近线附近画出假线
+        if (v0.isNaN() || v1.isNaN() || v2.isNaN() || v3.isNaN()) return
+
+        var idx = 0
+        if (v0 > 0) idx = idx or 1
+        if (v1 > 0) idx = idx or 2
+        if (v2 > 0) idx = idx or 4
+        if (v3 > 0) idx = idx or 8
+        if (idx == 0 || idx == 15) return
+
+        val dx = x1 - x0
+        val dy = y1 - y0
+        // 四条边上的零点位置
+        val bx = x0 + dx * fraction(v0, v1); val by = y0
+        val rx = x1; val ry = y0 + dy * fraction(v1, v2)
+        val tx = x0 + dx * fraction(v3, v2); val ty = y1
+        val lx = x0; val ly = y0 + dy * fraction(v0, v3)
+
+        val cellSegments = ArrayList<List<Pair<Double, Double>>>(2)
+        fun add(ax: Double, ay: Double, cx: Double, cy: Double) {
+            cellSegments += listOf(ax to ay, cx to cy)
+        }
+
+        when (idx) {
+            1, 14 -> add(lx, ly, bx, by)
+            2, 13 -> add(bx, by, rx, ry)
+            3, 12 -> add(lx, ly, rx, ry)
+            4, 11 -> add(rx, ry, tx, ty)
+            6, 9 -> add(bx, by, tx, ty)
+            7, 8 -> add(lx, ly, tx, ty)
+            // 5 和 10 是鞍点，先用一种连法；中点校验失败时会自动细分
+            5 -> { add(lx, ly, tx, ty); add(bx, by, rx, ry) }
+            10 -> { add(lx, ly, bx, by); add(rx, ry, tx, ty) }
+        }
+
+        if (refineDepth > 0 && cellSegments.isNotEmpty()) {
+            val scale = maxOf(abs(v0), abs(v1), abs(v2), abs(v3), 1e-9)
+            val reliable = cellSegments.all { segment ->
+                val a = segment[0]
+                val b = segment[1]
+                val midpoint = f((a.first + b.first) / 2, (a.second + b.second) / 2)
+                midpoint.isFinite() && abs(midpoint) <= scale * 0.08
+            }
+            if (!reliable) {
+                if (depth >= refineDepth) return
+
+                val xm = (x0 + x1) / 2
+                val ym = (y0 + y1) / 2
+                val bottom = f(xm, y0)
+                val right = f(x1, ym)
+                val top = f(xm, y1)
+                val left = f(x0, ym)
+                val center = f(xm, ym)
+                emitCell(x0, y0, xm, ym, v0, bottom, center, left, depth + 1)
+                emitCell(xm, y0, x1, ym, bottom, v1, right, center, depth + 1)
+                emitCell(x0, ym, xm, y1, left, center, top, v3, depth + 1)
+                emitCell(xm, ym, x1, y1, center, right, v2, top, depth + 1)
+                return
+            }
+        }
+        segments.addAll(cellSegments)
+    }
+
     var lower = DoubleArray(cols + 1) { c -> f(xMin + c * dx, yMin) }
 
     for (r in 0 until rows) {
+        // 线段太多或上层已被取消（新手势取代了这次计算）就尽早收工：
+        // 已经采到的线照常返回，不会留下空画布。
+        if (segments.size >= maxSegments) return segments
+        if (r % 8 == 0 && !isActive()) return segments
+
         val y0 = yMin + r * dy
         val y1 = y0 + dy
         val upper = DoubleArray(cols + 1) { c -> f(xMin + c * dx, y1) }
 
         for (c in 0 until cols) {
             val x0 = xMin + c * dx
-            val x1 = x0 + dx
-
-            val v0 = lower[c]        // 左下
-            val v1 = lower[c + 1]    // 右下
-            val v2 = upper[c + 1]    // 右上
-            val v3 = upper[c]        // 左上
-
-            // 任何一角未定义就整格跳过，避免在渐近线附近画出假线
-            if (v0.isNaN() || v1.isNaN() || v2.isNaN() || v3.isNaN()) continue
-
-            var idx = 0
-            if (v0 > 0) idx = idx or 1
-            if (v1 > 0) idx = idx or 2
-            if (v2 > 0) idx = idx or 4
-            if (v3 > 0) idx = idx or 8
-            if (idx == 0 || idx == 15) continue
-
-            // 四条边上的零点位置
-            val bx = x0 + dx * fraction(v0, v1); val by = y0
-            val rx = x1; val ry = y0 + dy * fraction(v1, v2)
-            val tx = x0 + dx * fraction(v3, v2); val ty = y1
-            val lx = x0; val ly = y0 + dy * fraction(v0, v3)
-
-            fun add(ax: Double, ay: Double, cx: Double, cy: Double) {
-                segments += listOf(ax to ay, cx to cy)
-            }
-
-            when (idx) {
-                1, 14 -> add(lx, ly, bx, by)
-                2, 13 -> add(bx, by, rx, ry)
-                3, 12 -> add(lx, ly, rx, ry)
-                4, 11 -> add(rx, ry, tx, ty)
-                6, 9 -> add(bx, by, tx, ty)
-                7, 8 -> add(lx, ly, tx, ty)
-                // 5 和 10 是鞍点，两种连法都合法，取一种保证不断线
-                5 -> { add(lx, ly, tx, ty); add(bx, by, rx, ry) }
-                10 -> { add(lx, ly, bx, by); add(rx, ry, tx, ty) }
-            }
+            emitCell(
+                x0 = x0,
+                y0 = y0,
+                x1 = x0 + dx,
+                y1 = y1,
+                v0 = lower[c],
+                v1 = lower[c + 1],
+                v2 = upper[c + 1],
+                v3 = upper[c],
+                depth = 0,
+            )
         }
         lower = upper
     }
@@ -392,6 +456,9 @@ private fun fraction(a: Double, b: Double): Double {
  *
  * 关键在断点处理：`tan(x)`、`1/x` 这类函数如果直接逐点连线，会在渐近线处画出一条
  * 竖直假线。这里的判定是「相邻两点都在可视区外，且跳到另一侧」就断开。
+ *
+ * 采样点数由 UI 按画布像素宽度给出：[count] 越大折线越平滑。计算可能被上层取消
+ * （拖动时新手势会替换旧计算），[isActive] 返回 false 时提前收工并返回已采到的部分。
  */
 fun Expr.sampleSegments(
     xMin: Double,
@@ -400,6 +467,7 @@ fun Expr.sampleSegments(
     params: Map<String, Double>,
     yMin: Double,
     yMax: Double,
+    isActive: () -> Boolean = { true },
 ): List<List<Pair<Double, Double>>> {
     val segments = mutableListOf<List<Pair<Double, Double>>>()
     var current = mutableListOf<Pair<Double, Double>>()
@@ -407,6 +475,8 @@ fun Expr.sampleSegments(
     var previous: Double? = null
 
     for (i in 0..count) {
+        if (i % 256 == 0 && !isActive()) break
+
         val x = xMin + (xMax - xMin) * i / count
         val y = eval(x, params)
 
@@ -417,8 +487,10 @@ fun Expr.sampleSegments(
             continue
         }
 
-        // 远到没边的点不画，避免把纵轴压扁
-        if (abs(y) > span * 50) {
+        // 远到没边的点不画，避免把纵轴压扁。
+        // 判定必须相对当前视野而不是相对 0：深度放大到 y 远离原点时（例如看 x^2 在 y≈100 附近），
+        // 以 |y| 为准会把视野里的点全部当成「太远」丢掉，整条曲线就画不出来。
+        if (y < yMin - span * 50 || y > yMax + span * 50) {
             if (current.size > 1) segments += current
             current = mutableListOf()
             previous = y

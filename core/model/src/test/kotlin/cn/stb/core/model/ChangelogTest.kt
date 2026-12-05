@@ -49,7 +49,7 @@ class ChangelogTest {
         val current = Changelog.current()
         assertEquals("1.1.1", current.versionName)
         assertEquals(3, current.versionCode)
-        assertEquals("2026-11-22", current.date)
+        assertEquals("2026-12-07", current.date)
         assertEquals("内容支持云端更新，交互示意图可由后台直接推送到平板", current.headline)
         assertEquals("1.1.1", Changelog.currentVersionName())
 
@@ -98,34 +98,18 @@ class ChangelogTest {
     }
 
     @Test
-    fun `1_1_1 覆盖内容热更新与既有修复`() {
-        val changes = Changelog.current().changes
-        assertEquals(10, changes.size)
+    fun `1_1_1 覆盖内容热更新与函数编辑器改进`() {
+        val changes = Changelog.releases.first { it.versionName == "1.1.1" }.changes
+        assertEquals(8, changes.size)
 
         // 本版的两条主线：内容云端更新、示意图后台推送
-        assertTrue(
-            "应说明 JSON 内容可以云端下发",
-            changes.any { it.kind == ChangeKind.NEW && it.text.contains("内容热更新") },
-        )
         assertTrue(
             "应说明示意图可由后台推送",
             changes.any { it.kind == ChangeKind.NEW && it.text.contains("交互示意图") },
         )
         assertTrue(
-            "应说明词库不占用内容更新通道",
-            changes.any { it.kind == ChangeKind.IMPROVE && it.text.contains("词库") },
-        )
-        assertTrue(
-            "应说明示意图支持图片",
-            changes.any { it.kind == ChangeKind.NEW && it.text.contains("图片") },
-        )
-        assertTrue(
-            "应说明内容更新日志入口",
-            changes.any { it.kind == ChangeKind.NEW && it.text.contains("内容日志") },
-        )
-        assertTrue(
-            "应说明云端删除会清理本地副本",
-            changes.any { it.kind == ChangeKind.IMPROVE && it.text.contains("本地") && it.text.contains("清掉") },
+            "应说明内容版本更新日志入口",
+            changes.any { it.kind == ChangeKind.NEW && it.text.contains("内容版本") },
         )
 
         // 上一版收进来的两处修复不能被新日志挤掉
@@ -136,6 +120,28 @@ class ChangelogTest {
         assertTrue(
             "应保留函数定义域的修复说明",
             changes.any { it.kind == ChangeKind.FIX && it.text.contains("定义域") && it.text.contains("拖动") },
+        )
+
+        // 本次三项函数编辑器改动都要在日志里
+        assertTrue(
+            "应说明绘图设置入口",
+            changes.any { it.kind == ChangeKind.NEW && it.text.contains("绘图设置") && it.text.contains("网格") },
+        )
+        assertTrue(
+            "应说明交点坐标标注",
+            changes.any { it.kind == ChangeKind.NEW && it.text.contains("交点") },
+        )
+        assertTrue(
+            "应说明锯齿 / 卡顿 / 极端渲染的修复",
+            changes.any { it.kind == ChangeKind.FIX && it.text.contains("锯齿") && it.text.contains("sin(x*y)") },
+        )
+        assertTrue(
+            "应说明更大的缩放范围",
+            changes.any { it.kind == ChangeKind.IMPROVE && it.text.contains("50000") },
+        )
+        assertEquals(
+            setOf(ChangeKind.NEW, ChangeKind.IMPROVE, ChangeKind.FIX),
+            changes.map { it.kind }.toSet(),
         )
         assertTrue(changes.all { it.text.isNotBlank() })
     }

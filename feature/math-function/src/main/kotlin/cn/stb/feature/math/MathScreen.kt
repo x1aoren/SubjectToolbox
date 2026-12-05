@@ -45,6 +45,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,6 +55,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -66,6 +68,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -81,17 +84,19 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -106,8 +111,13 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 import cn.stb.core.model.SubjectId
 import cn.stb.core.model.ToolIcon
@@ -116,7 +126,6 @@ import cn.stb.core.model.ToolSpec
 import cn.stb.core.model.niceStep
 import cn.stb.core.registry.ToolHost
 import cn.stb.core.registry.ToolProvider
-import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
 
@@ -128,7 +137,7 @@ class MathToolProvider : ToolProvider {
         summary = "多曲线 · 显隐式切换 · 滑块与定义域",
         glyph = "函",
         icon = ToolIcon.FUNCTION,
-        keywords = listOf("函数", "图像", "绘图", "表达式", "坐标", "曲线", "圆", "方程", "隐函数", "开方", "滑块", "定义域"),
+        keywords = listOf("函数", "图像", "绘图", "表达式", "坐标", "曲线", "圆", "方程", "隐函数", "开方", "滑块", "定义域", "交点", "网格"),
     )
 
     @Composable
@@ -138,15 +147,7 @@ class MathToolProvider : ToolProvider {
 }
 
 /** 一条曲线画出来的结果：颜色 + 若干段折线。 */
-internal data class Series(val colorArgb: Long, val segments: List<List<Pair<Double, Double>>>)
-
-internal data class PlotData(
-    val xMin: Double,
-    val xMax: Double,
-    val yMin: Double,
-    val yMax: Double,
-    val series: List<Series>,
-)
+// Series / PlotData / PlotPoint 定义在 PlotSampling.kt（纯计算，ViewModel 与单测共用）
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -165,6 +166,29 @@ fun MathScreen(onBack: () -> Unit) {
     var xSpan by rememberSaveable { mutableStateOf(20.0) }
     var yCenter by rememberSaveable { mutableStateOf(0.0) }
     var aspect by rememberSaveable { mutableStateOf(0.62f) }
+
+    // 绘图设置：网格与交点坐标都能单独关掉，和缩放一样跟着屏幕旋转保留
+    var showGrid by rememberSaveable { mutableStateOf(true) }
+    var showIntersections by rememberSaveable { mutableStateOf(true) }
+    var showPlotSettings by remember { mutableStateOf(false) }
+
+    // 画布实际像素尺寸：采样密度按它算（宽屏多采点，才不会把曲线拉成折线）
+    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+    // 正在拖动/缩放：这期间用低密度采样保证跟手，停手 200ms 后再算一次细的
+    var interacting by remember { mutableStateOf(false) }
+    var gestureStamp by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(gestureStamp) {
+        if (gestureStamp > 0) {
+            delay(350)
+            interacting = false
+        }
+    }
+
+    fun markGesture() {
+        if (!interacting) interacting = true
+        gestureStamp++
+    }
 
     // 滑块与「用户主动删掉的变量」都跨旋转保存
     var params by rememberSaveable(stateSaver = ParamListSaver) { mutableStateOf(emptyList<ParamDef>()) }
@@ -291,8 +315,39 @@ fun MathScreen(onBack: () -> Unit) {
         }
     }
 
-    val plot = remember(functions, xCenter, xSpan, yCenter, params, aspect) {
-        composePlot(functions, xCenter, xSpan, yCenter, paramsMap, aspect.toDouble())
+    // 采样和建路径都放在后台线程：隐式方程（尤其是 sin(x*y) 这类线条极密的）一次要算十几万个点，
+    // 留在组合里会把每帧的主线程占满。手势变化时旧计算会被取消，画布继续显示上一帧结果。
+    val scene by produceState<PlotScene?>(
+        initialValue = null,
+        functions, xCenter, xSpan, yCenter, paramsMap, aspect, canvasSize, interacting, showIntersections,
+    ) {
+        val options = PlotOptions(
+            widthPx = canvasSize.width,
+            heightPx = canvasSize.height,
+            interactive = interacting,
+            showIntersections = showIntersections,
+            isActive = { isActive },
+        )
+        value = withContext(Dispatchers.Default) {
+            composePlot(
+                curves = functions,
+                xCenter = xCenter,
+                xSpan = xSpan,
+                yCenter = yCenter,
+                params = paramsMap,
+                aspect = aspect.toDouble(),
+                options = options,
+            )?.let { plot ->
+                // 路径坐标是像素，必须和采样用的画布尺寸一致；DrawScope 里的实际尺寸与此相等
+                PlotScene(
+                    plot = plot,
+                    paths = buildSeriesPaths(plot, options.widthPx, options.heightPx),
+                    fills = buildCoveragePaths(plot, options.widthPx, options.heightPx),
+                    widthPx = options.widthPx,
+                    heightPx = options.heightPx,
+                )
+            }
+        }
     }
 
     fun addFunction() {
@@ -344,6 +399,12 @@ fun MathScreen(onBack: () -> Unit) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
                     }
                 },
+                // 右上角绘图设置：开关网格与交点坐标
+                actions = {
+                    IconButton(onClick = { showPlotSettings = true }) {
+                        Icon(Icons.Filled.Settings, contentDescription = "绘图设置")
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
                 ),
@@ -391,7 +452,8 @@ fun MathScreen(onBack: () -> Unit) {
                     onBackspace = { applyEdit(MathEdit.backspace(editor.text, editor.selection)) },
                     onClear = { applyEditor(selected.id, TextFieldValue("", TextRange(0))) },
                     onParamAdd = ::addParam,
-                    onParamUpdate = ::updateParam,
+                    // 拖动滑块也按「交互中」处理：先粗算保证跟手，停手后再补细的
+                    onParamUpdate = { def -> updateParam(def); markGesture() },
                     onParamDelete = ::requestDeleteParam,
                     modifier = panelModifier,
                 )
@@ -399,17 +461,24 @@ fun MathScreen(onBack: () -> Unit) {
 
             val plotPane: @Composable (Modifier) -> Unit = { plotModifier ->
                 PlotPane(
-                    plot = plot,
+                    scene = scene,
                     legend = legend,
+                    showGrid = showGrid,
+                    showIntersections = showIntersections,
                     onPan = { dx, dy, w, h ->
                         xCenter -= dx / w * xSpan
                         yCenter += dy / h * (xSpan * aspect)
+                        markGesture()
                     },
-                    onZoom = { zoom -> xSpan = (xSpan / zoom).coerceIn(0.05, 5000.0) },
+                    onZoom = { zoom ->
+                        xSpan = (xSpan / zoom).coerceIn(MIN_X_SPAN, MAX_X_SPAN)
+                        markGesture()
+                    },
                     onReset = { xCenter = 0.0; xSpan = 20.0; yCenter = 0.0 },
                     onAspect = { newAspect ->
                         if (abs(newAspect - aspect) > 0.01f) aspect = newAspect
                     },
+                    onCanvasSize = { size -> if (size != canvasSize) canvasSize = size },
                     modifier = plotModifier,
                 )
             }
@@ -427,6 +496,34 @@ fun MathScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+
+    // 绘图设置：网格与交点坐标
+    if (showPlotSettings) {
+        AlertDialog(
+            onDismissRequest = { showPlotSettings = false },
+            title = { Text("绘图设置") },
+            text = {
+                Column {
+                    PlotToggleRow(
+                        title = "显示网格",
+                        subtitle = "坐标轴旁的分格线与刻度数字",
+                        checked = showGrid,
+                        onCheckedChange = { showGrid = it },
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    PlotToggleRow(
+                        title = "显示交点坐标",
+                        subtitle = "标出同一坐标系里两条曲线的交点，最多 16 个",
+                        checked = showIntersections,
+                        onCheckedChange = { showIntersections = it },
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPlotSettings = false }) { Text("完成") }
+            },
+        )
     }
 
     // 定义域对话框
@@ -1219,19 +1316,23 @@ private fun ErrorBar(message: String?, mode: FnMode) {
 
 @Composable
 private fun PlotPane(
-    plot: PlotData?,
+    scene: PlotScene?,
     legend: List<LegendItem>,
+    showGrid: Boolean,
+    showIntersections: Boolean,
     onPan: (Float, Float, Float, Float) -> Unit,
     onZoom: (Float) -> Unit,
     onReset: () -> Unit,
     onAspect: (Float) -> Unit,
+    onCanvasSize: (IntSize) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
     val axisColor = MaterialTheme.colorScheme.outline
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val surfaceColor = MaterialTheme.colorScheme.surface
 
-    Box(modifier = modifier.background(MaterialTheme.colorScheme.surface)) {
+    Box(modifier = modifier.background(surfaceColor)) {
         Canvas(
             modifier = Modifier
                 .fillMaxSize()
@@ -1240,7 +1341,10 @@ private fun PlotPane(
                 // 不裁剪就会盖上顶部标题栏、编辑面板（分屏、平板布局里尤其明显）。
                 .clipToBounds()
                 .onSizeChanged { size ->
-                    if (size.width > 0) onAspect(size.height.toFloat() / size.width.toFloat())
+                    if (size.width > 0) {
+                        onCanvasSize(size)
+                        onAspect(size.height.toFloat() / size.width.toFloat())
+                    }
                 }
                 .pointerInput(Unit) {
                     detectTransformGestures { _, pan, zoom, _ ->
@@ -1251,13 +1355,22 @@ private fun PlotPane(
                     }
                 },
         ) {
-            if (plot == null) return@Canvas
-            drawPlot(plot, gridColor, axisColor, labelColor)
+            if (scene == null) return@Canvas
+            drawPlot(
+                scene = scene,
+                gridColor = gridColor,
+                axisColor = axisColor,
+                labelColor = labelColor,
+                surfaceColor = surfaceColor,
+                showGrid = showGrid,
+                showIntersections = showIntersections,
+            )
         }
 
-        if (plot == null) {
+        // 只有「一条能画的都没有」时才提示；后台采样中的那一两帧留空白，避免文案闪烁
+        if (scene == null && legend.isEmpty()) {
             Text(
-                text = if (legend.isEmpty()) "没有可绘制的函数" else "表达式还不能计算",
+                text = "没有可绘制的函数",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.align(Alignment.Center),
@@ -1328,138 +1441,256 @@ private fun PlotPane(
             )
         }
 
-        if (plot != null) {
-            Text(
-                text = String.format(
-                    Locale.US, "x ∈ [%.2f, %.2f]　y ∈ [%.2f, %.2f]",
-                    plot.xMin, plot.xMax, plot.yMin, plot.yMax,
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.BottomStart).padding(12.dp),
-            )
+        if (scene != null) {
+            val plot = scene.plot
+            val spanX = plot.xMax - plot.xMin
+            val spanY = plot.yMax - plot.yMin
+            if (plot.series.any { it.coverage.isNotEmpty() }) {
+                // 等值线密到小于线宽时已无法逐条描画；说明这是简化显示，而不是曲线丢了
+                Surface(
+                    // 放在范围文字上方：范围数值很长时会一直延伸到右下角，不能和它并排
+                    modifier = Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 40.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+                ) {
+                    Text(
+                        text = "线条过密，已简化显示 · 放大可看细节",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                }
+            }
+
+            // 垫一层半透明底：坐标轴移出视野时刻度数字贴到画布底边，会和这行范围文字叠在一起
+            Surface(
+                modifier = Modifier.align(Alignment.BottomStart).padding(10.dp),
+                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+            ) {
+                Text(
+                    text = "x ∈ [${formatRangeValue(plot.xMin, spanX)}, ${formatRangeValue(plot.xMax, spanX)}]" +
+                        "　y ∈ [${formatRangeValue(plot.yMin, spanY)}, ${formatRangeValue(plot.yMax, spanY)}]",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            }
         }
     }
 }
 
-/**
- * 把若干条曲线合成一张图：共用同一个 x 窗口与 y 轴范围，各自采样。
- *
- * 显式函数按 x 采样，能正确处理渐近线；带等号的方程走 marching squares 提等值线。
- * 解析失败的曲线直接跳过——学生正打到一半的表达式不该让整张图消失。
- * 每条曲线只在「定义域 ∩ 当前 x 窗口」里采样：定义域落在视野之外时一个点都不算，
- * 否则会得到一串画布外的坐标，曲线跑到绘图区外面去。
- */
-internal fun composePlot(
-    curves: List<PlotFn>,
-    xCenter: Double,
-    xSpan: Double,
-    yCenter: Double,
-    params: Map<String, Double>,
-    aspect: Double,
-): PlotData? {
-    val parsed = curves.filter { it.visible }.mapNotNull { fn ->
-        runCatching { parseCurve(fn.mode, fn.expr) }.getOrNull()?.let { fn to it }
+/** 设置弹窗里的一行开关：标题 + 说明 + 右侧 Switch，整行可点。 */
+@Composable
+private fun PlotToggleRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .clickable { onCheckedChange(!checked) }
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
-    if (parsed.isEmpty()) return null
-
-    val xMin = xCenter - xSpan / 2
-    val xMax = xCenter + xSpan / 2
-
-    // 视口完全由用户掌控（xCenter/xSpan/yCenter + 宽高比），不再按函数值自动缩放：
-    // 拖动平移、修改表达式都不会让视野跳走。纵轴跨度 = 横轴跨度 × 宽高比，圆不会变形。
-    val yHalf = (xSpan * aspect / 2).coerceAtLeast(1e-6)
-    val yMin = yCenter - yHalf
-    val yMax = yCenter + yHalf
-
-    return PlotData(
-        xMin = xMin,
-        xMax = xMax,
-        yMin = yMin,
-        yMax = yMax,
-        series = parsed.map { (fn, def) ->
-            val (drawMin, drawMax) = fn.effectiveDomain().xRange(xMin, xMax)
-            val segments = if (drawMax <= drawMin) {
-                emptyList()
-            } else {
-                when (def) {
-                    is CurveDef.Explicit -> def.f.sampleSegments(drawMin, drawMax, 700, params, yMin, yMax)
-                    is CurveDef.Implicit -> sampleImplicit(
-                        f = { x, y -> def.f.eval(x, params, y) },
-                        xMin = drawMin,
-                        xMax = drawMax,
-                        yMin = yMin,
-                        yMax = yMax,
-                    )
-                }
-            }
-            Series(fn.colorArgb, segments)
-        },
-    )
 }
 
+/**
+ * 横轴刻度间隔：在 1-2-5 序列里挑一个「标签摆得下」的最小间隔。
+ *
+ * 深度放大后人眼看到的是 0.0005 这种六七个字符的标签，固定取 10 格会挤成一片；
+ * 这里按实测字宽逐档增加间隔，直到相邻标签之间留得下空隙。
+ */
+private fun chooseAxisStep(range: Double, pixels: Float, labelPx: Float, targetTicks: Int): Double {
+    var step = niceStep(range, targetTicks)
+    var target = targetTicks
+    while (target > 3) {
+        step = niceStep(range, target)
+        val labels = (ceil(range / step).toInt() + 1).coerceAtLeast(2)
+        val chars = formatAxisTick(0.0, step).length + 1
+        val labelWidth = chars * labelPx * 0.8f + labelPx
+        if (labels * labelWidth <= pixels * 0.95f) return step
+        target--
+    }
+    return step
+}
+
+/**
+ * 一帧要画的场景：数据 + 已经按像素坐标建好的路径。
+ *
+ * 路径在采样线程里一起建好，主线程每帧只做 drawPath；画布尺寸变了才退回就地重建。
+ */
+private data class PlotScene(
+    val plot: PlotData,
+    val paths: List<Path>,
+    /** 每条曲线的密集区覆盖：同不透明度的矩形合成一个 Path，整块填充。 */
+    val fills: List<List<Pair<Path, Float>>>,
+    val widthPx: Int,
+    val heightPx: Int,
+)
+
+/** 把过密区域的覆盖块按不透明度分桶，投影成像素坐标的填充 Path（后台线程调用）。 */
+private fun buildCoveragePaths(plot: PlotData, widthPx: Int, heightPx: Int): List<List<Pair<Path, Float>>> {
+    val w = widthPx.toFloat().coerceAtLeast(1f)
+    val h = heightPx.toFloat().coerceAtLeast(1f)
+    val xRange = (plot.xMax - plot.xMin).coerceAtLeast(1e-12)
+    val yRange = (plot.yMax - plot.yMin).coerceAtLeast(1e-12)
+    fun px(x: Double) = ((x - plot.xMin) / xRange * w).toFloat()
+    fun py(y: Double) = (h - (y - plot.yMin) / yRange * h).toFloat()
+    return plot.series.map { series ->
+        series.coverage
+            .groupBy { rect -> ceil(rect.alpha / 0.05f).toInt() }
+            .map { (bucket, rects) ->
+                val path = Path()
+                rects.forEach { rect ->
+                    val left = px(rect.xMin)
+                    val right = px(rect.xMax)
+                    val top = py(rect.yMax)
+                    val bottom = py(rect.yMin)
+                    path.addRect(Rect(left, top, right, bottom))
+                }
+                path to bucket * 0.05f
+            }
+    }
+}
+
+/** 把数据坐标的折线投影成像素坐标的 Path（每条曲线一条，后台线程调用）。 */
+private fun buildSeriesPaths(plot: PlotData, widthPx: Int, heightPx: Int): List<Path> {
+    val w = widthPx.toFloat().coerceAtLeast(1f)
+    val h = heightPx.toFloat().coerceAtLeast(1f)
+    val xRange = (plot.xMax - plot.xMin).coerceAtLeast(1e-12)
+    val yRange = (plot.yMax - plot.yMin).coerceAtLeast(1e-12)
+    return plot.series.map { series ->
+        val path = Path()
+        series.segments.forEach { segment ->
+            if (segment.size < 2) return@forEach
+            val points = segment.map { (x, y) ->
+                Offset(
+                    ((x - plot.xMin) / xRange * w).toFloat().coerceIn(-w * 2f, w * 3f),
+                    (h - (y - plot.yMin) / yRange * h).toFloat().coerceIn(-h * 2f, h * 3f),
+                )
+            }
+            path.moveTo(points[0].x, points[0].y)
+            if (series.smooth && points.size > 24) {
+                // 用「以折线中点为端点的二次贝塞尔」把 marching squares 的直角台阶磨圆：
+                // 几何偏差小于半个格子，但肉眼看到的是平滑曲线而不是阶梯。
+                for (index in 1 until points.lastIndex) {
+                    val midX = (points[index].x + points[index + 1].x) / 2
+                    val midY = (points[index].y + points[index + 1].y) / 2
+                    path.quadraticTo(points[index].x, points[index].y, midX, midY)
+                }
+                path.lineTo(points.last().x, points.last().y)
+            } else {
+                points.drop(1).forEach { path.lineTo(it.x, it.y) }
+            }
+        }
+        path
+    }
+}
+
+/**
+ * 画一张图：网格 / 坐标轴 / 曲线 / 交点标注。
+ *
+ * 每条曲线合成一条 Path 再一次性 drawPath（原来是每小段一个 Path，密集曲线每帧要
+ * 建上万个 Path、调用上万次 drawPath，这正是卡顿的主要来源）。像素坐标先夹到画布
+ * 外一圈再入路径，避免 1e9 这种极端值把 GPU 路径撑爆。
+ */
 private fun DrawScope.drawPlot(
-    plot: PlotData,
+    scene: PlotScene,
     gridColor: Color,
     axisColor: Color,
     labelColor: Color,
+    surfaceColor: Color,
+    showGrid: Boolean,
+    showIntersections: Boolean,
 ) {
     val w = size.width
     val h = size.height
     if (w <= 0f || h <= 0f) return
 
-    val xRange = (plot.xMax - plot.xMin).coerceAtLeast(1e-9)
-    val yRange = (plot.yMax - plot.yMin).coerceAtLeast(1e-9)
+    val plot = scene.plot
+    val xRange = (plot.xMax - plot.xMin).coerceAtLeast(1e-12)
+    val yRange = (plot.yMax - plot.yMin).coerceAtLeast(1e-12)
 
     fun px(x: Double): Float = ((x - plot.xMin) / xRange * w).toFloat()
     fun py(y: Double): Float = (h - (y - plot.yMin) / yRange * h).toFloat()
 
-    val stepX = niceStep(xRange, 10)
+    val stepX = chooseAxisStep(xRange, w, 10.sp.toPx(), targetTicks = 10)
     val stepY = niceStep(yRange, 8)
+    val gridStroke = 0.7.dp.toPx()
+    val axisStroke = 1.2.dp.toPx()
+    val curveStroke = 1.9.dp.toPx()
 
-    var gx = ceil(plot.xMin / stepX) * stepX
-    while (gx <= plot.xMax) {
-        val x = px(gx)
-        drawLine(gridColor, Offset(x, 0f), Offset(x, h), strokeWidth = 1f)
-        gx += stepX
-    }
-    var gy = ceil(plot.yMin / stepY) * stepY
-    while (gy <= plot.yMax) {
-        val y = py(gy)
-        drawLine(gridColor, Offset(0f, y), Offset(w, y), strokeWidth = 1f)
-        gy += stepY
+    // 网格（可以关掉）：细线仍走抗锯齿，字号放大后也不糊
+    if (showGrid) {
+        var gx = ceil(plot.xMin / stepX) * stepX
+        while (gx <= plot.xMax) {
+            val x = px(gx)
+            drawLine(gridColor, Offset(x, 0f), Offset(x, h), strokeWidth = gridStroke)
+            gx += stepX
+        }
+        var gy = ceil(plot.yMin / stepY) * stepY
+        while (gy <= plot.yMax) {
+            val y = py(gy)
+            drawLine(gridColor, Offset(0f, y), Offset(w, y), strokeWidth = gridStroke)
+            gy += stepY
+        }
     }
 
     if (0.0 in plot.yMin..plot.yMax) {
         val y = py(0.0)
-        drawLine(axisColor, Offset(0f, y), Offset(w, y), strokeWidth = 1.6f)
+        drawLine(axisColor, Offset(0f, y), Offset(w, y), strokeWidth = axisStroke)
     }
-    if (0.0 in plot.xMin..plot.xMax) {
-        val x = px(0.0)
-        drawLine(axisColor, Offset(x, 0f), Offset(x, h), strokeWidth = 1.6f)
+    // 密集区覆盖画在网格之上、坐标轴和曲线之下：只表达「这里有画不清的等值线」，不抢前景
+    val fills = if (scene.widthPx == size.width.roundToInt() && scene.heightPx == size.height.roundToInt()) {
+        scene.fills
+    } else {
+        buildCoveragePaths(plot, size.width.roundToInt(), size.height.roundToInt())
+    }
+    fills.forEachIndexed { index, buckets ->
+        val color = Color(plot.series[index].colorArgb)
+        buckets.forEach { (path, alpha) ->
+            drawPath(path, color.copy(alpha = color.alpha * alpha), style = Fill)
+        }
     }
 
-    plot.series.forEach { series ->
-        val color = Color(series.colorArgb)
-        series.segments.forEach { segment ->
-            if (segment.size >= 2) {
-                val path = Path()
-                segment.forEachIndexed { index, (x, y) ->
-                    val ox = px(x)
-                    val oy = py(y)
-                    if (index == 0) path.moveTo(ox, oy) else path.lineTo(ox, oy)
-                }
-                drawPath(
-                    path = path,
-                    color = color,
-                    style = Stroke(width = 2.6f, cap = StrokeCap.Round, join = StrokeJoin.Round),
-                )
-            }
-        }
+    if (0.0 in plot.xMin..plot.xMax) {
+        val x = px(0.0)
+        drawLine(axisColor, Offset(x, 0f), Offset(x, h), strokeWidth = axisStroke)
+    }
+
+    // 路径是后台线程按像素坐标建好的，这里只负责提交绘制（画布尺寸变了才就地重建）
+    val paths = if (scene.widthPx == size.width.roundToInt() && scene.heightPx == size.height.roundToInt()) {
+        scene.paths
+    } else {
+        buildSeriesPaths(plot, size.width.roundToInt(), size.height.roundToInt())
+    }
+    paths.forEachIndexed { index, path ->
+        drawPath(
+            path = path,
+            color = Color(plot.series[index].colorArgb),
+            style = Stroke(width = curveStroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
+        )
     }
 
     val labelPx = 10.sp.toPx()
     val stepPx = 12.sp.toPx()
+    val axisVisibleY = 0.0 in plot.yMin..plot.yMax
+    val axisVisibleX = 0.0 in plot.xMin..plot.xMax
 
     drawIntoCanvas { canvas ->
         val paint = Paint().apply {
@@ -1469,41 +1700,99 @@ private fun DrawScope.drawPlot(
         }
 
         var tx = ceil(plot.xMin / stepX) * stepX
+        val baseY = if (axisVisibleY) py(0.0) + stepPx else h - 4f
         while (tx <= plot.xMax) {
-            val label = formatTick(tx, stepX)
+            val label = formatAxisTick(tx, stepX)
+            val labelWidth = paint.measureText(label)
             val x = px(tx)
-            val y = if (0.0 in plot.yMin..plot.yMax) py(0.0) + stepPx else h - 4f
-            canvas.nativeCanvas.drawText(label, x - label.length * 2.6f, y.coerceIn(12f, h - 4f), paint)
+            if (x >= -labelWidth && x <= w + labelWidth) {
+                // 用实测宽度居中：深度放大后刻度文字变长（0.0002），固定偏移会歪
+                val left = (x - labelWidth / 2).coerceIn(1f, (w - labelWidth - 1f).coerceAtLeast(1f))
+                canvas.nativeCanvas.drawText(label, left, baseY.coerceIn(labelPx + 2f, h - 3f), paint)
+            }
             tx += stepX
         }
 
         var ty = ceil(plot.yMin / stepY) * stepY
         while (ty <= plot.yMax) {
-            if (abs(ty) > 1e-9) {
-                val label = formatTick(ty, stepY)
+            if (abs(ty) > stepY * 1e-9) {
+                val label = formatAxisTick(ty, stepY)
+                val labelWidth = paint.measureText(label)
                 val y = py(ty)
-                val x = if (0.0 in plot.xMin..plot.xMax) px(0.0) - label.length * 5.4f - 4f else 4f
-                canvas.nativeCanvas.drawText(label, x.coerceAtLeast(2f), y + 4f, paint)
+                val x = if (axisVisibleX) px(0.0) - labelWidth - 4f else 4f
+                canvas.nativeCanvas.drawText(
+                    label,
+                    x.coerceIn(2f, (w - labelWidth - 2f).coerceAtLeast(2f)),
+                    (y + labelPx * 0.35f).coerceIn(labelPx, h - 2f),
+                    paint,
+                )
             }
             ty += stepY
         }
     }
-}
 
-private fun formatTick(value: Double, step: Double): String {
-    val decimals = when {
-        step >= 1 -> 0
-        step >= 0.1 -> 1
-        step >= 0.01 -> 2
-        else -> 3
+    // 交点：圆点 + 坐标小标签（最多 16 个，互相重叠时后来的省略）
+    if (showIntersections && plot.intersections.isNotEmpty()) {
+        val dotRadius = 3.2.dp.toPx()
+        val ringWidth = 1.4.dp.toPx()
+        val labelTextSize = 9.5.sp.toPx()
+        val padH = 4.5.dp.toPx()
+        val padV = 2.2.dp.toPx()
+        val offset = 7.dp.toPx()
+        val placed = mutableListOf<Rect>()
+
+        drawIntoCanvas { canvas ->
+            val paint = Paint().apply {
+                isAntiAlias = true
+                this.textSize = labelTextSize
+                color = labelColor.toArgb()
+            }
+
+            plot.intersections.forEach { point ->
+                val cx = px(point.x)
+                val cy = py(point.y)
+                if (cx < -dotRadius || cx > w + dotRadius || cy < -dotRadius || cy > h + dotRadius) {
+                    return@forEach
+                }
+                // 白环把点从曲线里「抠」出来，深色浅色主题下都看得清
+                drawCircle(surfaceColor, radius = dotRadius + ringWidth, center = Offset(cx, cy))
+                drawCircle(axisColor, radius = dotRadius, center = Offset(cx, cy))
+
+                // 两个坐标用同一档小数位：纵轴跨度更小，取较小的那个才不会出现 (0.0000, 0.00000)
+                val pointSpan = minOf(xRange, yRange)
+                val text = "(${formatRangeValue(point.x, pointSpan)}, ${formatRangeValue(point.y, pointSpan)})"
+                val textWidth = paint.measureText(text)
+                val boxW = textWidth + padH * 2
+                val boxH = labelTextSize + padV * 2
+                var left = cx + offset
+                var top = cy - boxH - offset
+                if (left + boxW > w - 2f) left = cx - offset - boxW
+                if (top < 2f) top = cy + offset
+                left = left.coerceIn(2f, (w - boxW - 2f).coerceAtLeast(2f))
+                top = top.coerceIn(2f, (h - boxH - 2f).coerceAtLeast(2f))
+                val box = Rect(left, top, left + boxW, top + boxH)
+                if (placed.any { it.overlaps(box) }) return@forEach
+                placed += box
+
+                drawRoundRect(
+                    color = surfaceColor.copy(alpha = 0.92f),
+                    topLeft = Offset(left, top),
+                    size = Size(boxW, boxH),
+                    cornerRadius = CornerRadius(boxH / 2f),
+                )
+                canvas.nativeCanvas.drawText(
+                    text,
+                    left + padH,
+                    top + padV + labelTextSize * 0.82f,
+                    paint,
+                )
+            }
+        }
     }
-    val text = String.format(Locale.US, "%.${decimals}f", value)
-    return if (text == "-0") "0" else text
 }
 
 /** 表达式文本里是否还有名为 [name] 的独立标识符，用来判断自动滑块对应的字母是否已经删掉。 */
-private fun containsVariable(expr: String, name: String): Boolean {
-    if (name.isEmpty()) return false
+private fun containsVariable(expr: String, name: String): Boolean {    if (name.isEmpty()) return false
     val pattern = Regex("(?<![\\p{L}\\p{N}_])${Regex.escape(name)}(?![\\p{L}\\p{N}_])")
     return pattern.containsMatchIn(expr)
 }
