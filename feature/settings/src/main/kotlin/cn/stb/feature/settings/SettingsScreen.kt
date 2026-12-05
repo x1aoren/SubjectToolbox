@@ -57,8 +57,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cn.stb.core.data.AppVersion
-import cn.stb.core.data.AssetReader
-import cn.stb.core.data.manifest
 import cn.stb.core.model.AppGraph
 import cn.stb.core.model.DarkMode
 import kotlinx.coroutines.launch
@@ -69,11 +67,12 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenDisplayManager: () -> Unit,
     onOpenChangelog: () -> Unit,
+    onOpenContentChangelog: () -> Unit,
     viewModel: SettingsViewModel = viewModel(),
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val manifest = remember(context) { runCatching { AssetReader(context).manifest() }.getOrNull() }
+    val contentVersion by AppGraph.content.version.collectAsStateWithLifecycle()
     val catalog = AppGraph.catalog
     val cloud by AppGraph.cloud.snapshot.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -87,9 +86,14 @@ fun SettingsScreen(
         syncMessage = ""
         scope.launch {
             val ok = AppGraph.cloud.syncNow(force = true)
+            // 配置同步完成后再检查内容：/v1/config 里带着云端内容版本，
+            // 这里 force 一次能立刻把「后台刚发的诗词/示意图」拉下来
+            val content = AppGraph.content.check(force = true)
             syncMessage = when {
-                ok -> "同步完成"
                 !AppGraph.cloud.isOnline() -> "当前没有网络，联网后再试"
+                content.changed -> "同步完成，内容已更新到 v${content.version}"
+                ok -> "同步完成（内容 v${content.version}）"
+                content.message.isNotBlank() -> content.message
                 else -> "暂时无法同步，请稍后再试"
             }
             syncing = false
@@ -190,7 +194,19 @@ fun SettingsScreen(
                         version = AppVersion.name(context),
                         onOpenChangelog = onOpenChangelog,
                     )
-                    InfoRow("内容版本", manifest?.contentVersion?.toString() ?: "未读取到")
+                    ContentVersionRow(
+                        label = buildString {
+                            append("v")
+                            append(contentVersion)
+                            val remote = cloud.content.version
+                            if (remote > contentVersion) {
+                                append(" · 云端 v")
+                                append(remote)
+                                append(" 待更新")
+                            }
+                        },
+                        onOpen = onOpenContentChangelog,
+                    )
                     InfoRow("学科 / 工具", "${catalog.subjects.size} / ${catalog.allTools.size}")
                     InfoRow("设备标识", AppGraph.cloud.deviceSn)
                     HorizontalDivider(Modifier.padding(vertical = 12.dp))
@@ -472,6 +488,45 @@ private fun VersionRow(version: String, onOpenChangelog: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("更新日志", style = MaterialTheme.typography.labelSmall)
+                Spacer(Modifier.width(2.dp))
+                Text("›", style = MaterialTheme.typography.labelMedium)
+            }
+        }
+    }
+}
+
+/**
+ * 「内容版本」行：和版本行同款胶囊，点进去看内容更新日志。
+ *
+ * 内容和 App 版本是两条独立的发布线，日志也分开：App 日志写死在 [Changelog] 里，
+ * 内容日志来自云端（离线读本地缓存）。
+ */
+@Composable
+private fun ContentVersionRow(label: String, onOpen: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("内容版本", style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.weight(1f))
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.width(8.dp))
+        Surface(
+            onClick = onOpen,
+            shape = RoundedCornerShape(8.dp),
+            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            modifier = Modifier.height(28.dp),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("内容日志", style = MaterialTheme.typography.labelSmall)
                 Spacer(Modifier.width(2.dp))
                 Text("›", style = MaterialTheme.typography.labelMedium)
             }

@@ -1,48 +1,266 @@
 {
+  "schema": 2,
   "contentVersion": 6,
-  "builtAt": "2026-11-15T18:00:00+08:00",
+  "versionName": "2026.11.22",
+  "minAppVersionCode": 3,
+  "builtAt": "2026-11-22T15:07:56+08:00",
+  "notes": "内置内容基线，云端发布新版本后会被覆盖层替换",
   "datasets": [
     {
-      "id": "chinese.poetry",
-      "version": 1,
-      "path": "content/chinese/poems.json",
-      "bytes": 0
-    },
-    {
-      "id": "chinese.dict",
-      "version": 1,
-      "path": "content/chinese/zhdict.db",
-      "bytes": 15183872
-    },
-    {
-      "id": "english.dict",
-      "version": 3,
-      "path": "content/english/dict.db",
-      "bytes": 12902400
-    },
-    {
-      "id": "english.grammar",
-      "version": 2,
-      "path": "content/english/grammar.json",
-      "bytes": 578273
-    },
-    {
-      "id": "chemistry.equation",
-      "version": 2,
-      "path": "content/chemistry/equations.json",
-      "bytes": 0
+      "id": "biology.diagram.cell-division",
+      "path": "content/biology/cell-division.html",
+      "bytes": 78114,
+      "sha256": "06445c6dd2d839d0892de280586eff2e359fdc83526052d5803fd85b4e5b8e0c",
+      "kind": "html",
+      "version": 1
     },
     {
       "id": "chemistry.elements",
-      "version": 1,
       "path": "content/chemistry/elements.json",
-      "bytes": 0
+      "bytes": 27429,
+      "sha256": "5335c3202bffa59cf66e6cb8424f485103f382956f1877fc03eac3aaa9494d3e",
+      "kind": "json",
+      "version": 1
+    },
+    {
+      "id": "chemistry.equation",
+      "path": "content/chemistry/equations.json",
+      "bytes": 102409,
+      "sha256": "6ce120fd1fc060eb4c1753868eaf10788a374a3e2b88799ee13676ae43f89b39",
+      "kind": "json",
+      "version": 2
+    },
+    {
+      "id": "chinese.poetry",
+      "path": "content/chinese/poems.json",
+      "bytes": 142501,
+      "sha256": "97a2dde9b1c8d6e47ff89a9409a937bc12c9d2ce33ce06f60b10115311cc0428",
+      "kind": "json",
+      "version": 1
+    },
+    {
+      "id": "chinese.dict",
+      "path": "content/chinese/zhdict.db",
+      "bytes": 24739840,
+      "sha256": "9212503b22a052d2cf0afe64ce5bb9c79ad93a1cd236c6fb62c34d583350141e",
+      "kind": "sqlite",
+      "version": 1
+    },
+    {
+      "id": "english.dict",
+      "path": "content/english/dict.db",
+      "bytes": 90296320,
+      "sha256": "e585a844ccecf919c0143554c8730cb5a7a9c28ff13363844a2e366fbaf15e3f",
+      "kind": "sqlite",
+      "version": 3
+    },
+    {
+      "id": "english.grammar",
+      "path": "content/english/grammar.json",
+      "bytes": 578273,
+      "sha256": "ee34d1c1c5531c9d76eee5fc60b08635ad9d1a94437b2ac36b24b5cbee943d51",
+      "kind": "json",
+      "version": 2
+    },
+    {
+      "id": "formula.page.formula.fonts.KaTeX_AMS-Regular.woff2",
+      "path": "content/formula/fonts/KaTeX_AMS-Regular.woff2",
+      "bytes": 28076,
+      "sha256": "0cdd387c9590a1a9f9794560022dbb59654a7d86f187aa0c81495ad42d3a7308",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "formula.page.formula.fonts.KaTeX_Caligraphic-Bold.woff2",
+      "path": "content/formula/fonts/KaTeX_Caligraphic-Bold.woff2",
+      "bytes": 6912,
+      "sha256": "de7701e42cf1f4cf0b766c03fb27977207eee2f4fd5d76fa82188406da43ea4c",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "formula.page.formula.fonts.KaTeX_Caligraphic-Regular.woff2",
+      "path": "content/formula/fonts/KaTeX_Caligraphic-Regular.woff2",
+      "bytes": 6908,
+      "sha256": "5d53e70ad607c2352162dec9e0923fb54ecdafaccbf604cd8dcf7d00facb989b",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "formula.page.formula.fonts.KaTeX_Fraktur-Bold.woff2",
+      "path": "content/formula/fonts/KaTeX_Fraktur-Bold.woff2",
+      "bytes": 11348,
+      "sha256": "74444efd593c005e3f4573b44524704c0af0a937fe911cca9e94068d0d140d3f",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "formula.page.formula.fonts.KaTeX_Fraktur-Regular.woff2",
+      "path": "content/formula/fonts/KaTeX_Fraktur-Regular.woff2",
+      "bytes": 11316,
+      "sha256": "51814d270d06ff0255dba0799994fa4d8c84d11f09951d47595f4abb1f3602dc",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "formula.page.formula.fonts.KaTeX_Main-Bold.woff2",
+      "path": "content/formula/fonts/KaTeX_Main-Bold.woff2",
+      "bytes": 25324,
+      "sha256": "0f60d1b897938ec918c8ce073092411baf9438f6739465693ff18b0f9d20b021",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "formula.page.formula.fonts.KaTeX_Main-BoldItalic.woff2",
+      "path": "content/formula/fonts/KaTeX_Main-BoldItalic.woff2",
+      "bytes": 16780,
+      "sha256": "99cd42a3c072d918f2f44984a807cf7aa16e13545fd0875fc07c6c65f99e715b",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "formula.page.formula.fonts.KaTeX_Main-Italic.woff2",
+      "path": "content/formula/fonts/KaTeX_Main-Italic.woff2",
+      "bytes": 16988,
+      "sha256": "97479ca6cce906abc961ecac96faa5f9ca2e61b8e7670d475826bcdee9a7c267",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "formula.page.formula.fonts.KaTeX_Main-Regular.woff2",
+      "path": "content/formula/fonts/KaTeX_Main-Regular.woff2",
+      "bytes": 26272,
+      "sha256": "c2342cd8b869e01752a9321dc17213fc40d4d04c79688c1d43f2cf316abd7866",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "formula.page.formula.fonts.KaTeX_Math-BoldItalic.woff2",
+      "path": "content/formula/fonts/KaTeX_Math-BoldItalic.woff2",
+      "bytes": 16400,
+      "sha256": "dc47344dbb6cb5b655c8460d561f4df5f501b90c804ad3c6cec65fe322351ab1",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "formula.page.formula.fonts.KaTeX_Math-Italic.woff2",
+      "path": "content/formula/fonts/KaTeX_Math-Italic.woff2",
+      "bytes": 16440,
+      "sha256": "7af58c5ec8f132a2ddde9027c6d7814decce4d3b822a11192a42a20e2e973264",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "formula.page.formula.fonts.KaTeX_SansSerif-Bold.woff2",
+      "path": "content/formula/fonts/KaTeX_SansSerif-Bold.woff2",
+      "bytes": 12216,
+      "sha256": "e99ae51144bf1232efcc1bfe5add36262c6866b0faab24fa75740e1b98577a62",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "formula.page.formula.fonts.KaTeX_SansSerif-Italic.woff2",
+      "path": "content/formula/fonts/KaTeX_SansSerif-Italic.woff2",
+      "bytes": 12028,
+      "sha256": "00b26ac825e2095056396e0553b8ac26d3f8ad158c3826e28b4c45b385c4714a",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "formula.page.formula.fonts.KaTeX_SansSerif-Regular.woff2",
+      "path": "content/formula/fonts/KaTeX_SansSerif-Regular.woff2",
+      "bytes": 10344,
+      "sha256": "68e8c73ef42afd3ccec58bf0fba302cce448938e7fc020a5e31f8a952eee1342",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "formula.page.formula.fonts.KaTeX_Script-Regular.woff2",
+      "path": "content/formula/fonts/KaTeX_Script-Regular.woff2",
+      "bytes": 9644,
+      "sha256": "036d4e95149b69ff9bcc0cd55771efeb25ffa3947293e69acd78d5ac328c684b",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "formula.page.formula.fonts.KaTeX_Size1-Regular.woff2",
+      "path": "content/formula/fonts/KaTeX_Size1-Regular.woff2",
+      "bytes": 5468,
+      "sha256": "6b47c40166b6dbe21a5dfca7718413f2147fd2399be1ba605d8ad39cedf25dfe",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "formula.page.formula.fonts.KaTeX_Size2-Regular.woff2",
+      "path": "content/formula/fonts/KaTeX_Size2-Regular.woff2",
+      "bytes": 5208,
+      "sha256": "d04c54219f9eaec6d4d4fd42dfb28785975a4794d6b2fc71e566b9cd6db842dd",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "formula.page.formula.fonts.KaTeX_Size3-Regular.woff2",
+      "path": "content/formula/fonts/KaTeX_Size3-Regular.woff2",
+      "bytes": 3624,
+      "sha256": "73d591271b1604960cb10bb90fee021670af7297017e0e98480b332d11f51995",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "formula.page.formula.fonts.KaTeX_Size4-Regular.woff2",
+      "path": "content/formula/fonts/KaTeX_Size4-Regular.woff2",
+      "bytes": 4928,
+      "sha256": "a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "formula.page.formula.fonts.KaTeX_Typewriter-Regular.woff2",
+      "path": "content/formula/fonts/KaTeX_Typewriter-Regular.woff2",
+      "bytes": 13568,
+      "sha256": "71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b",
+      "kind": "html",
+      "version": 1
     },
     {
       "id": "formula.standard",
-      "version": 1,
       "path": "content/formula/formulas.json",
-      "bytes": 0
+      "bytes": 174092,
+      "sha256": "8f960b9a78ad7bec06386a9e804601ebe597d323cdf6d2418252e1b7698dc82b",
+      "kind": "json",
+      "version": 1
+    },
+    {
+      "id": "formula.page.formula.index.html",
+      "path": "content/formula/index.html",
+      "bytes": 9513,
+      "sha256": "89dc6aeaa13b2686a34dc25a86f80aa86e90f5c5611f38849430a0d54162ff06",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "formula.page.formula.katex.min.css",
+      "path": "content/formula/katex.min.css",
+      "bytes": 24793,
+      "sha256": "00e0b094171b07f58422075f469b4feac2b2f7bce1aeec943c08da4d697f4dcf",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "formula.page.formula.katex.min.js",
+      "path": "content/formula/katex.min.js",
+      "bytes": 273081,
+      "sha256": "fa140498b8cfc8302cbe5e7cb1bdbc1f952bc38b3fa258ede09e73edbf9a74bc",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.diagram.earth-rotation",
+      "path": "content/geography/earth-rotation.html",
+      "bytes": 30909,
+      "sha256": "5288badb25aa11bb36eb2a624928c7bc4e79a81360feb63fe6c963274fb3491c",
+      "kind": "html",
+      "version": 1
     }
   ]
 }

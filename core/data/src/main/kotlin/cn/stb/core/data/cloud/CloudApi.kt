@@ -1,7 +1,9 @@
 package cn.stb.core.data.cloud
 
 import org.json.JSONObject
+import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.SecureRandom
@@ -43,7 +45,26 @@ class CloudApi(
 
     fun post(path: String, body: JSONObject): Response = request("POST", path, body.toString())
 
-    private fun request(method: String, path: String, body: String?): Response {
+    /**
+     * 流式下载到 [target]：不把整个响应体读进内存，适合内容包里的 JSON / HTML。
+     *
+     * 只在 2xx 时写入文件；失败时 [target] 可能已存在部分字节，调用方负责删除。
+     * 返回 HTTP 状态码，0 表示网络错误。
+     */
+    fun download(path: String, target: File): Int {
+        target.parentFile?.mkdirs()
+        val status = request("GET", path, null) { input ->
+            target.outputStream().use { output -> input.copyTo(output, 64 * 1024) }
+        }
+        return status.status
+    }
+
+    private fun request(
+        method: String,
+        path: String,
+        body: String?,
+        sink: ((InputStream) -> Unit)? = null,
+    ): Response {
         var url = runCatching { URL(base + path) }.getOrNull()
             ?: return Response(0, "无效的请求地址")
         var redirects = 0
@@ -58,7 +79,10 @@ class CloudApi(
                     useCaches = false
                     // 手动处理，保证 POST 跳转时不丢 body。
                     instanceFollowRedirects = false
-                    setRequestProperty("Accept", "application/json")
+                    setRequestProperty(
+                        "Accept",
+                        if (sink != null) "application/octet-stream" else "application/json",
+                    )
                     setRequestProperty("User-Agent", userAgent)
                     if (apiKey.isNotBlank()) setRequestProperty("X-STB-Key", apiKey)
                     if (body != null) {
@@ -98,6 +122,10 @@ class CloudApi(
                     continue
                 }
                 val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+                if (sink != null && status in 200..299 && stream != null) {
+                    stream.use { sink(it) }
+                    return Response(status, "")
+                }
                 val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
                 return Response(status, text)
             } catch (error: IOException) {

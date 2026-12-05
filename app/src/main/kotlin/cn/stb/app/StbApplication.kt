@@ -1,9 +1,12 @@
 package cn.stb.app
 
 import android.app.Application
+import android.os.Build
+import cn.stb.core.data.AppVersion
 import cn.stb.core.data.SettingsRepositoryImpl
 import cn.stb.core.data.UsageRepositoryImpl
 import cn.stb.core.data.cloud.CloudControlImpl
+import cn.stb.core.data.content.ContentRepositoryImpl
 import cn.stb.core.model.AppGraph
 import cn.stb.core.model.ToolDescriptor
 import cn.stb.core.registry.ToolCatalog
@@ -27,6 +30,17 @@ class StbApplication : Application() {
             managedEntries = ToolRegistrations.managedEntries,
         )
 
+        // 内容仓库先于云端创建：云端同步发现内容版本变化时要能直接触发更新
+        val content = ContentRepositoryImpl(
+            context = this,
+            baseUrl = BuildConfig.STB_API_BASE,
+            apiKey = BuildConfig.STB_API_KEY,
+            userAgent = "SubjectToolbox/${AppVersion.name(this)} (Android ${Build.VERSION.RELEASE})",
+            channel = if (BuildConfig.DEBUG) "beta" else "stable",
+            versionCode = AppVersion.code(this),
+            allowInsecureTls = BuildConfig.STB_ALLOW_INSECURE_TLS,
+        )
+
         val cloud = CloudControlImpl(
             context = this,
             settings = settings,
@@ -35,6 +49,7 @@ class StbApplication : Application() {
             channel = if (BuildConfig.DEBUG) "beta" else "stable",
             // 临时 IP 直连：服务器 IP 上是自签证书，构建时由 stb.allowInsecureTls 决定是否跳过校验
             allowInsecureTls = BuildConfig.STB_ALLOW_INSECURE_TLS,
+            content = content,
             toolsProvider = {
                 // 握手要上报「主工具 + 受管控条目」全量清单，后台工具清单同步才覆盖 100%
                 catalog.everyEntry.map { tool ->
@@ -44,7 +59,13 @@ class StbApplication : Application() {
         )
 
         AppContainer.catalog = catalog
-        AppGraph.install(catalog = catalog, settings = settings, usage = usage, cloud = cloud)
+        AppGraph.install(
+            catalog = catalog,
+            settings = settings,
+            usage = usage,
+            cloud = cloud,
+            content = content,
+        )
         installCrashHandler()
         cloud.start()
 

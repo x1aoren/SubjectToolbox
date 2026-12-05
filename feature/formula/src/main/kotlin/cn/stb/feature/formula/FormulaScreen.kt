@@ -2,6 +2,9 @@ package cn.stb.feature.formula
 
 import android.os.Build
 import android.webkit.WebSettings
+import java.io.ByteArrayInputStream
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Box
@@ -46,6 +49,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import cn.stb.core.data.AssetReader
 import cn.stb.core.designsystem.SearchField
+import cn.stb.core.model.AppGraph
+import cn.stb.core.model.ContentWeb
 import cn.stb.core.model.SubjectId
 import cn.stb.core.model.ToolIcon
 import cn.stb.core.model.ToolId
@@ -206,7 +211,8 @@ private fun FormulaWebHost(
             WebView(ctx).apply {
                 setBackgroundColor(backgroundArgb)
                 settings.javaScriptEnabled = true
-                settings.allowFileAccess = true
+                // 页面与它的 katex.min.js / fonts 都由 ContentWeb 拦截提供，不需要 file://
+                settings.allowFileAccess = false
                 settings.allowContentAccess = false
                 settings.domStorageEnabled = false
                 settings.setSupportZoom(false)
@@ -221,8 +227,23 @@ private fun FormulaWebHost(
                     override fun onPageFinished(view: WebView?, url: String?) {
                         ready = true
                     }
+
+                    /** 虚拟源 → 覆盖层 / assets，逐文件回落，KaTeX 的字体与脚本也走这里。 */
+                    override fun shouldInterceptRequest(
+                        view: WebView?,
+                        request: WebResourceRequest?,
+                    ): WebResourceResponse? {
+                        val path = request?.url?.toString()?.let(ContentWeb::pathOf) ?: return null
+                        val stream = AppGraph.content.openStream(path)
+                            ?: return WebResourceResponse(
+                                "text/plain",
+                                "utf-8",
+                                ByteArrayInputStream(ByteArray(0)),
+                            )
+                        return WebResourceResponse(formulaMimeOf(path), null, stream)
+                    }
                 }
-                loadUrl("file:///android_asset/content/formula/index.html")
+                loadUrl(AppGraph.content.localUrl("content/formula/index.html"))
             }.also { webView = it }
         },
         update = { it.setBackgroundColor(backgroundArgb) },
@@ -278,3 +299,15 @@ private fun buildThemeJson(colors: ColorScheme, dark: Boolean, scale: Float): St
 }
 
 private fun Color.hex(): String = String.format(Locale.US, "#%06X", toArgb() and 0xFFFFFF)
+
+/** 公式页只用到这几类资源，够用即可。 */
+private fun formulaMimeOf(path: String): String =
+    when (path.substringAfterLast('.', "").lowercase()) {
+        "html", "htm" -> "text/html"
+        "js", "mjs" -> "application/javascript"
+        "css" -> "text/css"
+        "woff2" -> "font/woff2"
+        "woff" -> "font/woff"
+        "json" -> "application/json"
+        else -> "application/octet-stream"
+    }

@@ -39,6 +39,7 @@ import cn.stb.core.model.ToolId
 import cn.stb.core.registry.ToolHost
 import cn.stb.feature.home.HomeScreen
 import cn.stb.feature.settings.ChangelogScreen
+import cn.stb.feature.settings.ContentChangelogScreen
 import cn.stb.feature.settings.DisplayManagerScreen
 import cn.stb.feature.settings.FeedbackScreen
 import cn.stb.feature.settings.SettingsScreen
@@ -49,6 +50,7 @@ private object Routes {
     const val FEEDBACK = "feedback"
     const val DISPLAY = "display"
     const val CHANGELOG = "changelog"
+    const val CONTENT_CHANGELOG = "content-changelog"
     const val TOOL = "tool/{toolId}"
     fun tool(id: String) = "tool/$id"
 }
@@ -110,6 +112,7 @@ fun AppNavHost(startToolId: String? = null) {
                 onBack = { navController.popBackFrom(entry) },
                 onOpenDisplayManager = { navController.navigate(Routes.DISPLAY) },
                 onOpenChangelog = { navController.navigate(Routes.CHANGELOG) },
+                onOpenContentChangelog = { navController.navigate(Routes.CONTENT_CHANGELOG) },
             )
         }
 
@@ -119,6 +122,10 @@ fun AppNavHost(startToolId: String? = null) {
 
         composable(Routes.CHANGELOG) { entry ->
             ChangelogScreen(onBack = { navController.popBackFrom(entry) })
+        }
+
+        composable(Routes.CONTENT_CHANGELOG) { entry ->
+            ContentChangelogScreen(onBack = { navController.popBackFrom(entry) })
         }
 
         composable(

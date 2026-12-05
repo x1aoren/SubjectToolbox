@@ -6,11 +6,13 @@ import android.os.Build
 import android.os.SystemClock
 import cn.stb.core.model.AppSettings
 import cn.stb.core.model.CloudAnnouncement
+import cn.stb.core.model.CloudContent
 import cn.stb.core.model.CloudControl
 import cn.stb.core.model.CloudPolicy
 import cn.stb.core.model.CloudRelease
 import cn.stb.core.model.CloudSnapshot
 import cn.stb.core.model.CloudToolState
+import cn.stb.core.model.ContentRepository
 import cn.stb.core.model.FeedbackMessage
 import cn.stb.core.model.FeedbackThread
 import cn.stb.core.model.FeedbackTicket
@@ -57,6 +59,7 @@ class CloudControlImpl(
     apiKey: String,
     private val channel: String,
     private val toolsProvider: () -> List<ToolDescriptor>,
+    private val content: ContentRepository,
     allowInsecureTls: Boolean = false,
 ) : CloudControl {
 
@@ -243,7 +246,14 @@ class CloudControlImpl(
         val snapshot = _snapshot.value
         val revisionChanged = probe.revision != null && probe.revision != snapshot.revision
         val overridesChanged = hasOverrideFingerprintChanged(probe.overrides)
-        if (!revisionChanged && !overridesChanged) return
+        // 内容版本比本地新：单独触发一次内容更新，不必等完整配置刷新
+        val contentStale = probe.contentVersion != null && probe.contentVersion > content.version.value
+        if (!revisionChanged && !overridesChanged && !contentStale) return
+
+        if (contentStale) {
+            // 下载可能要几百毫秒到数秒，放到独立协程，别把 30–60 秒的轮询节奏拖住
+            scope.launch { content.check(force = true) }
+        }
 
         if (refreshConfigFromServer()) {
             // 刷新成功才落指纹；失败保留旧值，下一 tick 重新判定并重试
@@ -266,6 +276,11 @@ class CloudControlImpl(
                     root.optInt("revision", -1).takeIf { it >= 0 }
                 },
                 overrides = OverrideFingerprint.fromJson(root.optJSONObject("deviceOverrides")),
+                contentVersion = if (!root.has("contentVersion") || root.isNull("contentVersion")) {
+                    null
+                } else {
+                    root.optInt("contentVersion", -1).takeIf { it >= 0 }
+                },
             )
         }.getOrNull()
     }
@@ -285,10 +300,11 @@ class CloudControlImpl(
             .apply()
     }
 
-    /** 一次 revision 轮询的结果：全局修订号 + 本设备覆盖指纹。 */
+    /** 一次 revision 轮询的结果：全局修订号 + 本设备覆盖指纹 + 云端内容版本。 */
     private data class RevisionProbe(
         val revision: Int?,
         val overrides: OverrideFingerprint?,
+        val contentVersion: Int?,
     )
 
     /** 单设备覆盖指纹：设备级停用/恢复不发布修订，只能靠它发现变化。 */
@@ -733,6 +749,12 @@ class CloudControlImpl(
         )
 
         val maintenance = config.optJSONObject("maintenance")
+        // 1.1 起内容不再灰度：只带版本号与说明，客户端自己比对本地版本后决定是否更新
+        val contentObject = config.optJSONObject("content")
+        val cloudContent = CloudContent(
+            version = contentObject?.optInt("version", 0) ?: 0,
+            notes = contentObject?.optString("notes").orEmpty(),
+        )
         val revision = root.optInt("revision", -1).takeIf { it >= 0 }
 
         return CloudSnapshot(
@@ -745,6 +767,7 @@ class CloudControlImpl(
             tools = tools,
             announcements = announcements,
             release = release,
+            content = cloudContent,
             policy = policy,
         )
     }

@@ -2,9 +2,12 @@ package cn.stb.core.designsystem
 
 import android.annotation.SuppressLint
 import android.os.Build
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import cn.stb.core.model.ContentWeb
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -52,11 +55,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import cn.stb.core.model.CloudDiagram
+import java.io.ByteArrayInputStream
+import java.io.InputStream
 import kotlin.math.roundToInt
 
 /**
- * 一张交互图。内容本体放在 assets 里的离线 HTML，
- * 列表只保存标题、摘要和搜索词，方便以后继续往里加图。
+ * 一张交互图。内容本体是离线 HTML，列表只保存标题、摘要和搜索词。
+ *
+ * [contentPath] 是内容路径（如 `content/biology/cell-division.html`），不是直接可用的 URL：
+ * 云端更新过的图会落在覆盖层里，加载前必须经 `ContentRepository.localUrl()` 解析一次，
+ * 才能决定读 `files/content/` 还是回落到 APK 的 assets。
  *
  * [managedId] 是后台「工具开关」里的固定 id（见 `ManagedToolIds`）；
  * 填了它，这张卡片就跟随云端单设备/全局停用状态显示置灰与原因弹窗。
@@ -66,11 +75,17 @@ data class DiagramEntry(
     val title: String,
     val summary: String,
     val glyph: String,
-    val assetPath: String,
+    val contentPath: String,
     val tag: String = "",
     val keywords: List<String> = emptyList(),
     val managedId: String = "",
+    /** 由云端下发（而不是 APK 内置），用于在卡片上标一个「云端」小标。 */
+    val fromCloud: Boolean = false,
+    /** `html` = 可交互页面；`image` = 静态图片，打开时套一层看图壳。 */
+    val kind: String = CloudDiagram.KIND_HTML,
 ) {
+    val isImage: Boolean get() = kind == CloudDiagram.KIND_IMAGE
+
     fun matches(query: String): Boolean {
         val key = query.trim().lowercase()
         if (key.isEmpty()) return true
@@ -79,6 +94,36 @@ data class DiagramEntry(
             tag.lowercase().contains(key) ||
             keywords.any { it.lowercase().contains(key) }
     }
+}
+
+/**
+ * 把云端下发的示意图并进索引页。
+ *
+ * 云端条目和 APK 内置条目走同一套 UI，唯一区别是 [DiagramEntry.fromCloud] 为 true；
+ * 如果云端用了与内置条目相同的 id，则以云端为准（允许后台修正内置图的标题或 HTML）。
+ */
+fun mergeDiagrams(
+    builtIn: List<DiagramEntry>,
+    cloud: List<CloudDiagram>,
+    parentId: String,
+): List<DiagramEntry> {
+    val remote = cloud.filter { it.parentId == parentId }.map { item ->
+        DiagramEntry(
+            id = item.id,
+            title = item.title,
+            summary = item.summary,
+            glyph = item.glyph,
+            contentPath = item.path,
+            tag = item.tag,
+            keywords = item.keywords,
+            managedId = item.managedId,
+            fromCloud = true,
+            kind = item.kind,
+        )
+    }
+    if (remote.isEmpty()) return builtIn
+    val remoteIds = remote.map { it.id }.toSet()
+    return builtIn.filter { it.id !in remoteIds } + remote
 }
 
 /**
@@ -246,6 +291,10 @@ private fun DiagramCard(
                         Spacer(Modifier.width(8.dp))
                         EntryTag(text = entry.tag, accent = accent)
                     }
+                    if (entry.fromCloud) {
+                        Spacer(Modifier.width(6.dp))
+                        EntryTag(text = "云端", accent = accent)
+                    }
                     if (!enabled) {
                         Spacer(Modifier.width(8.dp))
                         DisabledBadge()
@@ -289,28 +338,33 @@ private fun EntryTag(text: String, accent: Color) {
 /**
  * 离线 HTML 交互图的容器：只负责 WebView、缩放和返回，
  * 页面内部的动画与交互都写在 HTML 里。
+ *
+ * [url] 是 [ContentWeb.ORIGIN] 下的虚拟地址；[openContent] 负责在应用进程里把内容读出来
+ * 交给 WebView。**不能用 `file://`**：渲染进程是沙箱化的，读不到应用私有目录，
+ * 页面会白屏（1.1.1 真机联调时踩到过）。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun HtmlDiagramScreen(
-    assetPath: String,
+    url: String,
     title: String,
     subtitle: String,
     pageBackground: Color,
     onBack: () -> Unit,
+    openContent: ((String) -> InputStream?)? = null,
 ) {
     BackHandler(onBack = onBack)
 
     val context = LocalContext.current
     var zoomPercent by remember { mutableIntStateOf(100) }
 
-    val webView = remember(assetPath) {
+    val webView = remember(url) {
         WebView(context).apply {
             setBackgroundColor(pageBackground.toArgb())
             settings.javaScriptEnabled = true
-            // file:///android_asset 在 API 30 之后默认关闭，必须显式打开
-            settings.allowFileAccess = true
+            // 页面内容全部由 shouldInterceptRequest 提供，不需要放开 file://
+            settings.allowFileAccess = false
             settings.allowContentAccess = false
             settings.domStorageEnabled = false
             settings.builtInZoomControls = true
@@ -326,8 +380,24 @@ fun HtmlDiagramScreen(
                 override fun onScaleChanged(view: WebView?, oldScale: Float, newScale: Float) {
                     if (newScale > 0f) zoomPercent = (newScale * 100).roundToInt()
                 }
+
+                /**
+                 * 把虚拟源映射到覆盖层 / assets。
+                 *
+                 * 返回 null 会让 WebView 去走真实网络（这里没有真实域名），所以文件缺失时
+                 * 也要返回一个空响应，而不是 null。
+                 */
+                override fun shouldInterceptRequest(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                ): WebResourceResponse? {
+                    val path = request?.url?.toString()?.let(ContentWeb::pathOf) ?: return null
+                    val stream = openContent?.invoke(path)
+                        ?: return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
+                    return WebResourceResponse(mimeOf(path), null, stream)
+                }
             }
-            loadUrl(assetPath)
+            loadUrl(url)
         }
     }
 
@@ -376,5 +446,27 @@ fun HtmlDiagramScreen(
             factory = { webView },
             modifier = Modifier.fillMaxSize().padding(padding),
         )
+    }
+}
+
+/** 内容文件的 MIME；字体必须给对，否则 WebView 会拒绝加载 woff2。 */
+private fun mimeOf(path: String): String {
+    val clean = path.substringBefore('?').substringBefore('#')
+    return when (clean.substringAfterLast('.', "").lowercase()) {
+        "html", "htm" -> "text/html"
+        "js", "mjs" -> "application/javascript"
+        "css" -> "text/css"
+        "json" -> "application/json"
+        "svg" -> "image/svg+xml"
+        "png" -> "image/png"
+        "jpg", "jpeg" -> "image/jpeg"
+        "webp" -> "image/webp"
+        "gif" -> "image/gif"
+        "woff2" -> "font/woff2"
+        "woff" -> "font/woff"
+        "ttf" -> "font/ttf"
+        "otf" -> "font/otf"
+        "txt", "md" -> "text/plain"
+        else -> "application/octet-stream"
     }
 }

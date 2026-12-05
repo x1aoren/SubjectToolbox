@@ -5,6 +5,7 @@ import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.util.Log
+import cn.stb.core.data.AssetReader
 import java.io.File
 import java.text.Normalizer
 
@@ -46,7 +47,20 @@ data class ChineseSearchResult(
  */
 class ChineseDictionaryRepository(private val context: Context) {
 
+    private val reader = AssetReader(context)
+
     private val db: SQLiteDatabase? by lazy { openPrebuilt() }
+
+    /**
+     * 词库版本标记：内置常量 + 覆盖层文件大小。
+     *
+     * 词库不进日常更新通道（110 MB 量级），但万一通过内容包替换了，
+     * 文件大小变化会触发重新复制；生词本照旧先读出再写回。
+     */
+    private fun assetStamp(): String {
+        val overlaySize = reader.overlayFile("content/chinese/$DB_NAME")?.length() ?: 0L
+        return "$ASSET_VERSION:$overlaySize"
+    }
 
     private fun openPrebuilt(): SQLiteDatabase? {
         val target = context.getDatabasePath(DB_NAME)
@@ -54,12 +68,12 @@ class ChineseDictionaryRepository(private val context: Context) {
             target.parentFile?.mkdirs()
             val stamp = File(target.parentFile, "$DB_NAME.version")
             val cached = if (stamp.exists()) stamp.readText().trim() else ""
-            if (!target.exists() || cached != ASSET_VERSION) {
+            if (!target.exists() || cached != assetStamp()) {
                 // 生词本和预置库同库，覆盖前先读出来，复制完再写回。
                 val saved = readWordbook(target)
                 copyAsset(target)
                 if (saved.isNotEmpty()) restoreWordbook(target, saved)
-                stamp.writeText(ASSET_VERSION)
+                stamp.writeText(assetStamp())
             }
             SQLiteDatabase.openDatabase(target.path, null, SQLiteDatabase.OPEN_READWRITE)
         }.onFailure {
@@ -69,7 +83,8 @@ class ChineseDictionaryRepository(private val context: Context) {
 
     private fun copyAsset(target: File) {
         val tmp = File(target.parentFile, "$DB_NAME.tmp")
-        context.assets.open("content/chinese/$DB_NAME").use { input ->
+        // 覆盖层里有新词库就用它，否则回落到 APK 内置
+        reader.open("content/chinese/$DB_NAME").use { input ->
             tmp.outputStream().use { output -> input.copyTo(output, 64 * 1024) }
         }
         if (target.exists()) target.delete()

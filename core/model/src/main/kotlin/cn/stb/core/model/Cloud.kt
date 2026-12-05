@@ -38,6 +38,131 @@ data class CloudRelease(
     val updateRequired: Boolean,
 )
 
+/**
+ * 云端内容版本。
+ *
+ * 1.1 起不再有灰度：只要云端版本高于本地，全部设备都会拿到同一份内容。
+ * [version] 是单调递增的整数，与 `assets/content/manifest.json` 的 `contentVersion` 同一套编号。
+ */
+data class CloudContent(
+    val version: Int = 0,
+    val notes: String = "",
+)
+
+/**
+ * 云端下发的一张交互示意图。
+ *
+ * 和 APK 内置示意图的区别只有两点：HTML 放在可更新的覆盖层里（[path] 指向
+ * `files/content/...`，缺失时回落到 assets），以及列表由云端决定而不是写死在代码里。
+ *
+ * [managedId] 预留给后台按条目管控；为空表示这张图不参与单独停用。
+ */
+data class CloudDiagram(
+    val id: String,
+    val parentId: String,
+    val title: String,
+    val summary: String = "",
+    val glyph: String = "图",
+    val tag: String = "",
+    val path: String,
+    val keywords: List<String> = emptyList(),
+    val managedId: String = "",
+    /** `html` = 可交互页面；`image` = 静态图片（png/jpg/webp/svg），客户端套一层看图壳。 */
+    val kind: String = KIND_HTML,
+) {
+    val isImage: Boolean get() = kind == KIND_IMAGE
+
+    companion object {
+        const val KIND_HTML = "html"
+        const val KIND_IMAGE = "image"
+    }
+}
+
+/** 内容版本更新日志里的一条。分类与 App 更新日志同一套（新增 / 优化 / 修复）。 */
+data class ContentChange(
+    val kind: String,
+    val text: String,
+)
+
+/**
+ * 一个内容版本的更新日志。
+ *
+ * 和 [ReleaseNote] 的区别：版本号是内容版本（整数），日期是后台发布时间，
+ * 数据来自云端（`/v1/content/changelog`），离线时读本地缓存。
+ */
+data class ContentRelease(
+    val version: Int,
+    val notes: String,
+    val publishedAt: String,
+    val changes: List<ContentChange>,
+)
+
+/** 一次内容检查/更新的结果，供设置页与遥测使用。 */
+data class ContentUpdateResult(
+    val success: Boolean,
+    val changed: Boolean = false,
+    val version: Int = 0,
+    val message: String = "",
+)
+
+/**
+ * 内容仓库：离线优先的内容读取与云端增量更新。
+ *
+ * 契约里刻意不出现 File / Uri：feature 模块只关心「这个内容路径现在该用什么地址加载」，
+ * 具体读 assets 还是读覆盖层由 core:data 决定。
+ */
+interface ContentRepository {
+    /** 当前生效的内容版本（覆盖层版本，没有覆盖层时等于 APK 内置版本）。 */
+    val version: StateFlow<Int>
+
+    /** 云端下发的示意图，按 [CloudDiagram.parentId] 分组使用。 */
+    val diagrams: StateFlow<List<CloudDiagram>>
+
+    /** 内容版本更新日志（新 → 旧）。离线时返回上次成功拉取并落盘的内容。 */
+    val changelog: StateFlow<List<ContentRelease>>
+
+    /** 拉取内容更新日志；成功与否都返回，失败时保留旧缓存。 */
+    suspend fun refreshChangelog(): Boolean
+
+    /** 检查并应用更新；[force] 为 true 时忽略节流。所有网络失败都返回失败而不是抛出。 */
+    suspend fun check(force: Boolean = false): ContentUpdateResult
+
+    /**
+     * 把一个内容路径解析成 WebView 能加载的地址。
+     *
+     * 返回的是 [ContentWeb.ORIGIN] 下的虚拟地址，**不是** `file://`：
+     * Android 的 WebView 渲染进程是沙箱化的，读不到应用私有目录里的 `file://`
+     * （表现是一片空白），所以统一走虚拟 https 源，再由 [openStream] 在应用进程里喂字节。
+     */
+    fun localUrl(path: String): String
+
+    /** 打开内容流（覆盖层优先、assets 兜底），供 WebView 拦截请求时使用；不存在返回 null。 */
+    fun openStream(path: String): java.io.InputStream?
+
+    /** 覆盖层里是否已有这个文件（用于「已从云端更新」标记）。 */
+    fun isOverridden(path: String): Boolean
+}
+
+/**
+ * WebView 的虚拟内容源。
+ *
+ * 用 https 而不是 `file://` 的原因见 [ContentRepository.localUrl]；用固定域名而不是
+ * 随机 UUID，是为了让页面内的相对路径（`katex.min.js`、`fonts` 下的 woff2）能自然解析到同一源。
+ */
+object ContentWeb {
+    const val HOST = "content.stb.local"
+    const val ORIGIN = "https://$HOST/"
+
+    fun url(path: String): String = ORIGIN + path.removePrefix("/")
+
+    /** 从虚拟地址还原内容路径；不是这个源的返回 null。 */
+    fun pathOf(url: String): String? {
+        if (!url.startsWith(ORIGIN)) return null
+        val path = url.removePrefix(ORIGIN).substringBefore('#').substringBefore('?')
+        return path.ifBlank { null }
+    }
+}
+
 data class CloudPolicy(
     val configIntervalSeconds: Long = 6 * 60 * 60,
     val telemetryFlushSeconds: Long = 10 * 60,
@@ -96,6 +221,8 @@ data class CloudSnapshot(
     val tools: Map<String, CloudToolState> = emptyMap(),
     val announcements: List<CloudAnnouncement> = emptyList(),
     val release: CloudRelease? = null,
+    /** 云端最新内容版本；[CloudContent.version] 为 0 表示服务端没配置内容更新。 */
+    val content: CloudContent = CloudContent(),
     val policy: CloudPolicy = CloudPolicy(),
 ) {
     fun isToolDisabled(toolId: String): Boolean = tools[toolId]?.enabled == false

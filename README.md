@@ -47,7 +47,7 @@
 | 配置   | Preferences DataStore                                   |
 | 用户数据 | SQLite（`usage.db`）+ 预置词库（英汉 `dict.db`、汉语 `zhdict.db`）           |
 | 内容   | `assets/content/`（JSON / SQLite 词库 / 交互页）                |
-| 云端   | 可选遥测 / 云端配置 / 意见反馈；`core:data/cloud`，HTTP(S) + JSON，无第三方网络库 |
+| 云端   | 可选遥测 / 云端配置 / 意见反馈 / 内容更新；`core:data/cloud` 与 `core:data/content`，HTTP(S) + JSON，无第三方网络库 |
 | 构建   | Gradle 8.9 + AGP 8.7.3 + JDK 17                         |
 | 版本   | compileSdk 35 / targetSdk 34 / **minSdk 26**            |
 
@@ -203,7 +203,7 @@ feature/formula/          通用·公式大全
 
 ```
 app/src/main/assets/content/
-├── manifest.json            内容版本清单
+├── manifest.json            内容清单 v2（真实 bytes + sha256，由脚本生成，勿手改）
 ├── chinese/poems.json       古诗词（按册组织）
 ├── chinese/zhdict.db        汉语词库（现代汉语词典第 7 版，70,113 条，23.6MB，含释义反查倒排表，首启复制到 databases/）
 ├── english/dict.db          预置词库（ECDICT 全量派生，86.1MB，首启复制到 databases/）
@@ -217,6 +217,21 @@ app/src/main/assets/content/
 
 当前内置：**61 篇古诗文**（新课标必背 60 篇全部收录 + 沁园春·长沙，按统编版六册归类，含注释与赏析）、**现代汉语词典第 7 版 70,113 条**（繁体、异体与重定向别名共 4,686 条，23.6MB SQLite，含 17.2 万个二元组 / 92 万条释义反查倒排记录）、**ECDICT 77 万词条（含 36.6 万条短语，86.1MB SQLite，APK 内压缩约 40MB）**、**薄冰大学英语语法 50 篇专题**、**508 条方程式**（构建期逐条校验配平）、**118 元素周期表**、**281 条初高中数理化公式**（数学 143 · 物理 99 · 化学 39，逐条含变量说明与适用条件；基础数据整理自 HuiTurn/Formula，MIT License，补充条目参考 drhuang.com 公式大全）；「电子教材」在线访问人教社官网查看各科电子课本。
 正式部署时替换为教研组校对/授权的内容即可，接口不变。
+
+内容有两条更新路径：
+
+| 路径 | 适用 | 怎么做 |
+| --- | --- | --- |
+| 随 APK 发版 | 词库换代、KaTeX 整套资源、大改版 | 替换 assets 后跑 `python tools/content/gen_manifest.py --bump`，重新打包 |
+| 云端下发（1.1 起） | 古诗词/语法/公式/方程式改错、补条目、新增交互示意图 | 后台「内容更新」页发布，客户端联网后自动拉取，不用发版 |
+
+云端下发只写 `filesDir/content/`（覆盖层），安装包里的内容始终完整保留：读取时覆盖层优先、缺失回落 assets，回滚就是把覆盖层删掉。清单里的 `sha256` 由脚本生成，客户端靠它判断「哪些文件真的变了」，因此改一篇文章只下载那一个文件。
+
+交互示意图有两种形态：HTML 页面（WebView，走虚拟源 `https://content.stb.local/`）和静态图片（png / jpg / webp / svg，原生 `Image` + 双指缩放）。后台删掉一张图时，它的 HTML / 图片会一起从清单里移除，客户端同步后连本地副本一并清掉——覆盖层是清单的镜像，`pruneOverlay()` 保证不会留下打不开的孤儿文件。
+
+内容版本的更新记录在「设置 → 关于 → 内容日志」里，和 App 更新日志分开展示；数据来自 `/v1/content/changelog`，离线时读 `files/content/.changelog.json` 缓存。
+
+**下载一次就落盘，不会反复请求**：文件写进 `files/content/`，生效版本记在 `files/content/.state.json`（版本号 + 每个文件的 SHA-256）。下次启动直接从这份状态恢复，云端版本没变时**连清单都不会拉**——只有既有的前台修订号心跳（30–60 秒一次，约 100 字节）会带回 `contentVersion`，客户端比对后发现有新版本才发 `/v1/content/manifest`，再按哈希只下变化的文件。覆盖层是清单的镜像：清单里没有的文件会在应用更新时被清掉，避免跳版本留下孤儿文件遮住安装包里的内容。
 
 词库与语法讲义由脚本生成，不要手改 assets：
 
@@ -272,7 +287,8 @@ python tools/grammar/build_grammar_json.py --source H:/tools/grammar/docs
 - 电子教材是内嵌网页，无网络或人教社改版时不可用，页面行为不受本应用控制；
 - 化学配平只处理分子方程式，不含离子方程式与氧化还原半反应；
 - 未接入音频朗读、学生账号体系（设计上的非目标）；云同步仅限工具开关、公告与意见反馈；
-- 云端内容包更新尚未实现，只有版本提示（方案见后台仓库 `docs/CONTENT_UPDATES.md`）；
+- 内容更新只覆盖 JSON 与 HTML（约 3 MB）；两份 SQLite 词库（约 110 MB）不进自动通道，仍跟随应用版本更新；
+- 内容清单暂未做签名校验：HTTPS + 逐文件 SHA-256 已能挡住传输损坏，防「服务端被攻破后下发恶意 HTML」还差一层签名；
 - Android 10+ 读不到硬件序列号时会回退为 `STB-AID-…`，MDM 下发真实 SN 的适配尚未接入；
 - release 已开 R8 + 资源收缩，使用项目内自签名密钥（`keystore/`）；上架前需补 Baseline Profile 并做一次真机回归；
 

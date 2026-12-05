@@ -209,16 +209,20 @@ object AppGraph {
         private set
     lateinit var cloud: CloudControl
         private set
+    lateinit var content: ContentRepository
+        private set
 
     fun install(
         catalog: ToolCatalogView,
         settings: SettingsRepository,
         usage: UsageRepository,
         cloud: CloudControl,
+        content: ContentRepository,
     ) {
         this.catalog = catalog
         this.settings = settings
         this.usage = usage
         this.cloud = cloud
+        this.content = content
     }
 }
