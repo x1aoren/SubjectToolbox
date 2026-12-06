@@ -3,7 +3,7 @@
   "contentVersion": 8,
   "versionName": "2026.12.06",
   "minAppVersionCode": 3,
-  "builtAt": "2026-12-06T07:26:54+08:00",
+  "builtAt": "2026-12-06T08:58:24+08:00",
   "notes": "内置内容基线，云端发布新版本后会被覆盖层替换",
   "datasets": [
     {
@@ -241,8 +241,8 @@
     {
       "id": "formula.page.formula.index.html",
       "path": "content/formula/index.html",
-      "bytes": 16309,
-      "sha256": "cc4a1f0a6997158287ba9623027ea7f7a9027b4ed02fab530e41eefc8f9bd980",
+      "bytes": 14689,
+      "sha256": "d4ab52cab06edcb7ce0a613b878ecd56e87e68390af80773d887261ea4779bff",
       "kind": "html",
       "version": 1
     },

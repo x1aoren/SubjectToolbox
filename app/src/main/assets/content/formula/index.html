@@ -34,52 +34,14 @@
 
   .wrap { max-width: 1060px; margin: 0 auto; }
 
-  /* 知识点导航：一行吸顶，内容随层级替换，不再额外占一行高度 */
-  .chips {
+  .section {
     position: sticky;
     top: 0;
-    z-index: 3;
-    display: flex;
-    gap: 6px;
-    padding: 6px 0 8px;
-    background: var(--bg);
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
-  }
-
-  .chips::-webkit-scrollbar { display: none; }
-
-  .chip-btn {
-    flex: 0 0 auto;
-    height: 30px;
-    padding: 0 12px;
-    border: 1px solid var(--outline);
-    border-radius: 999px;
-    background: transparent;
-    color: var(--on-surface-variant);
-    font-family: inherit;
-    font-size: 0.78rem;
-    line-height: 28px;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-
-  .chip-btn.on {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: var(--surface);
-  }
-
-  .chip-btn .n { margin-left: 4px; opacity: 0.6; }
-  .chip-btn.on .n { opacity: 0.75; }
-  .chip-btn.back { padding: 0 10px; }
-
-  .section {
+    z-index: 2;
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 12px 2px 8px;
+    padding: 13px 2px 9px;
     background: var(--bg);
   }
 
@@ -120,7 +82,7 @@
     white-space: nowrap;
   }
 
-  /* 知识点 chip 可点，跳该知识点的公式列表 */
+  /* 知识点标签可点，跳该知识点的公式列表 */
   .chip.topic {
     color: var(--primary);
     cursor: pointer;
@@ -213,26 +175,20 @@
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="chips" id="chips"></div>
-  <div id="root"></div>
-</div>
+<div class="wrap" id="root"></div>
 <script src="katex.min.js"></script>
 <script>
 (function () {
   var formulas = [];
+  // 板块的呈现顺序由 Kotlin 侧传入，避免两边各维护一份中文板块名
+  var order = {};
   var view = { subject: "数学", chapter: "", topic: "", query: "" };
   var painted = false;
   var accents = {};
+  // 待渲染的节点按帧消费，换一次筛选就换一批
+  var jobs = [];
+  var renderToken = 0;
   var root = document.getElementById("root");
-  var chips = document.getElementById("chips");
-
-  // 板块的呈现顺序按教学进度排，数据里没提到的板块仍然会出现在末尾
-  var CHAPTER_ORDER = {
-    "数学": ["代数", "几何", "集合与逻辑", "函数", "三角函数", "平面向量", "数列", "不等式", "立体几何", "解析几何", "计数原理", "概率统计", "导数", "复数"],
-    "物理": ["基础", "力学", "热学", "电学", "光学", "原子物理", "近代物理"],
-    "化学": ["基础", "物质结构", "化学反应", "电化学", "物理化学", "有机化学"]
-  };
 
   function el(tag, cls, text) {
     var node = document.createElement(tag);
@@ -283,9 +239,9 @@
       counts[c] += 1;
     });
 
+    var pref = order[subject] || [];
     var index = {};
     seen.forEach(function (c, i) { index[c] = i; });
-    var pref = CHAPTER_ORDER[subject] || [];
     seen.sort(function (a, b) {
       var ia = pref.indexOf(a);
       var ib = pref.indexOf(b);
@@ -307,53 +263,6 @@
       });
     });
     return seen.map(function (t) { return { name: t, count: counts[t] }; });
-  }
-
-  function chipButton(label, count, active, onClick, extraClass) {
-    var btn = el("button", "chip-btn" + (active ? " on" : "") + (extraClass ? " " + extraClass : ""));
-    btn.type = "button";
-    btn.appendChild(document.createTextNode(label));
-    if (count !== null && count !== undefined) {
-      btn.appendChild(el("span", "n", count));
-    }
-    btn.addEventListener("click", onClick);
-    return btn;
-  }
-
-  function buildChips() {
-    chips.textContent = "";
-
-    if (view.chapter) {
-      chips.appendChild(chipButton("‹ 返回", null, false, function () {
-        view.chapter = "";
-        view.topic = "";
-        commit();
-      }, "back"));
-      chips.appendChild(chipButton("全部", null, !view.topic, function () {
-        view.topic = "";
-        commit();
-      }));
-      topicsOfChapter(view.subject, view.chapter).forEach(function (t) {
-        chips.appendChild(chipButton(t.name, t.count, view.topic === t.name, function () {
-          view.topic = t.name;
-          commit();
-        }));
-      });
-      return;
-    }
-
-    chips.appendChild(chipButton("全部", null, true, function () {
-      view.chapter = "";
-      view.topic = "";
-      commit();
-    }));
-    chaptersOf(view.subject).forEach(function (c) {
-      chips.appendChild(chipButton(c.name, c.count, false, function () {
-        view.chapter = c.name;
-        view.topic = "";
-        commit();
-      }));
-    });
   }
 
   function appendFormula(card, f) {
@@ -438,90 +347,131 @@
     return head;
   }
 
-  function appendCards(list, searching) {
+  function planSection(title, count) {
+    jobs.push(function () { return sectionHeader(title, count); });
+  }
+
+  function planCards(list, searching) {
     list.forEach(function (f) {
-      root.appendChild(buildCard(f, searching));
+      jobs.push(function () { return buildCard(f, searching); });
     });
   }
 
-  function renderAll() {
+  function planAll() {
     var chapters = chaptersOf(view.subject);
     if (!chapters.length) {
-      empty("这个学科还没有公式", "换一个学科看看");
+      jobs.push(function () { return emptyNode("这个学科还没有公式", "换一个学科看看"); });
       return;
     }
     chapters.forEach(function (c) {
       var list = inSubject(view.subject).filter(function (f) { return chapterOf(f) === c.name; });
-      root.appendChild(sectionHeader(c.name, list.length));
-      appendCards(list, false);
+      planSection(c.name, list.length);
+      planCards(list, false);
     });
   }
 
-  function renderChapter() {
+  function planChapter() {
     var topics = topicsOfChapter(view.subject, view.chapter);
     if (!topics.length) {
-      empty("这个板块还没有公式", "返回上一级换个板块");
+      jobs.push(function () { return emptyNode("这个板块还没有公式", "返回上一级换个板块"); });
       return;
     }
     var list = inSubject(view.subject).filter(function (f) { return chapterOf(f) === view.chapter; });
     topics.forEach(function (t) {
       var items = list.filter(function (f) { return topicsOf(f).indexOf(t.name) >= 0; });
-      root.appendChild(sectionHeader(t.name, items.length));
-      appendCards(items, false);
+      planSection(t.name, items.length);
+      planCards(items, false);
     });
   }
 
-  function renderTopic() {
+  function planTopic() {
     var list = inSubject(view.subject).filter(function (f) {
       return chapterOf(f) === view.chapter && topicsOf(f).indexOf(view.topic) >= 0;
     });
     if (!list.length) {
-      empty("这个知识点还没有公式", "返回上一级换个知识点");
+      jobs.push(function () { return emptyNode("这个知识点还没有公式", "返回上一级换个知识点"); });
       return;
     }
-    root.appendChild(sectionHeader(view.topic, list.length));
-    appendCards(list, false);
+    planSection(view.topic, list.length);
+    planCards(list, false);
   }
 
-  function renderSearch(query) {
-    var list = formulas.filter(function (f) { return matches(f, query); });
+  function planSearch(query) {
+    var list = formulas.filter(function (f) {
+      return matches(f, query) && inScope(f);
+    });
     if (!list.length) {
-      empty("没有匹配的公式", "换个别名或符号试试，例如「勾股」「sin」「密度」");
+      jobs.push(function () { return emptyNode("没有匹配的公式", "换个别名或符号试试，例如「勾股」「sin」「密度」"); });
       return;
     }
-    root.appendChild(sectionHeader("搜索结果", list.length));
-    appendCards(list, true);
+    planSection(scopeTitle(), list.length);
+    planCards(list, !view.chapter);
+  }
+
+  /** 搜索与左栏选择是叠加关系：先按关键词过滤，再收敛到选中的板块或知识点 */
+  function inScope(f) {
+    if (view.topic) {
+      return chapterOf(f) === view.chapter && topicsOf(f).indexOf(view.topic) >= 0;
+    }
+    if (view.chapter) return chapterOf(f) === view.chapter;
+    return true;
+  }
+
+  function scopeTitle() {
+    if (view.topic) return view.topic;
+    if (view.chapter) return view.chapter;
+    return "搜索结果";
+  }
+
+  /**
+   * 逐帧填卡片。一次把一百多张卡片连同 KaTeX 全排完会让首屏空白好几百毫秒，
+   * 分批之后第一屏几乎立刻出来，后面的边滚边填。
+   */
+  function pump(token) {
+    var index = 0;
+    function step() {
+      if (token !== renderToken) return;
+      var limit = Math.min(index + 4, jobs.length);
+      for (; index < limit; index++) {
+        root.appendChild(jobs[index]());
+      }
+      if (index < jobs.length) {
+        requestAnimationFrame(step);
+      } else {
+        jobs = [];
+      }
+    }
+    step();
   }
 
   function render() {
     var query = (view.query || "").trim();
     painted = true;
+    renderToken += 1;
+    jobs = [];
     root.textContent = "";
-
-    if (query) {
-      chips.style.display = "none";
-      renderSearch(query);
-    } else {
-      chips.style.display = "";
-      buildChips();
-      if (view.topic) renderTopic();
-      else if (view.chapter) renderChapter();
-      else renderAll();
-    }
-
-    var source = el("div", "source", "基础数据来自 HuiTurn/Formula（MIT License），补充条目参考 drhuang.com 公式大全；圆锥曲线二级结论为手工整理");
-    root.appendChild(source);
     window.scrollTo(0, 0);
+
+    if (query) planSearch(query);
+    else if (view.topic) planTopic();
+    else if (view.chapter) planChapter();
+    else planAll();
+
+    jobs.push(function () {
+      return el("div", "source", "基础数据来自 HuiTurn/Formula（MIT License），补充条目参考 drhuang.com 公式大全；圆锥曲线二级结论为手工整理");
+    });
+
+    pump(renderToken);
   }
 
-  function empty(title, desc) {
+  function emptyNode(title, desc) {
     var box = el("div", "empty");
     box.appendChild(el("div", "big", title));
     box.appendChild(el("div", null, desc));
-    root.appendChild(box);
+    return box;
   }
 
-  /** 页内切到某个知识点，同时把学科和板块一起带上，避免跨学科跳转后导航对不上 */
+  /** 点卡片上的知识点标签：页内切过去，同时把学科和板块告诉宿主，左栏选中态才跟得上 */
   function drill(f, topic) {
     view.subject = f.subject;
     view.chapter = chapterOf(f);
@@ -531,12 +481,6 @@
     render();
   }
 
-  function commit() {
-    notify();
-    render();
-  }
-
-  /** 把筛选状态回传给宿主，让上方的学科切换与搜索框保持一致 */
   function notify() {
     try {
       if (window.Android && window.Android.onFilter) {
@@ -559,8 +503,9 @@
       if (theme.scale) style.setProperty("--scale", theme.scale);
       if (theme.accents) accents = theme.accents;
     },
-    setData: function (list) {
+    setData: function (list, chapterOrder) {
       formulas = list || [];
+      order = chapterOrder || {};
     },
     setView: function (next) {
       var incoming = {
