@@ -13,12 +13,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -182,7 +184,11 @@ private fun MaintenanceBanner(message: String) {
         }
     }
 }
-private const val SECTION_COLUMNS = 3
+/**
+ * 宽屏一行放两个学科块；窄窗口（分屏 / 小窗）退回一列，
+ * 否则 500dp 宽的块里再塞两张卡，标题只能显示三个字。
+ */
+private const val SUBJECT_COLUMNS_WIDE = 2
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -238,11 +244,15 @@ fun HomeScreen(
             .count { cloud.tools[it.id.value]?.enabled == false }
     }
 
-    // 置顶/最近卡片与学科栏同宽：三栏布局下每栏 = (窗口宽 - 左右内边距 - 两个间隔)/3
+    // 学科块：宽屏两列、窄窗口一列；块内固定两张卡并排（只有一个工具时占满块宽）。
+    // 这样每个块的高度都是「标题 + 一行卡片」，行与行之间不会出现大小不一的空洞。
     val config = LocalConfiguration.current
     val windowWidth = config.screenWidthDp.dp
     val gutter = pageGutter()
-    val cardWidth = ((windowWidth - gutter * 2 - Spacing.Lg * 2) / 3).coerceAtLeast(240.dp)
+    val subjectColumns = if (config.screenWidthDp >= 900) SUBJECT_COLUMNS_WIDE else 1
+    val contentWidth = windowWidth - gutter * 2
+    val blockWidth = (contentWidth - Spacing.Xl * (subjectColumns - 1)) / subjectColumns
+    val cardWidth = ((blockWidth - Spacing.Md) / 2).coerceAtLeast(200.dp)
 
     // 顶栏能放得下搜索框的宽度：太窄（分屏 / 小窗）时退回内容区第一行，
     // 免得标题被搜索框挤成两个字。
@@ -403,27 +413,38 @@ fun HomeScreen(
                     Spacer(Modifier.height(Spacing.Xl))
                 }
 
-                // 按行铺开学科：同一行的学科标题从同一条基线开始，避免三列各自堆叠后错位。
+                // 按行铺开学科：同一行的学科块从同一条基线开始，块内卡片等高等宽。
+                // 「星标提示」也算网格里的一个格子：学科数为奇数时正好填掉最后一格
+                // （7 个学科 + 1 个提示 = 8 格），既不额外占高度，首屏还能装下全部学科。
                 val pinnedIds = content.pinned.map { it.id }.toSet()
+                // 搜索时不显示提示格，否则搜不到东西时只剩一条"置顶常用工具"，很莫名其妙
+                val showPinHint = shown.pinned.isEmpty() && query.isBlank()
+                val cellCount = shown.sections.size + if (showPinHint) 1 else 0
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.Xl)) {
-                    shown.sections.chunked(SECTION_COLUMNS).forEach { rowSections ->
+                    (0 until cellCount step subjectColumns).forEach { start ->
+                        val end = minOf(start + subjectColumns, cellCount)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.Lg),
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.Xl),
                             verticalAlignment = Alignment.Top,
                         ) {
-                            rowSections.forEach { section ->
-                                SubjectBlock(
-                                    section = section,
-                                    viewModel = viewModel,
-                                    isToolEnabled = { isToolEnabled(it) },
-                                    onOpen = { openTool(it) },
-                                    pinnedIds = pinnedIds,
-                                    modifier = Modifier.weight(1f),
-                                )
+                            for (index in start until end) {
+                                val section = shown.sections.getOrNull(index)
+                                if (section != null) {
+                                    SubjectBlock(
+                                        section = section,
+                                        viewModel = viewModel,
+                                        isToolEnabled = { isToolEnabled(it) },
+                                        onOpen = { openTool(it) },
+                                        pinnedIds = pinnedIds,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                } else {
+                                    PinHintBlock(modifier = Modifier.weight(1f))
+                                }
                             }
-                            // 最后一行不足三栏时补空位，保持每栏等宽，不把剩下的学科拉宽
-                            repeat(SECTION_COLUMNS - rowSections.size) {
+                            // 最后一行不满时补空位，保持每块等宽，不把剩下的学科拉宽
+                            repeat(subjectColumns - (end - start)) {
                                 Spacer(Modifier.weight(1f))
                             }
                         }
@@ -457,12 +478,6 @@ fun HomeScreen(
                 }
 
                 Spacer(Modifier.height(Spacing.Xl))
-                Text(
-                    text = "点工具卡片右上角的星标，就能把它置顶到「我的常用」。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(Spacing.Lg))
             }
 
             // 维护提示留在内容区，普通公告一律走右下角浮窗，不再挤占主页布局。
@@ -506,23 +521,62 @@ private fun SubjectBlock(
     pinnedIds: Set<ToolId>,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+    Column(modifier = modifier) {
         SectionHeader(
             title = section.subject.name,
             accent = Color(section.subject.accent),
             count = section.tools.size,
             icon = section.subject.icon,
         )
-        section.tools.forEach { tool ->
-            ToolRow(
-                tool = tool,
-                viewModel = viewModel,
-                enabled = isToolEnabled(tool),
-                onClick = { onOpen(tool) },
-                isPinned = tool.id in pinnedIds,
-                modifier = Modifier.fillMaxWidth(),
+        Spacer(Modifier.height(Spacing.Sm))
+        // 块内最多两张并排；只有一个工具时那张卡自然占满整块（相当于栅格里的 span），
+        // 块与块之间仍然对齐，块内也不会留洞。
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+            section.tools.chunked(2).forEach { rowTools ->
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.Md)) {
+                    rowTools.forEach { tool ->
+                        ToolRow(
+                            tool = tool,
+                            viewModel = viewModel,
+                            enabled = isToolEnabled(tool),
+                            onClick = { onOpen(tool) },
+                            isPinned = tool.id in pinnedIds,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 网格里空出来的一格：教用户怎么用星标，占位高度与一个学科块相同。 */
+@Composable
+private fun PinHintBlock(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.heightIn(min = 104.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = Icons.Filled.Star,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(Modifier.width(Spacing.Sm))
+            Text(
+                text = "置顶常用工具",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        Spacer(Modifier.height(Spacing.Xs))
+        Text(
+            text = "点卡片右上角的星标，工具就会收进「我的常用」",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

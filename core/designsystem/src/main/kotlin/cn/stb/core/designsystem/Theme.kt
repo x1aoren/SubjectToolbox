@@ -83,19 +83,19 @@ fun schemeFromSeed(seedArgb: Long, dark: Boolean): ColorScheme {
             secondaryContainer = hueTone(h, s * 0.3f, 0.28f),
             onSecondaryContainer = hueTone(h, s * 0.25f, 0.90f),
             tertiary = hueTone((h + 40f) % 360f, s * 0.4f, 0.72f),
-            // 背景压暗、卡片提亮：原先 surface 与 background 只差 1.07:1，
-            // 卡片几乎糊在背景里；现在卡片用 #24251F，边框用 3:1 的 #6F7068 级别。
+            // 背景压暗、卡片只比背景亮一档：卡片太亮会在深色里"跳出来"，
+            // 边界交给 1dp 描边（outline 3.8:1）去交代，底色只做轻微分层。
             background = Color(0xFF0F100E),
             onBackground = Color(0xFFE6E5DF),
-            surface = Color(0xFF24251F),
+            surface = Color(0xFF1A1B17),
             onSurface = Color(0xFFE6E5DF),
-            surfaceVariant = Color(0xFF2E2F28),
+            surfaceVariant = Color(0xFF24251F),
             onSurfaceVariant = Color(0xFFC6C5BC),
-            surfaceContainerLowest = Color(0xFF141510),
-            surfaceContainerLow = Color(0xFF1C1D18),
-            surfaceContainer = Color(0xFF24251F),
-            surfaceContainerHigh = Color(0xFF2E2F28),
-            surfaceContainerHighest = Color(0xFF383931),
+            surfaceContainerLowest = Color(0xFF0B0C09),
+            surfaceContainerLow = Color(0xFF141510),
+            surfaceContainer = Color(0xFF1A1B17),
+            surfaceContainerHigh = Color(0xFF23241F),
+            surfaceContainerHighest = Color(0xFF2B2C26),
             outline = Color(0xFF6F7068),
             outlineVariant = Color(0xFF4A4B43),
             error = Color(0xFFF2B8B5),

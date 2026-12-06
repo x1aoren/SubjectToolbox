@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -196,7 +197,7 @@ fun ToolCard(
     val accentTint = accent.accentOnSurface()
     Surface(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 64.dp),
+        modifier = modifier.heightIn(min = 68.dp),
         shape = RoundedCornerShape(18.dp),
         color = cardContainerColor(),
         border = BorderStroke(1.dp, cardBorderColor()),
@@ -206,30 +207,41 @@ fun ToolCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .alpha(if (enabled) 1f else DISABLED_CARD_ALPHA)
-                .padding(start = 12.dp, end = 2.dp, top = Spacing.Sm, bottom = Spacing.Sm),
+                .padding(start = 12.dp, end = 2.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ToolBadge(spec = spec, accent = accent, size = 40.dp)
             Spacer(Modifier.width(Spacing.Md))
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = spec.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = if (enabled) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (!enabled) {
-                    Spacer(Modifier.width(Spacing.Sm))
-                    DisabledBadge()
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = spec.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (enabled) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (!enabled) {
+                        Spacer(Modifier.width(Spacing.Sm))
+                        DisabledBadge()
+                    }
+                }
+                // 只放摘要的第一小段（如「必背篇目」「英汉释义」），几个字点到为止；
+                // 整句放进去必然被卡片宽度截成半句，反而更难读。
+                val tag = remember(spec.summary) { spec.summary.substringBefore("·").trim().take(8) }
+                if (tag.isNotEmpty()) {
+                    Text(
+                        text = tag,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
             IconButton(onClick = onTogglePin) {
@@ -260,24 +272,19 @@ fun SectionHeader(
     // 不会出现文字放大、图标原地不动的错位。
     val titleSize = MaterialTheme.typography.titleMedium.fontSize
     val iconSize = if (titleSize.isSp) (titleSize.value * 1.05f).dp else 17.dp
-    val barColor = accent.accentOnSurface()
+    val tint = accent.accentOnSurface()
 
+    // 只留图标染色，去掉左侧 3dp 色条：同一件事（学科色）不必强调两遍，
+    // 色条在 1000dp+ 的横屏上只是一条噪点。
     Row(
         modifier = modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(width = 3.dp, height = 15.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(barColor),
-        )
-        Spacer(Modifier.width(Spacing.Sm))
         if (icon != null) {
             Icon(
                 painter = painterResource(icon.resId()),
                 contentDescription = null,
-                tint = barColor,
+                tint = tint,
                 modifier = Modifier.size(iconSize),
             )
             Spacer(Modifier.width(Spacing.Sm))
@@ -286,6 +293,8 @@ fun SectionHeader(
             text = title,
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
+            // 读屏按标题跳转时，学科名要能被识别成 heading
+            modifier = Modifier.semantics { heading() },
         )
         if (count != null) {
             Spacer(Modifier.width(Spacing.Sm))
