@@ -109,6 +109,7 @@ fun mergeDiagrams(
     cloud: List<CloudDiagram>,
     parentId: String,
 ): List<DiagramEntry> {
+    val builtInById = builtIn.associateBy { it.id }
     val remote = cloud.filter { it.parentId == parentId }.map { item ->
         DiagramEntry(
             id = item.id,
@@ -118,7 +119,9 @@ fun mergeDiagrams(
             contentPath = item.path,
             tag = item.tag,
             keywords = item.keywords,
-            managedId = item.managedId,
+            // 云端用相同 id 覆盖内置图时，没单独指定 managedId 就沿用内置的，
+            // 否则覆盖一次后这张图就不再受原来的后台开关控制
+            managedId = item.managedId.ifBlank { builtInById[item.id]?.managedId.orEmpty() },
             fromCloud = true,
             kind = item.kind,
         )
@@ -428,6 +431,8 @@ fun HtmlDiagramScreen(
             settings.useWideViewPort = true
             settings.loadWithOverviewMode = true
             settings.textZoom = 100
+            // 内容可能被云端覆盖，但路径不变；走缓存会继续显示旧 HTML / JS
+            settings.cacheMode = WebSettings.LOAD_NO_CACHE
             @Suppress("DEPRECATION")
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 settings.forceDark = WebSettings.FORCE_DARK_OFF

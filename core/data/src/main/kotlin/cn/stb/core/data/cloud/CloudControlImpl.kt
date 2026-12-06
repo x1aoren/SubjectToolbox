@@ -273,7 +273,8 @@ class CloudControlImpl(
     /** 拉取云端「修订号 + 本设备覆盖指纹」；网络/解析失败返回 null（静默，下一 tick 重试）。 */
     private fun fetchRevisionProbe(): RevisionProbe? {
         val sn = URLEncoder.encode(deviceSn, "UTF-8")
-        val response = api.get("/v1/config/revision?sn=$sn")
+        // 心跳顺带汇报当前内容版本：内容更新落地后，下一次轮询（30–60 秒内）后台就能看到
+        val response = api.get("/v1/config/revision?sn=$sn&contentVersion=${content.version.value}")
         if (!response.ok) return null
         return runCatching {
             val root = JSONObject(response.body)
@@ -427,6 +428,9 @@ class CloudControlImpl(
             put("appVersion", appVersion)
             put("versionCode", versionCode)
             put("channel", channel)
+            // 当前生效的内容版本：后台据此反推这台设备已经拿到哪些云端示意图。
+            // 老客户端没有这个字段，服务端按 0（未上报）处理。
+            put("contentVersion", content.version.value)
             put("tools", JSONArray().apply {
                 toolsProvider().forEach { tool ->
                     put(
