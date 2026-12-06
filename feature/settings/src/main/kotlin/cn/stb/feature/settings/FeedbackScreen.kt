@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -33,7 +34,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -51,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cn.stb.core.designsystem.Spacing
 import cn.stb.core.model.AppGraph
 import cn.stb.core.model.FeedbackLink
 import cn.stb.core.model.FeedbackMessage
@@ -166,39 +167,6 @@ fun FeedbackScreen(onBack: () -> Unit) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
                     }
                 },
-                actions = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        FilterChip(
-                            selected = tabIndex == 0,
-                            onClick = { tabIndex = 0 },
-                            label = { Text("写反馈") },
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        FilterChip(
-                            selected = tabIndex == 1,
-                            onClick = {
-                                tabIndex = 1
-                                if (threads.isEmpty() && !loadingThreads) {
-                                    scope.launch { loadThreads() }
-                                }
-                            },
-                            label = { Text("我的") },
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        TextButton(
-                            onClick = {
-                                tabIndex = 1
-                                scope.launch { loadThreads(true) }
-                            },
-                            enabled = !loadingThreads,
-                        ) {
-                            Text(
-                                if (loadingThreads) "刷新中…" else "刷新回复",
-                                style = MaterialTheme.typography.labelLarge,
-                            )
-                        }
-                    }
-                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
                 ),
@@ -209,8 +177,47 @@ fun FeedbackScreen(onBack: () -> Unit) {
             LazyColumn(
                 modifier = Modifier.widthIn(max = 860.dp).fillMaxWidth(),
                 contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(Spacing.Md),
             ) {
+                // 页签从顶栏挪到内容区顶部：顶栏只放页面标题与返回，
+                // 「刷新」也不再和页签挤在同一行（写反馈时刷新本来就用不上）。
+                item {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        FilterChip(
+                            selected = tabIndex == 0,
+                            onClick = { tabIndex = 0 },
+                            label = { Text("写反馈") },
+                        )
+                        Spacer(Modifier.width(Spacing.Sm))
+                        FilterChip(
+                            selected = tabIndex == 1,
+                            onClick = {
+                                tabIndex = 1
+                                if (threads.isEmpty() && !loadingThreads) {
+                                    scope.launch { loadThreads() }
+                                }
+                            },
+                            label = { Text("我的") },
+                        )
+                        Spacer(Modifier.weight(1f))
+                        if (tabIndex == 1) {
+                            IconButton(
+                                onClick = { scope.launch { loadThreads(true) } },
+                                enabled = !loadingThreads,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Refresh,
+                                    contentDescription = if (loadingThreads) "刷新中" else "刷新回复",
+                                    tint = if (loadingThreads) {
+                                        MaterialTheme.colorScheme.outline
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
                 if (tabIndex == 0) {
                     item {
                         FeedbackGroup {

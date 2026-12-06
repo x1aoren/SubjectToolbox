@@ -789,16 +789,17 @@ fun MathScreen(onBack: () -> Unit) {
                         pointPanel(Modifier.width(panelWidth).fillMaxHeight())
                     }
                     VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    plotPane(Modifier.weight(1f).fillMaxHeight())
+                    // 画布留 12dp 内边距：贴边时最外侧的刻度文字会被屏幕边缘裁掉半截
+                    plotPane(Modifier.weight(1f).fillMaxHeight().padding(12.dp))
                 }
             } else {
                 Column(modifier = Modifier.fillMaxSize()) {
                     if (activeTab == MathTab.FUNCTIONS) {
-                        plotPane(Modifier.fillMaxWidth().height(240.dp))
+                        plotPane(Modifier.fillMaxWidth().height(240.dp).padding(12.dp))
                         editorPanel(Modifier.fillMaxWidth().weight(1f))
                     } else {
                         // 作图时画布优先：面板限高，剩下全给图像
-                        plotPane(Modifier.fillMaxWidth().weight(1f))
+                        plotPane(Modifier.fillMaxWidth().weight(1f).padding(12.dp))
                         pointPanel(Modifier.fillMaxWidth().heightIn(max = 300.dp))
                     }
                 }

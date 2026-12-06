@@ -262,11 +262,12 @@ fun PeriodicTable(
     val grid = remember(elements) { layoutElements(elements) }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        // 算格子尺寸时必须把间距和内边距都扣掉，否则最后一列/最后一行会被挤出屏幕
+        // 算格子尺寸时必须把间距和内边距都扣掉，否则最后一列/最后一行会被挤出屏幕。
+        // 最小 48dp：低于这个尺寸时手指点不准，宁可让表格横向滚动。
         val gap = 3.dp
         val hPadding = 16.dp
-        val cellW = ((maxWidth - hPadding * 2 - gap * (COLS - 1)) / COLS).coerceAtLeast(40.dp)
-        val cellH = ((maxHeight - hPadding - gap * (ROWS - 1)) / ROWS).coerceAtLeast(46.dp)
+        val cellW = ((maxWidth - hPadding * 2 - gap * (COLS - 1)) / COLS).coerceAtLeast(48.dp)
+        val cellH = ((maxHeight - hPadding - gap * (ROWS - 1)) / ROWS).coerceAtLeast(48.dp)
 
         // 横向 + 纵向都能滚：屏幕偏矮时，第 9/10 行不再被直接裁掉
         Row(modifier = Modifier.fillMaxHeight().horizontalScroll(horizontalScroll)) {

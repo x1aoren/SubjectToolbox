@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -188,9 +189,17 @@ fun PoetryScreen(onBack: () -> Unit) {
                                 VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             }
                         }
-                        Box(modifier = Modifier.weight(1f).fillMaxHeight()) {
+                        Box(
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            contentAlignment = Alignment.TopCenter,
+                        ) {
                             if (selected != null) {
-                                PoemDetail(poem = selected, modifier = Modifier.fillMaxSize())
+                                // 正文限宽 680dp 居中：1097dp 屏上铺满会到 38 个汉字的行长，
+                                // 眼睛回到下一行会串行。
+                                PoemDetail(
+                                    poem = selected,
+                                    modifier = Modifier.widthIn(max = 680.dp).fillMaxHeight(),
+                                )
                             } else {
                                 HintPane(
                                     if (listCollapsed) "目录已收起，点击右上角「展开目录」" else "从左侧选一篇开始"

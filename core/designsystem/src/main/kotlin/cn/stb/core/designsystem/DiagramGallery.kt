@@ -14,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,9 +23,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -175,32 +178,37 @@ fun DiagramGalleryScreen(
             )
         },
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 28.dp, vertical = 18.dp),
+        // 索引页在图变多之后是一列很长的卡片，平板上横着空、竖着长；
+        // 改成按宽度自适应的多列（1097dp 下两列），一屏能看到更多张图。
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 340.dp),
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(horizontal = pageGutter(), vertical = Spacing.Lg),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Md),
+            verticalArrangement = Arrangement.spacedBy(Spacing.Md),
         ) {
-            SearchField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = searchHint,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Spacer(Modifier.height(20.dp))
-
-            if (shown.isEmpty()) {
-                EmptyState(
-                    glyph = "搜",
-                    title = "没有找到这张示意图",
-                    description = "换个关键词试试，或者清空搜索查看全部。",
-                )
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column {
+                    SearchField(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = searchHint,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(Spacing.Xl))
+                }
             }
 
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                shown.forEach { entry ->
+            if (shown.isEmpty()) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    EmptyState(
+                        glyph = "搜",
+                        title = "没有找到这张示意图",
+                        description = "换个关键词试试，或者清空搜索查看全部。",
+                    )
+                }
+            } else {
+                items(shown, key = { it.id }) { entry ->
                     // 停用只影响「能否打开」：卡片照常显示、照常参与搜索，点击改为弹原因。
                     val reason = if (entry.managedId.isBlank()) null else disabledReasonFor(entry.managedId)
                     DiagramCard(
@@ -220,17 +228,19 @@ fun DiagramGalleryScreen(
                         },
                     )
                 }
-            }
 
-            if (shown.isNotEmpty()) {
-                Spacer(Modifier.height(18.dp))
-                Text(
-                    text = "点卡片进入交互图。新图做好后会继续出现在这里，搜索框也能直接找到。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                )
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Column {
+                        Spacer(Modifier.height(Spacing.Sm))
+                        Text(
+                            text = "点卡片进入交互图。新图做好后会继续出现在这里，搜索框也能直接找到。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(Spacing.Md))
+                    }
+                }
             }
-            Spacer(Modifier.height(16.dp))
         }
     }
 
