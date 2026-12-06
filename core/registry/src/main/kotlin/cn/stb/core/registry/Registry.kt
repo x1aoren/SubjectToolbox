@@ -23,8 +23,28 @@ interface ToolProvider {
     fun Content(host: ToolHost)
 }
 
+/**
+ * 打开工具时携带的定位参数。
+ *
+ * 只用于「从一个工具跳到另一个工具并定位到同一块内容」，例如元素周期表 → 化学方程式。
+ * 键值都是短字符串，跟着导航参数一起保存，返回栈重建后仍然有效。
+ */
+data class ToolEntry(val values: Map<String, String> = emptyMap()) {
+    operator fun get(key: String): String? = values[key]
+
+    companion object {
+        val Empty = ToolEntry()
+
+        fun of(vararg pairs: Pair<String, String>): ToolEntry =
+            ToolEntry(pairs.filter { it.second.isNotBlank() }.toMap())
+    }
+}
+
 interface ToolHost {
-    fun openTool(id: ToolId)
+    /** 当前工具页收到的定位参数；从主页直接进入时是 [ToolEntry.Empty]。 */
+    val entry: ToolEntry
+
+    fun openTool(id: ToolId, entry: ToolEntry = ToolEntry.Empty)
     fun close()
 }
 

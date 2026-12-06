@@ -1,9 +1,9 @@
 {
   "schema": 2,
-  "contentVersion": 10,
+  "contentVersion": 11,
   "versionName": "2026.12.06",
   "minAppVersionCode": 3,
-  "builtAt": "2026-12-06T10:23:16+08:00",
+  "builtAt": "2026-12-06T11:27:02+08:00",
   "notes": "内置内容基线，云端发布新版本后会被覆盖层替换",
   "datasets": [
     {
@@ -17,8 +17,8 @@
     {
       "id": "chemistry.elements",
       "path": "content/chemistry/elements.json",
-      "bytes": 27429,
-      "sha256": "5335c3202bffa59cf66e6cb8424f485103f382956f1877fc03eac3aaa9494d3e",
+      "bytes": 59711,
+      "sha256": "7d6d99316c7f39b883f74a4579b6e90c05f1ef49627346424e1b9e54fcab288e",
       "kind": "json",
       "version": 1
     },
@@ -561,8 +561,8 @@
     {
       "id": "geography.page.geography.earth-motion.index.html",
       "path": "content/geography/earth-motion/index.html",
-      "bytes": 1988,
-      "sha256": "596808604b37e9562e4c83ff856a34452897dfe01a1effde4abc79c45a6a0f5f",
+      "bytes": 2181,
+      "sha256": "e8d08d6242712ace415ecf8bbdb5085bd60ee9ba28ecad0ec466354c14f54b18",
       "kind": "html",
       "version": 1
     }

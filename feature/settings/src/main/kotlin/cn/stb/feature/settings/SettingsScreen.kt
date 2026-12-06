@@ -1,8 +1,11 @@
 package cn.stb.feature.settings
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +45,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -51,10 +55,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cn.stb.core.data.AppVersion
@@ -83,6 +92,7 @@ fun SettingsScreen(
         maxOf(contentVersion, cloud.content.version) > settings.lastSeenContentVersion
     val scope = rememberCoroutineScope()
     var showContact by remember { mutableStateOf(false) }
+    var showLogo by remember { mutableStateOf(false) }
     var syncing by remember { mutableStateOf(false) }
     var syncMessage by remember { mutableStateOf("") }
 
@@ -138,9 +148,10 @@ fun SettingsScreen(
                     // logo 在左、中英文名在右：logo 裁成圆角贴片（原图是草绿底），
                     // 深色模式下像一枚 App 图标，浅色模式靠描边和卡片区分开。
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        // 点 logo 能放大看整张原图（Logo 设计的原稿细节在缩略图里看不清）
                         Image(
                             painter = painterResource(R.drawable.stb_logo),
-                            contentDescription = null,
+                            contentDescription = "查看图标",
                             modifier = Modifier
                                 .size(58.dp)
                                 .clip(RoundedCornerShape(16.dp))
@@ -148,7 +159,8 @@ fun SettingsScreen(
                                     width = 1.dp,
                                     color = MaterialTheme.colorScheme.outlineVariant,
                                     shape = RoundedCornerShape(16.dp),
-                                ),
+                                )
+                                .clickable { showLogo = true },
                         )
                         Spacer(Modifier.width(14.dp))
                         Column {
@@ -405,6 +417,10 @@ fun SettingsScreen(
         }
     }
 
+    if (showLogo) {
+        LogoViewerDialog(onDismiss = { showLogo = false })
+    }
+
     if (showContact) {
         AlertDialog(
             onDismissRequest = { showContact = false },
@@ -420,6 +436,65 @@ fun SettingsScreen(
                 TextButton(onClick = { showContact = false }) { Text("知道了") }
             },
         )
+    }
+}
+
+/**
+ * 全屏查看 logo 原图：双指缩放、放大后可拖动，双击复位、单击空白处关闭。
+ * 手势处理和 ImageDiagramScreen 保持同一套写法，这里只是换了数据源。
+ */
+@Composable
+private fun LogoViewerDialog(onDismiss: () -> Unit) {
+    var scale by remember { mutableFloatStateOf(1f) }
+    var offsetX by remember { mutableFloatStateOf(0f) }
+    var offsetY by remember { mutableFloatStateOf(0f) }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.9f))
+                .pointerInput(Unit) {
+                    detectTransformGestures { _, pan, zoom, _ ->
+                        scale = (scale * zoom).coerceIn(1f, 6f)
+                        if (scale > 1f) {
+                            offsetX += pan.x
+                            offsetY += pan.y
+                        } else {
+                            offsetX = 0f
+                            offsetY = 0f
+                        }
+                    }
+                }
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onTap = { onDismiss() },
+                        onDoubleTap = { _ ->
+                            scale = 1f
+                            offsetX = 0f
+                            offsetY = 0f
+                        },
+                    )
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painter = painterResource(R.drawable.stb_logo),
+                contentDescription = "软件图标",
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer(
+                        scaleX = scale,
+                        scaleY = scale,
+                        translationX = offsetX,
+                        translationY = offsetY,
+                    ),
+            )
+        }
     }
 }
 

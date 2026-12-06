@@ -49,7 +49,7 @@ class ChangelogTest {
         val current = Changelog.current()
         assertEquals("1.1.1", current.versionName)
         assertEquals(3, current.versionCode)
-        assertEquals("2026-12-07", current.date)
+        assertEquals("2026-12-06", current.date)
         assertEquals("内容支持云端更新，交互示意图可由后台直接推送到平板", current.headline)
         assertEquals("1.1.1", Changelog.currentVersionName())
 
@@ -100,7 +100,17 @@ class ChangelogTest {
     @Test
     fun `1_1_1 覆盖内容热更新与函数编辑器改进`() {
         val changes = Changelog.releases.first { it.versionName == "1.1.1" }.changes
-        assertEquals(13, changes.size)
+        assertEquals(26, changes.size)
+
+        // 反馈回复与内容更新各自的红点入口
+        assertTrue(
+            "应说明管理员回复后的反馈红点",
+            changes.any { it.kind == ChangeKind.NEW && it.text.contains("意见反馈") && it.text.contains("红点") },
+        )
+        assertTrue(
+            "应说明内容版本更新后的内容日志红点",
+            changes.any { it.kind == ChangeKind.NEW && it.text.contains("内容日志") && it.text.contains("红点") },
+        )
 
         // 配平器支持离子方程式，并配了一套化学键盘
         assertTrue(
@@ -110,6 +120,55 @@ class ChangelogTest {
         assertTrue(
             "应说明化学键盘",
             changes.any { it.kind == ChangeKind.NEW && it.text.contains("化学键盘") },
+        )
+        assertTrue(
+            "应说明元素周期表与方程式联动",
+            changes.any {
+                it.kind == ChangeKind.NEW &&
+                    it.text.contains("元素周期表") &&
+                    it.text.contains("元素档案") &&
+                    it.text.contains("方程式")
+            },
+        )
+
+        // 化学检索的空格问题、方程式扩充与双键配平
+        assertTrue(
+            "应说明多关键词检索",
+            changes.any { it.kind == ChangeKind.FIX && it.text.contains("空格") && it.text.contains("关键词") },
+        )
+        assertTrue(
+            "应说明方程式扩充到 536 条",
+            changes.any { it.kind == ChangeKind.IMPROVE && it.text.contains("536") },
+        )
+        assertTrue(
+            "应说明有机式双键的配平修复",
+            changes.any { it.kind == ChangeKind.FIX && it.text.contains("CH2=CH2") },
+        )
+        assertTrue(
+            "应说明配平器粘贴超长文本的修复",
+            changes.any { it.kind == ChangeKind.FIX && it.text.contains("粘贴") && it.text.contains("截断") },
+        )
+
+        // 地球运动交互图升级
+        assertTrue(
+            "应说明地球运动交互图",
+            changes.any { it.kind == ChangeKind.IMPROVE && it.text.contains("地球运动") },
+        )
+        assertTrue(
+            "应说明离线包去掉返回站点与全屏等入口",
+            changes.any { it.kind == ChangeKind.IMPROVE && it.text.contains("全屏") && it.text.contains("反馈浮层") },
+        )
+        assertTrue(
+            "应说明作者署名和左右侧栏",
+            changes.any {
+                it.kind == ChangeKind.IMPROVE &&
+                    it.text.contains("作者署名") &&
+                    it.text.contains("左右两侧栏")
+            },
+        )
+        assertTrue(
+            "应说明示意图缩放改为 50%–300%",
+            changes.any { it.kind == ChangeKind.IMPROVE && it.text.contains("50%") && it.text.contains("300%") },
         )
 
         // 本版的两条主线：内容云端更新、示意图后台推送
@@ -148,6 +207,20 @@ class ChangelogTest {
         assertTrue(
             "应说明更大的缩放范围",
             changes.any { it.kind == ChangeKind.IMPROVE && it.text.contains("50000") },
+        )
+
+        // 作图页签、描点与动点是这一版函数编辑器的主要新增
+        assertTrue(
+            "应说明作图页签的描点与吸附",
+            changes.any { it.kind == ChangeKind.NEW && it.text.contains("作图") && it.text.contains("吸附") },
+        )
+        assertTrue(
+            "应说明动点滑块与演示播放",
+            changes.any { it.kind == ChangeKind.NEW && it.text.contains("动点") && it.text.contains("演示") },
+        )
+        assertTrue(
+            "应说明函数列表里的依附点标记",
+            changes.any { it.kind == ChangeKind.IMPROVE && it.text.contains("依附") },
         )
 
         // 公式大全按知识点分类是这一版面向用户的主要新增

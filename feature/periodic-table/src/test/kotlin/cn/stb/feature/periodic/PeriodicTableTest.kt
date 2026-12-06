@@ -51,6 +51,31 @@ class PeriodicTableTest {
     }
 
     @Test
+    fun `族号按课本写法显示`() {
+        val expected = mapOf(
+            1 to "第 IA 族",
+            2 to "第 IIA 族",
+            3 to "第 IIIB 族",
+            4 to "第 IVB 族",
+            5 to "第 VB 族",
+            6 to "第 VIB 族",
+            7 to "第 VIIB 族",
+            8 to "第 VIII 族",
+            9 to "第 VIII 族",
+            10 to "第 VIII 族",
+            11 to "第 IB 族",
+            12 to "第 IIB 族",
+            13 to "第 IIIA 族",
+            14 to "第 IVA 族",
+            15 to "第 VA 族",
+            16 to "第 VIA 族",
+            17 to "第 VIIA 族",
+            18 to "0 族",
+        )
+        expected.forEach { (group, label) -> assertEquals(label, groupLabel(group)) }
+    }
+
+    @Test
     fun `分类配色互不重复且未知分类有兜底色`() {
         val cats = listOf(
             "alkali", "alkaline", "transition", "post", "metalloid",
@@ -110,5 +135,39 @@ class PeriodicTableTest {
             )
         )
         assertTrue(grid.all { row -> row.all { it == null } })
+    }
+
+    @Test
+    fun `常见化合价优先用元素自带的数据`() {
+        val iron = element(26, "Fe", x = 8, y = 4, cat = "transition")
+            .copy(valences = listOf("+2", "+3"))
+        assertEquals(listOf("+2", "+3"), valencesOf(iron))
+    }
+
+    @Test
+    fun `没有逐条数据时按族补常见化合价`() {
+        assertEquals(listOf("+1"), valencesOf(element(3, "Li", x = 1, y = 2, cat = "alkali")))
+        assertEquals(
+            listOf("-1", "+1", "+3", "+5", "+7"),
+            valencesOf(element(17, "Cl", x = 17, y = 3, cat = "nonmetal").copy(group = 17)),
+        )
+        // 超重元素没有稳定同位素，不硬写化合价
+        assertEquals(emptyList<String>(), valencesOf(element(104, "Rf", x = 4, y = 7, cat = "transition")))
+    }
+
+    @Test
+    fun `化学性质缺省时按分类给出概括`() {
+        assertTrue(natureOf(element(2, "He", x = 18, y = 1, cat = "noble")).contains("稀有气体"))
+        assertTrue(natureOf(element(11, "Na", x = 1, y = 3, cat = "alkali")).contains("碱金属"))
+        assertTrue(natureOf(element(110, "Ds", x = 10, y = 7, cat = "unknown")).contains("超重元素"))
+        // 104 号以后即使分类写成过渡金属，也按人工合成元素说明，不套用过渡金属的性质
+        assertTrue(natureOf(element(104, "Rf", x = 4, y = 7, cat = "transition")).contains("超重元素"))
+    }
+
+    @Test
+    fun `元素自带的化学性质优先于分类概括`() {
+        val iron = element(26, "Fe", x = 8, y = 4, cat = "transition")
+            .copy(nature = "铁能与稀酸反应。")
+        assertEquals("铁能与稀酸反应。", natureOf(iron))
     }
 }

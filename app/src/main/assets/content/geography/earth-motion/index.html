@@ -9,12 +9,23 @@
 <link rel="stylesheet" href="./assets/LanguageSwitcher-G8ZoNuu-.css">
 <link rel="stylesheet" href="./assets/Page-Dr2en6md.css">
 <style>
-  /* 离线包里没有站内首页：把返回站点的位置改成作者署名，并去掉反馈浮层 */
-  #top .back{pointer-events:none;cursor:default}
+  /* 离线包里没有站内首页：返回入口、语言切换、全屏和反馈浮层都去掉 */
+  #top .back{display:none!important}
+  #top #bFull{display:none!important}
+  .language-switcher,.language-menu{display:none!important}
   #root > div[aria-hidden="true"]{display:none!important}
   .feedback-trigger,.feedback-dialog{display:none!important}
   /* 平板没有实体键盘，底部按键提示去掉 */
   #nav .navf{display:none!important}
+  /* 侧栏收窄，给三维地球多留一点宽度 */
+  @media(min-width:901px){
+    body:not(.classroom) #app{grid-template-columns:176px minmax(0,1fr) 316px!important}
+    #nav .navh,#nav .ni{padding-left:16px;padding-right:10px}
+    #lesson{padding:24px 20px 20px}
+    .rng{gap:8px}
+    .rng label{width:48px}
+    .rng output{min-width:64px}
+  }
   /* WebView 里 html/body 的高度会算成 0，用视口定位的 #root 兜底 */
   html,body{height:100%;margin:0}
   #root{position:fixed;inset:0;width:auto;height:auto}
@@ -27,14 +38,6 @@
   页面没有正常启动，请更新系统的 Android System WebView 后重试。
 </div>
 <script>
-  var authorTimer = setInterval(function () {
-    var back = document.querySelector('#top .back');
-    if (back) {
-      back.textContent = '作者：WY';
-      back.removeAttribute('href');
-      clearInterval(authorTimer);
-    }
-  }, 200);
   setTimeout(function () {
     var root = document.getElementById('root');
     if (root && root.children.length === 0) {

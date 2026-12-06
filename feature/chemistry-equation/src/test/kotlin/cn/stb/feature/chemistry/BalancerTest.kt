@@ -1,6 +1,11 @@
 package cn.stb.feature.chemistry
 
+import androidx.compose.ui.text.TextRange
+import cn.stb.core.model.ChemEquation
+import cn.stb.core.model.containsElement
+import cn.stb.core.model.parseFormula
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -97,6 +102,31 @@ class BalancerTest {
     }
 
     @Test
+    fun `按元素筛选方程式时不能按文本子串匹配`() {
+        val equation = ChemEquation(
+            reactants = listOf("Fe"),
+            products = listOf("FeCl2", "H2"),
+            condition = "",
+            type = "置换反应",
+            note = "",
+        )
+        assertTrue(equation.containsElement("Fe"))
+        assertTrue(equation.containsElement("Cl"))
+
+        // C 不能因为 Ca、Cl 里含有这个字母就被算进去
+        val chlorine = ChemEquation(
+            reactants = listOf("Cl2", "Ca(OH)2"),
+            products = listOf("CaCl2", "Ca(ClO)2", "H2O"),
+            condition = "",
+            type = "化合反应",
+            note = "",
+        )
+        assertFalse(chlorine.containsElement("C"))
+        assertTrue(chlorine.containsElement("Ca"))
+        assertTrue(chlorine.containsElement("Cl"))
+    }
+
+    @Test
     fun `离子方程式的电荷与原子同时守恒`() {
         // 沉淀、中和、气体、氧化还原、歧化各来一个
         assertEquals(listOf(1, 3, 1), coefficients("Fe3+ + 3OH- -> Fe(OH)3↓"))
@@ -171,4 +201,93 @@ class BalancerTest {
         assertTrue(searchTokens("Cl2 H2O").all { eq.matchesToken(it) })
         assertTrue(!eq.matchesToken("点燃"))
     }
+
+    @Test
+    fun `断开的位置和输入框排版用的是同一套规则`() {
+        // 电荷紧贴化学式，只有两侧留空的那个 + 才是分隔符
+        assertEquals(listOf("Fe3+", "3OH-"), terms("Fe3+ + 3OH-"))
+        // 箭头也算分隔，-> 占两个字符
+        assertEquals(listOf("H2", "O2", "H2O"), terms("H2 + O2 -> H2O"))
+        assertEquals(listOf("Fe2+", "Fe3+", "e-"), terms("Fe2+ -> Fe3+ + e-"))
+        // 有箭头时双键里的 = 不是分隔符；只有等号时才当箭头用
+        assertEquals(listOf("CH2=CH2", "Br2", "CH2BrCH2Br"), terms("CH2=CH2 + Br2 -> CH2BrCH2Br"))
+        assertEquals(listOf("H2", "O2", "H2O"), terms("H2 + O2 = H2O"))
+    }
+
+    @Test
+    fun `电荷号码写在符号后面也认`() {
+        assertEquals(ChemSpecies("Fe", 3), parseSpecies("Fe+3"))
+        assertEquals(ChemSpecies("SO4", -2), parseSpecies("SO4-2"))
+        assertEquals(listOf(1, 3, 1), coefficients("Fe+3 + 3OH- -> Fe(OH)3"))
+
+        // 连写时也不能把下一个化学式的计量数当成电荷
+        assertEquals(listOf("H2", "2O2"), terms("H2+2O2"))
+        // 烷烃里的短横线是碳碳键，不是电荷
+        assertEquals(ChemSpecies("CH3-CH3", 0), parseSpecies("CH3-CH3"))
+    }
+
+    @Test
+    fun `数字和电荷号之间多打空格也当电荷`() {
+        // 输入法常会在数字和符号之间留一个空格，显示和配平都得按电荷处理
+        val split = splitCharge("Fe3 +")!!
+        assertEquals("Fe", split.formula)
+        assertEquals(3, split.charge)
+        assertEquals(2, split.chargeStart)
+        assertEquals(listOf("Fe3 +"), terms("Fe3 +"))
+        assertEquals(listOf(1, 3, 1), coefficients("Fe3 + + 3OH- -> Fe(OH)3"))
+
+        // 全角 ＋ － 先规范成 ASCII 再配平（输入框里也会实时换掉）
+        assertEquals(listOf(1, 3, 1), coefficients("Fe3＋ + 3OH－ -> Fe(OH)3"))
+    }
+
+    @Test
+    fun `显式上标槽 电荷写在 ^ 后面`() {
+        assertEquals(ChemSpecies("Fe", 3), parseSpecies("Fe^3+"))
+        assertEquals(ChemSpecies("OH", -1), parseSpecies("OH^-"))
+        // 只按了 ^ 还没输完：先按空电荷处理，公式照常，屏幕上的 ^ 也不露出来
+        val empty = splitCharge("Fe^")!!
+        assertEquals("Fe", empty.formula)
+        assertEquals(0, empty.charge)
+        assertEquals(3, empty.chargeStart)
+        assertEquals(2, empty.caretIndex)
+        assertEquals(listOf(1, 3, 1), coefficients("Fe^3+ + 3OH^- -> Fe(OH)3"))
+    }
+
+    @Test
+    fun `电荷键只往光标处插 不改动已有内容`() {
+        val edit = ChemEdit.insert("Fe", TextRange(2), "^2+", spaced = false)
+        assertEquals("Fe^2+", edit.text)
+        assertEquals(5, edit.caret)
+
+        // 已经有电荷时再按一次是接在后面，不会把原来那个换掉
+        assertEquals("Fe^3+^2-", ChemEdit.insert("Fe^3+", TextRange(5), "^2-", spaced = false).text)
+        // x 键只放一个空槽，后面自己打数字和符号
+        assertEquals("Fe^", ChemEdit.insert("Fe", TextRange(2), "^", spaced = false).text)
+    }
+
+    @Test
+    fun `电荷在项里的起始位置`() {
+        // 这个下标就是输入框把字符抬到右上角的依据，错一位屏幕上就排错了
+        assertEquals(2, splitCharge("Fe3+")!!.chargeStart)
+        assertEquals(2, splitCharge("Cu2+")!!.chargeStart)
+        assertEquals(3, splitCharge("SO42-")!!.chargeStart)
+        assertEquals(3, splitCharge("NH4+")!!.chargeStart)
+        assertEquals(3, splitCharge("H2O")!!.chargeStart)
+        assertEquals(1, splitCharge("e-")!!.chargeStart)
+
+        val explicit = splitCharge("SO4^2-")!!
+        assertEquals(4, explicit.chargeStart)
+        assertEquals(3, explicit.caretIndex)
+        assertEquals(-2, explicit.charge)
+    }
+
+    @Test
+    fun `键盘插入时箭头补空格、电荷紧贴`() {
+        assertEquals("H2 + O2 → ", ChemEdit.insert("H2 + O2", TextRange(8), "→", spaced = true).text)
+        assertEquals("SO4-", ChemEdit.insert("SO4", TextRange(3), "-", spaced = false).text)
+        assertEquals("SO42", ChemEdit.insert("SO4", TextRange(3), "2", spaced = false).text)
+    }
+
+    private fun terms(text: String): List<String> =
+        termRanges(text).map { text.substring(it.first, it.last + 1) }
 }

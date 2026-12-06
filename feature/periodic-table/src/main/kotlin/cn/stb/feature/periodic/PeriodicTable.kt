@@ -1,5 +1,6 @@
 package cn.stb.feature.periodic
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,12 +21,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -36,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.stb.core.data.AssetReader
+import org.json.JSONArray
 
 /** 一个元素格子需要的数据。 */
 data class ChemElement(
@@ -54,6 +51,18 @@ data class ChemElement(
     val boil: Double?,
     val density: Double?,
     val config: String,
+    /** 常见化合价；空表示数据暂缺（多为人工合成的超重元素）。 */
+    val valences: List<String> = emptyList(),
+    val electronegativity: Double? = null,
+    /** 原子半径，pm。 */
+    val radius: Int? = null,
+    /** 第一电离能，kJ/mol。 */
+    val ionization: Int? = null,
+    val appearance: String = "",
+    /** 化学性质概述；空字符串时按分类给出概括。 */
+    val nature: String = "",
+    /** 重要化合物示例。 */
+    val compounds: String = "",
 )
 
 /** 从 assets 读 118 个元素，解析一次后缓存。 */
@@ -83,10 +92,22 @@ class ElementRepository(private val assets: AssetReader) {
                     boil = if (o.isNull("boil")) null else o.getDouble("boil"),
                     density = if (o.isNull("density")) null else o.getDouble("density"),
                     config = o.optString("config"),
+                    valences = o.optJSONArray("valences").toStringList(),
+                    electronegativity = o.optDouble("electronegativity").takeIf { !it.isNaN() },
+                    radius = o.optInt("radius", 0).takeIf { it > 0 },
+                    ionization = o.optInt("ionization", 0).takeIf { it > 0 },
+                    appearance = o.optString("appearance"),
+                    nature = o.optString("nature"),
+                    compounds = o.optString("compounds"),
                 )
             )
         }
     }
+}
+
+private fun JSONArray?.toStringList(): List<String> {
+    if (this == null) return emptyList()
+    return buildList { for (i in 0 until length()) add(optString(i)) }
 }
 
 /** 分类配色：全部用浅色底 + 深色字，避免在浅色主题下出现低对比度。 */
@@ -114,6 +135,82 @@ internal fun categoryLabel(cat: String): String = when (cat) {
     "lanthanide" -> "镧系"
     "actinide" -> "锕系"
     else -> "未知性质"
+}
+
+/**
+ * 族号的课本写法。
+ *
+ * 数据里存的是 IUPAC 的 1–18 列号，显示时换成中学课本的叫法：
+ * 主族用 A、副族用 B，中间第 8–10 列合称第 VIII 族，最后一列是 0 族。
+ */
+internal fun groupLabel(group: Int): String = when (group) {
+    1 -> "第 IA 族"
+    2 -> "第 IIA 族"
+    3 -> "第 IIIB 族"
+    4 -> "第 IVB 族"
+    5 -> "第 VB 族"
+    6 -> "第 VIB 族"
+    7 -> "第 VIIB 族"
+    8, 9, 10 -> "第 VIII 族"
+    11 -> "第 IB 族"
+    12 -> "第 IIB 族"
+    13 -> "第 IIIA 族"
+    14 -> "第 IVA 族"
+    15 -> "第 VA 族"
+    16 -> "第 VIA 族"
+    17 -> "第 VIIA 族"
+    18 -> "0 族"
+    else -> "第 $group 族"
+}
+
+/**
+ * 常见化合价。
+ *
+ * 数据文件里已经逐条写好的直接用；没有写的按族补一个保守值。
+ * 超重元素（104 号起）连稳定同位素都没有，宁可不写也不给出不可靠的数字。
+ */
+internal fun valencesOf(element: ChemElement): List<String> {
+    if (element.valences.isNotEmpty()) return element.valences
+    if (element.z >= 104) return emptyList()
+    return when (element.cat) {
+        "alkali" -> listOf("+1")
+        "alkaline" -> listOf("+2")
+        "noble" -> listOf("0")
+        "lanthanide", "actinide" -> listOf("+3")
+        else -> when (element.group) {
+            13 -> listOf("+3")
+            14 -> listOf("+4", "-4")
+            15 -> listOf("-3", "+3", "+5")
+            16 -> listOf("-2", "+4", "+6")
+            17 -> listOf("-1", "+1", "+3", "+5", "+7")
+            else -> emptyList()
+        }
+    }
+}
+
+/**
+ * 化学性质概述。
+ *
+ * 常见元素有单独撰写的段落；其余按族/分类给一段通用描述——
+ * 这对碱金属、稀有气体这类同族性质高度相似的元素是准确的，也不至于让页面空着。
+ */
+internal fun natureOf(element: ChemElement): String = element.nature.ifBlank {
+    if (element.z >= 104) {
+        "人工合成的超重元素，半衰期极短，化学性质主要来自理论预测，教材中不作要求。"
+    } else {
+        when (element.cat) {
+            "alkali" -> "碱金属，最外层只有 1 个电子，容易失去形成 +1 价离子；化学性质活泼，能与水、氧气反应。"
+            "alkaline" -> "碱土金属，最外层有 2 个电子，化学性质较活泼，能与水、酸反应放出氢气。"
+            "transition" -> "过渡金属，价电子包括 (n−1)d 和 ns 电子，常见多种化合价，离子通常带有颜色。"
+            "post" -> "主族金属，金属性比同周期碱金属弱，能与酸反应；铝、锡、铅的氧化物和氢氧化物具有两性。"
+            "metalloid" -> "类金属，性质介于金属和非金属之间，常用于半导体材料。"
+            "nonmetal" -> "非金属，容易获得电子形成阴离子，能与金属、氢气等发生反应。"
+            "noble" -> "稀有气体，最外层达到稳定结构，化学性质极不活泼，通常以单质形式存在。"
+            "lanthanide" -> "镧系元素，化学性质活泼，常见 +3 价，彼此性质十分相似。"
+            "actinide" -> "锕系元素，均具有放射性，常见 +3 至 +6 价。"
+            else -> "化学性质数据暂未收录。"
+        }
+    }
 }
 
 private val CELL_W = 56.dp
@@ -157,9 +254,11 @@ internal fun layoutElements(elements: List<ChemElement>): List<List<ChemElement?
 @Composable
 fun PeriodicTable(
     elements: List<ChemElement>,
+    onSelect: (ChemElement) -> Unit,
     modifier: Modifier = Modifier,
+    horizontalScroll: ScrollState = rememberScrollState(),
+    verticalScroll: ScrollState = rememberScrollState(),
 ) {
-    var selected by remember { mutableStateOf<ChemElement?>(null) }
     val grid = remember(elements) { layoutElements(elements) }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -170,10 +269,10 @@ fun PeriodicTable(
         val cellH = ((maxHeight - hPadding - gap * (ROWS - 1)) / ROWS).coerceAtLeast(46.dp)
 
         // 横向 + 纵向都能滚：屏幕偏矮时，第 9/10 行不再被直接裁掉
-        Row(modifier = Modifier.fillMaxHeight().horizontalScroll(rememberScrollState())) {
+        Row(modifier = Modifier.fillMaxHeight().horizontalScroll(horizontalScroll)) {
             Column(
                 modifier = Modifier
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(verticalScroll)
                     .padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(gap),
             ) {
@@ -192,7 +291,7 @@ fun PeriodicTable(
                                 else -> null
                             }
                             when {
-                                element != null -> ElementCell(element, cellW, cellH) { selected = element }
+                                element != null -> ElementCell(element, cellW, cellH) { onSelect(element) }
                                 marker != null -> SeriesMarker(marker, cellW, cellH)
                                 else -> Spacer(Modifier.size(cellW, cellH))
                             }
@@ -201,40 +300,6 @@ fun PeriodicTable(
                 }
             }
         }
-    }
-
-    selected?.let { element ->
-        androidx.compose.material3.AlertDialog(
-            onDismissRequest = { selected = null },
-            confirmButton = { TextButton(onClick = { selected = null }) { Text("知道了") } },
-            title = { Text("${element.zh}（${element.symbol}）") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    DetailRow("原子序数", element.z.toString())
-                    DetailRow("英文名", element.en)
-                    DetailRow("相对原子质量", element.mass)
-                    DetailRow("分类", categoryLabel(element.cat))
-                    if (element.period != null) DetailRow("周期", "第 ${element.period} 周期")
-                    if (element.group != null) DetailRow("族", "第 ${element.group} 族")
-                    if (element.phase.isNotBlank()) DetailRow("常温物态", element.phase)
-                    element.melt?.let { DetailRow("熔点", "$it ℃") }
-                    element.boil?.let { DetailRow("沸点", "$it ℃") }
-                    element.density?.let { DetailRow("密度", "$it g/cm³") }
-                    if (element.config.isNotBlank()) {
-                        Text(
-                            "核外电子排布",
-                            style = MaterialTheme.typography.labelLarge,
-                            modifier = Modifier.padding(top = 6.dp),
-                        )
-                        Text(
-                            text = element.config,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-            },
-        )
     }
 }
 
@@ -348,19 +413,6 @@ private fun ElementCell(
     }
 }
 
-@Composable
-private fun DetailRow(label: String, value: String) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(110.dp),
-        )
-        Text(text = value, style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
 /** 底部的分类图例。 */
 @Composable
 fun CategoryLegend(modifier: Modifier = Modifier) {
@@ -382,7 +434,7 @@ fun CategoryLegend(modifier: Modifier = Modifier) {
             }
         }
         Text(
-            text = "第 6、7 周期第 3 族的 57–71（镧系）与 89–103（锕系）已单独列在表格下方两行，可上下滚动查看。",
+            text = "第 6、7 周期第 IIIB 族的 57–71（镧系）与 89–103（锕系）已单独列在表格下方两行，可上下滚动查看。",
             fontSize = 10.sp,
             lineHeight = 14.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

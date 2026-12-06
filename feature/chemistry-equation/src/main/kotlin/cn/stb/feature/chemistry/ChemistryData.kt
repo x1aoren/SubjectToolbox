@@ -1,68 +1,9 @@
 package cn.stb.feature.chemistry
 
-import cn.stb.core.data.AssetReader
-import org.json.JSONArray
+import cn.stb.core.model.ChemEquation
+import cn.stb.core.model.parseFormula
 import kotlin.math.abs
 import kotlin.math.roundToInt
-
-data class ChemEquation(
-    val reactants: List<String>,
-    val products: List<String>,
-    val condition: String,
-    val type: String,
-    val note: String,
-    val reversible: Boolean = false,
-) {
-    val reactantText: String get() = reactants.joinToString(" + ")
-    val productText: String get() = products.joinToString(" + ")
-
-    /**
-     * 方程式用的连接符号：
-     * - 有机反应用箭头
-     * - 可逆反应用可逆号
-     * - 其余（无机方程式）按中学书写习惯用等号
-     */
-    val arrow: String
-        get() = when {
-            type.startsWith("有机") -> "→"
-            reversible -> "⇌"
-            else -> "="
-        }
-}
-
-class ChemistryRepository(private val assets: AssetReader) {
-
-    private var cached: List<ChemEquation>? = null
-
-    fun equations(): List<ChemEquation> = cached ?: load().also { cached = it }
-
-    fun types(): List<String> = equations().map { it.type }.distinct()
-
-    private fun load(): List<ChemEquation> {
-        val root = assets.jsonObject("content/chemistry/equations.json")
-        val array = root.optJSONArray("equations") ?: JSONArray()
-        return buildList {
-            for (i in 0 until array.length()) {
-                val o = array.getJSONObject(i)
-                add(
-                    ChemEquation(
-                        reactants = o.optJSONArray("r").toStringList(),
-                        products = o.optJSONArray("p").toStringList(),
-                        condition = o.optString("c"),
-                        type = o.optString("t"),
-                        note = o.optString("n"),
-                        reversible = o.optInt("rv") == 1,
-                    )
-                )
-            }
-        }
-    }
-}
-
-private fun JSONArray?.toStringList(): List<String> {
-    if (this == null) return emptyList()
-    return buildList { for (i in 0 until length()) add(getString(i)) }
-}
 
 /* ------------------------------------------------------------------
  * 检索
@@ -105,51 +46,6 @@ internal fun ChemEquation.matchesToken(token: String): Boolean =
 /* ------------------------------------------------------------------
  * 化学式解析与配平
  * ---------------------------------------------------------------- */
-
-/** 把 Ca(OH)2 解析成 {Ca:1, O:2, H:2}。 */
-fun parseFormula(formula: String): Map<String, Int> {
-    val stack = ArrayDeque<MutableMap<String, Int>>()
-    stack.addLast(mutableMapOf())
-    var i = 0
-
-    fun readCount(from: Int): Pair<Int, Int> {
-        var j = from
-        while (j < formula.length && formula[j].isDigit()) j++
-        val number = if (j == from) 1 else formula.substring(from, j).toIntOrNull() ?: 1
-        return number to j
-    }
-
-    while (i < formula.length) {
-        val c = formula[i]
-        when {
-            c == '(' -> {
-                stack.addLast(mutableMapOf())
-                i++
-            }
-            c == ')' -> {
-                i++
-                val (multiplier, next) = readCount(i)
-                i = next
-                if (stack.size > 1) {
-                    val group = stack.removeLast()
-                    val top = stack.last()
-                    group.forEach { (element, count) -> top[element] = (top[element] ?: 0) + count * multiplier }
-                }
-            }
-            c.isUpperCase() -> {
-                var j = i + 1
-                while (j < formula.length && formula[j].isLowerCase()) j++
-                val element = formula.substring(i, j)
-                val (count, next) = readCount(j)
-                val top = stack.last()
-                top[element] = (top[element] ?: 0) + count
-                i = next
-            }
-            else -> i++
-        }
-    }
-    return stack.last()
-}
 
 sealed interface BalanceResult {
     data class Success(
@@ -266,33 +162,12 @@ object Balancer {
     }
 
     /**
-     * 按加号拆项。难点在离子的电荷也写成 +（Ag+）：紧贴化学式、后面就断开的那个是电荷，
-     * 「 + 」这种两侧留空的、以及后面紧跟下一个化学式的（H2+O2）才是加号。
+     * 按加号拆项。加号与电荷的正号分不开，规则见 [termRanges]。
      */
-    private fun splitTerms(side: String): List<String> {
-        val terms = mutableListOf<String>()
-        val buffer = StringBuilder()
-        side.forEachIndexed { index, c ->
-            if (c == '+' && isSeparatorPlus(side, index)) {
-                terms += buffer.toString()
-                buffer.clear()
-            } else {
-                buffer.append(c)
-            }
-        }
-        terms += buffer.toString()
-        return terms.map { it.trim().stripCoefficient() }.filter { it.isNotEmpty() }
-    }
-
-    private fun isSeparatorPlus(text: String, index: Int): Boolean {
-        val prev = text.getOrNull(index - 1)
-        val next = text.getOrNull(index + 1)
-        if (prev == null || prev.isWhitespace()) return true
-        if (prev == '+' || prev == '-') return true
-        if (next == null || next.isWhitespace()) return false
-        if (next == '+' || next == '-' || next in "=＝→⇌⟶>") return false
-        return true
-    }
+    private fun splitTerms(side: String): List<String> =
+        termRanges(side, equalsIsArrow = false)
+            .map { side.substring(it.first, it.last + 1).stripCoefficient() }
+            .filter { it.isNotEmpty() }
 
     /**
      * 去掉手写的计量数（"2Fe2O3" -> "Fe2O3"）。
@@ -376,6 +251,165 @@ object Balancer {
 
 private val ELEMENT_SYMBOL = Regex("[A-Z][a-z]?")
 
+private const val ARROW_CHARS = "→⇌⇋⇄⇆⟶➝"
+
+/**
+ * 这一位是不是「加号」而不是离子电荷的正号。
+ *
+ * 紧贴化学式、后面就断开的那个是电荷（Ag+、Fe3+）；两侧留空的（ + ）、
+ * 以及后面紧跟下一个化学式的（H2+O2）才是加号。输入框排版和配平器共用这一条。
+ * 数字写在符号后面也算电荷（Fe+3），只要这串数字一直到这一项结束。
+ * 整句最后一个加号（哪怕前面多打了一个空格）也只能是电荷——加号后面没有东西可连。
+ */
+private fun isSeparatorPlus(text: String, index: Int): Boolean {
+    val prev = text.getOrNull(index - 1)
+    val next = text.getOrNull(index + 1)
+    if (next == null) return false
+    if (prev == null) return true
+    if (prev.isWhitespace()) {
+        // 空格 + 加号 + 空格 + 加号（Fe3 + + 3OH-）：前一个紧跟在化学式后面，是电荷
+        return !followedBySeparator(text, index + 1)
+    }
+    if (prev == '+' || prev == '-') return true
+    if (next.isWhitespace()) return false
+    if (next == '+' || next == '-' || next in "=＝→⇌⟶>") return false
+    if (next.isDigit() && digitsEndTerm(text, index + 1)) return false
+    return true
+}
+
+/**
+ * 跳过空白后，这一位马上又是加号、箭头或已经到结尾——说明刚看到的符号其实是电荷，
+ * 真正的分隔符在它后面（或者这一项就这么结束了）。
+ */
+private fun followedBySeparator(text: String, from: Int): Boolean {
+    var i = from
+    while (i < text.length && text[i].isWhitespace()) i++
+    if (i >= text.length) return true
+    val c = text[i]
+    return c == '+' || c == '=' || c == '＝' || c in ARROW_CHARS ||
+        (c == '-' && text.getOrNull(i + 1) == '>')
+}
+
+/** 从 [from] 起的数字串是不是一直排到这一项结束（空白、加号、箭头都算结束）。 */
+private fun digitsEndTerm(text: String, from: Int): Boolean {
+    var i = from
+    while (i < text.length && text[i].isDigit()) i++
+    if (i >= text.length) return true
+    val next = text[i]
+    return next.isWhitespace() || next == '+' || next == '=' || next == '＝' ||
+        next in ARROW_CHARS || (next == '-' && text.getOrNull(i + 1) == '>')
+}
+
+/** 箭头在 [index] 处的长度，0 表示这里不是箭头。-> 占两个字符，其余箭头各占一个。 */
+private fun arrowLengthAt(text: String, index: Int, equalsIsArrow: Boolean): Int {
+    if (text[index] == '-' && text.getOrNull(index + 1) == '>') return 2
+    if (text[index] in ARROW_CHARS) return 1
+    if (equalsIsArrow && (text[index] == '=' || text[index] == '＝')) return 1
+    return 0
+}
+
+/**
+ * 按「项」切分一段方程式，返回每一项在原文里的下标范围（已去掉两侧空白）。
+ *
+ * 切法与配平器完全一致，输入框的排版才有意义：屏幕上被抬到右上角的数字，
+ * 正是配平器当成电荷去算的那个数字。
+ *
+ * 等号只有整句里没有箭头时才算分隔符——烯烃里的双键也写作 CH2=CH2。
+ *
+ * @param equalsIsArrow 由调用方决定等号算不算箭头：配平器已经先把箭头统一过，
+ * 剩下的 = 一定是双键；输入框排版则要先看整句里有没有箭头。
+ */
+internal fun termRanges(
+    text: String,
+    equalsIsArrow: Boolean = text.indices.none { arrowLengthAt(text, it, equalsIsArrow = false) > 0 },
+): List<IntRange> {
+    val ranges = mutableListOf<IntRange>()
+
+    fun addTerm(from: Int, until: Int) {
+        var start = from
+        var end = until - 1
+        while (start <= end && text[start].isWhitespace()) start++
+        while (end >= start && text[end].isWhitespace()) end--
+        if (start <= end) ranges += start..end
+    }
+
+    var start = 0
+    var i = 0
+    while (i < text.length) {
+        val arrow = arrowLengthAt(text, i, equalsIsArrow)
+        when {
+            arrow > 0 -> {
+                addTerm(start, i)
+                i += arrow
+                start = i
+            }
+
+            text[i] == '+' && isSeparatorPlus(text, i) -> {
+                addTerm(start, i)
+                i++
+                start = i
+            }
+
+            else -> i++
+        }
+    }
+    addTerm(start, text.length)
+    return ranges
+}
+
+/**
+ * 一项拆出来的两段：化学式与电荷，以及电荷从第几个字符开始。
+ *
+ * [chargeStart] 就是输入框把字符抬到右上角的依据；没电荷时等于项长。
+ * 电荷带了 ^ 写法时，[caretIndex] 指向那个 ^（排版时藏起来）。
+ */
+internal data class ChargeSplit(
+    val formula: String,
+    val charge: Int,
+    val chargeStart: Int,
+    val caretIndex: Int = -1,
+)
+
+/**
+ * 把一项拆成化学式与电荷；电荷写法看不懂时返回 null。
+ *
+ * `^` 后面的内容可以还没输完（比如只按了 ^ 还没打数字），这时按「电荷为空」处理，
+ * 屏幕上那个上标槽只留空位，不至于把整项排版打乱或把 ^ 露出来。
+ */
+internal fun splitCharge(text: String): ChargeSplit? {
+    val caret = text.indexOf('^')
+    if (caret >= 0) {
+        val rest = text.substring(caret + 1)
+        val charge = if (rest.isEmpty()) 0 else parseCharge(rest) ?: return null
+        return ChargeSplit(
+            formula = text.substring(0, caret),
+            charge = charge,
+            chargeStart = caret + 1,
+            caretIndex = caret,
+        )
+    }
+
+    val tail = text.lastOrNull() ?: return null
+    if (tail == '+' || tail == '-') {
+        val sign = if (tail == '+') 1 else -1
+        // 数字和符号之间可能多打了一个空格（Fe3 +），先去掉再判断
+        val body = text.dropLast(1).trimEnd()
+        val (magnitude, formula) = splitChargeMagnitude(body)
+        return ChargeSplit(formula, sign * magnitude, chargeStart = formula.length)
+    }
+
+    // 数字写在符号后面（Fe+3、SO4-2）也认：符号前是化学式，符号后整段都是电荷的数字
+    val signIndex = text.indexOfLast { it == '+' || it == '-' }
+    if (signIndex > 0) {
+        val digits = text.substring(signIndex + 1)
+        if (digits.length in 1..2 && digits.all { it.isDigit() }) {
+            val sign = if (text[signIndex] == '+') 1 else -1
+            return ChargeSplit(text.substring(0, signIndex), sign * digits.toInt(), signIndex)
+        }
+    }
+    return ChargeSplit(text, 0, chargeStart = text.length)
+}
+
 /** 沉淀、气体、状态这些符号只影响阅读，配平时先摘掉。 */
 private val STATE_SUFFIXES = listOf("↑↓", "↓", "↑", "(aq)", "(s)", "(l)", "(g)")
 
@@ -447,19 +481,8 @@ internal fun parseSpecies(raw: String): ChemSpecies? {
     }
     if (text.isEmpty()) return null
 
-    val caret = text.indexOf('^')
-    if (caret >= 0) {
-        val charge = parseCharge(text.substring(caret + 1)) ?: return null
-        return makeSpecies(text.substring(0, caret), charge)
-    }
-
-    val tail = text.last()
-    if (tail == '+' || tail == '-') {
-        val sign = if (tail == '+') 1 else -1
-        val (magnitude, body) = splitChargeMagnitude(text.dropLast(1))
-        return makeSpecies(body, sign * magnitude)
-    }
-    return makeSpecies(text, 0)
+    val split = splitCharge(text) ?: return null
+    return makeSpecies(split.formula, split.charge)
 }
 
 /** "^" 后面的部分：2-、3+、+、-。 */

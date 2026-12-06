@@ -1,5 +1,6 @@
 package cn.stb.app
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,6 +37,7 @@ import cn.stb.core.model.AppGraph
 import cn.stb.core.model.CloudSnapshot
 import cn.stb.core.model.ManagedToolIds
 import cn.stb.core.model.ToolId
+import cn.stb.core.registry.ToolEntry
 import cn.stb.core.registry.ToolHost
 import cn.stb.feature.home.HomeScreen
 import cn.stb.feature.settings.ChangelogScreen
@@ -51,30 +53,33 @@ private object Routes {
     const val DISPLAY = "display"
     const val CHANGELOG = "changelog"
     const val CONTENT_CHANGELOG = "content-changelog"
-    const val TOOL = "tool/{toolId}"
-    fun tool(id: String) = "tool/$id"
+    const val TOOL = "tool/{toolId}?entry={entry}"
+    fun tool(id: String, entry: ToolEntry = ToolEntry.Empty): String {
+        // 空 entry 也显式带上查询参数：不依赖「省略可选参数」的匹配规则
+        val encoded = if (entry.values.isEmpty()) "" else Uri.encode(entry.encode())
+        return "tool/$id?entry=$encoded"
+    }
+}
+
+/** 参数表压成 a=b&c=d；键和值各编码一次，外层再整体编码，交给导航统一解码。 */
+private fun ToolEntry.encode(): String = values.entries.joinToString("&") { (key, value) ->
+    "${Uri.encode(key)}=${Uri.encode(value)}"
+}
+
+private fun decodeToolEntry(raw: String?): ToolEntry {
+    if (raw.isNullOrBlank()) return ToolEntry.Empty
+    val values = raw.split('&').mapNotNull { pair ->
+        val index = pair.indexOf('=')
+        if (index <= 0) return@mapNotNull null
+        Uri.decode(pair.substring(0, index)) to Uri.decode(pair.substring(index + 1))
+    }.toMap()
+    return ToolEntry(values)
 }
 
 @Composable
 fun AppNavHost(startToolId: String? = null) {
     val navController = rememberNavController()
     val cloud by AppGraph.cloud.snapshot.collectAsStateWithLifecycle()
-
-    val host = remember(navController) {
-        object : ToolHost {
-            override fun openTool(id: ToolId) {
-                navController.navigate(Routes.tool(id.value))
-            }
-
-            override fun close() {
-                // 只从工具页返回。连点返回时，旧页面的点击可能晚于新页面出现，
-                // 此时栈顶已经不是工具页，再返回会把主页也弹掉，界面就空白了。
-                if (navController.currentDestination?.route == Routes.TOOL) {
-                    navController.navigateUp()
-                }
-            }
-        }
-    }
 
     // 支持从外部（adb / 快捷方式）直达工具：am start --es toolId other.textbook
     LaunchedEffect(startToolId) {
@@ -130,11 +135,37 @@ fun AppNavHost(startToolId: String? = null) {
 
         composable(
             route = Routes.TOOL,
-            arguments = listOf(navArgument("toolId") { type = NavType.StringType }),
+            arguments = listOf(
+                navArgument("toolId") { type = NavType.StringType },
+                navArgument("entry") {
+                    type = NavType.StringType
+                    defaultValue = ""
+                },
+            ),
         ) { entry ->
             val id = ToolId(entry.arguments?.getString("toolId").orEmpty())
             val provider = AppContainer.catalog.providerOf(id)
             val cloudDisabled = cloud.isToolDisabled(id.value)
+            val toolEntry = remember(entry) {
+                decodeToolEntry(entry.arguments?.getString("entry"))
+            }
+            // 每个工具页各自持有一个 host：entry 只属于当前这一页，返回栈重建后仍然对得上
+            val host = remember(navController, entry, toolEntry) {
+                object : ToolHost {
+                    override val entry: ToolEntry = toolEntry
+
+                    override fun openTool(id: ToolId, entry: ToolEntry) {
+                        navController.navigate(Routes.tool(id.value, entry))
+                    }
+
+                    override fun close() {
+                        // 连点返回时，旧页面的点击可能晚于新页面出现；只接受栈顶页面的请求
+                        if (navController.currentBackStackEntry === entry) {
+                            navController.navigateUp()
+                        }
+                    }
+                }
+            }
 
             LaunchedEffect(id, cloudDisabled) {
                 if (provider != null && !cloudDisabled) {

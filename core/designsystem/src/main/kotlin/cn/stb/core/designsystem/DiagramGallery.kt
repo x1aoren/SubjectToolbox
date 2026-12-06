@@ -58,7 +58,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import cn.stb.core.model.CloudDiagram
 import java.io.ByteArrayInputStream
 import java.io.InputStream
-import kotlin.math.roundToInt
 
 /**
  * 一张交互图。内容本体是离线 HTML，列表只保存标题、摘要和搜索词。
@@ -335,6 +334,44 @@ private fun EntryTag(text: String, accent: Color) {
     }
 }
 
+private const val ZOOM_STEP = 20
+private const val MIN_PAGE_ZOOM = 50
+private const val MAX_PAGE_ZOOM = 300
+
+/**
+ * WebView 自带的 zoomOut 在 useWideViewPort 下最低只能回到初始比例（通常是 100%），
+ * 这里直接改根元素的 CSS zoom，既能缩到 100% 以下，百分比也能由脚本准确回传。
+ */
+private fun WebView.stepPageZoom(direction: Int, onPercent: (Int) -> Unit) {
+    val script = """
+        (function (dir) {
+          var root = document.documentElement;
+          var raw = root.style.zoom || '';
+          var current = raw.indexOf('%') >= 0 ? parseInt(raw, 10) : 100;
+          if (!current) current = 100;
+          var next = Math.max($MIN_PAGE_ZOOM, Math.min($MAX_PAGE_ZOOM, current + dir * $ZOOM_STEP));
+          root.style.zoom = next + '%';
+          return String(next);
+        })($direction)
+    """.trimIndent()
+    evaluateJavascript(script) { result ->
+        result?.trim('"')?.toIntOrNull()?.let(onPercent)
+    }
+}
+
+/** 页面加载完后把当前缩放比例重新贴上去，避免换图后显示与实际不一致。 */
+private fun WebView.syncPageZoom(percent: Int, onPercent: (Int) -> Unit) {
+    val script = """
+        (function (value) {
+          document.documentElement.style.zoom = value + '%';
+          return String(value);
+        })($percent)
+    """.trimIndent()
+    evaluateJavascript(script) { result ->
+        result?.trim('"')?.toIntOrNull()?.let(onPercent)
+    }
+}
+
 /**
  * 离线 HTML 交互图的容器：只负责 WebView、缩放和返回，
  * 页面内部的动画与交互都写在 HTML 里。
@@ -367,7 +404,9 @@ fun HtmlDiagramScreen(
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             settings.domStorageEnabled = false
-            settings.builtInZoomControls = true
+            // 原生缩放关掉，统一走 CSS zoom；否则 pinch 与顶栏百分比会对不上
+            settings.setSupportZoom(false)
+            settings.builtInZoomControls = false
             settings.displayZoomControls = false
             settings.useWideViewPort = true
             settings.loadWithOverviewMode = true
@@ -377,8 +416,8 @@ fun HtmlDiagramScreen(
                 settings.forceDark = WebSettings.FORCE_DARK_OFF
             }
             webViewClient = object : WebViewClient() {
-                override fun onScaleChanged(view: WebView?, oldScale: Float, newScale: Float) {
-                    if (newScale > 0f) zoomPercent = (newScale * 100).roundToInt()
+                override fun onPageFinished(view: WebView?, url: String?) {
+                    view?.syncPageZoom(zoomPercent) { zoomPercent = it }
                 }
 
                 /**
@@ -432,8 +471,8 @@ fun HtmlDiagramScreen(
                 actions = {
                     ZoomStepper(
                         percent = zoomPercent,
-                        onZoomOut = { webView.zoomOut() },
-                        onZoomIn = { webView.zoomIn() },
+                        onZoomOut = { webView.stepPageZoom(-1) { zoomPercent = it } },
+                        onZoomIn = { webView.stepPageZoom(1) { zoomPercent = it } },
                     )
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
