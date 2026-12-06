@@ -93,6 +93,10 @@ class CloudControlImpl(
     )
     override val snapshot: StateFlow<CloudSnapshot> = _snapshot.asStateFlow()
 
+    /** 红点状态也落盘：离线启动时沿用上次的结果，不至于把没看过的回复藏起来。 */
+    private val _feedbackUnread = MutableStateFlow(prefs.getBoolean(KEY_FEEDBACK_UNREAD, false))
+    override val feedbackUnread: StateFlow<Boolean> = _feedbackUnread.asStateFlow()
+
     private val mutex = Mutex()
     @Volatile
     private var settingsState = AppSettings()
@@ -154,6 +158,8 @@ class CloudControlImpl(
             scope.launch { appendEvent("session_start", null, mapOf("sessionId" to id)) }
         }
         scope.launch { syncNow(force = false) }
+        // 回到前台顺手看一眼有没有新回复；内部按 30 分钟节流，避开服务端反馈查询的次数限制
+        scope.launch { checkFeedbackQuietly() }
     }
 
     override fun onBackground() {
@@ -191,6 +197,8 @@ class CloudControlImpl(
                 if (!foreground || !isActive) break
                 try {
                     pollRevisionOnce()
+                    // 和配置轮询共用一个节奏；是否真的发请求由 checkFeedbackQuietly 自己节流
+                    checkFeedbackQuietly()
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
@@ -670,9 +678,60 @@ class CloudControlImpl(
             }
             feedbackFetchedAt = System.currentTimeMillis()
             feedbackCache = threads
+            publishFeedbackUnread(threads)
             threads
         }
     }
+
+    override fun markFeedbackRead() {
+        val latest = prefs.getLong(KEY_FEEDBACK_LATEST_REPLY, 0L)
+        val editor = prefs.edit()
+        if (latest > 0L) editor.putLong(KEY_FEEDBACK_SEEN_AT, latest)
+        editor.putBoolean(KEY_FEEDBACK_UNREAD, false).apply()
+        _feedbackUnread.value = false
+    }
+
+    /**
+     * 按刚拉到的反馈刷新红点。
+     *
+     * 只认管理员/员工的公开留言，自己的发言和系统状态流转都不算「回复」；
+     * 已合并的反馈还要看目标反馈下同步过来的回复。
+     * 比较用留言时间而不是当前时间，设备时钟不准也不会把新回复误判成已读。
+     */
+    private fun publishFeedbackUnread(threads: List<FeedbackThread>) {
+        val latest = threads
+            .flatMap { thread -> thread.messages + (thread.linked?.messages ?: emptyList()) }
+            .filter { it.authorType != "user" && it.authorType != "system" }
+            .mapNotNull { parseInstant(it.createdAt) }
+            .maxOrNull() ?: 0L
+        val unread = latest > prefs.getLong(KEY_FEEDBACK_SEEN_AT, 0L)
+        prefs.edit()
+            .putLong(KEY_FEEDBACK_LATEST_REPLY, latest)
+            .putBoolean(KEY_FEEDBACK_UNREAD, unread)
+            .apply()
+        _feedbackUnread.value = unread
+    }
+
+    /**
+     * 前台静默查一次反馈，只为刷新红点。
+     *
+     * 服务端对同一设备限制 3 次/小时，反馈页本身还要查询，所以这里 30 分钟才放行一次；
+     * 失败不提示也不改界面，下一个节流窗口再试。
+     */
+    private suspend fun checkFeedbackQuietly() {
+        if (!NetworkState.isOnline(appContext)) return
+        val now = System.currentTimeMillis()
+        if (now - prefs.getLong(KEY_FEEDBACK_CHECK_AT, 0L) < FEEDBACK_CHECK_INTERVAL_MS) return
+        prefs.edit().putLong(KEY_FEEDBACK_CHECK_AT, now).apply()
+        try {
+            listFeedback(force = true)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // 静默：红点保持上一次的状态，下次再查
+        }
+    }
+
     override fun isOnline(): Boolean = NetworkState.isOnline(appContext)
 
     override fun announcementDismissed(id: String): Boolean = id in dismissedAnnouncements
@@ -813,6 +872,10 @@ class CloudControlImpl(
         const val KEY_CONFIG_FAILURES = "config_failures"
         const val KEY_TELEMETRY_FAILURES = "telemetry_failures"
         const val KEY_DISMISSED = "dismissed_announcements"
+        const val KEY_FEEDBACK_LATEST_REPLY = "feedback_latest_reply"
+        const val KEY_FEEDBACK_SEEN_AT = "feedback_seen_at"
+        const val KEY_FEEDBACK_UNREAD = "feedback_unread"
+        const val KEY_FEEDBACK_CHECK_AT = "feedback_check_at"
 
         /** 单设备覆盖指纹：count 缺省 -1 表示还没初始化过（首次握手前）。 */
         const val KEY_OVERRIDE_COUNT = "override_count"
@@ -830,5 +893,8 @@ class CloudControlImpl(
 
         /** 前台检查遥测队列的间隔：比 60 秒上报窗口小，避免整分钟错过。 */
         const val TELEMETRY_TICK_MS = 20_000L
+
+        /** 服务端反馈查询限 3 次/小时；自动检查 30 分钟一次，给反馈页和手动刷新留出额度。 */
+        const val FEEDBACK_CHECK_INTERVAL_MS = 30 * 60_000L
     }
 }

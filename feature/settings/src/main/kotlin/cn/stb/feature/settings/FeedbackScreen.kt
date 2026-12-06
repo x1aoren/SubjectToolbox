@@ -89,8 +89,8 @@ private fun shortTime(value: String): String =
  * - 对话按后台的逻辑排布：左侧管理员回复、右侧自己的信息，状态流转提示用小字；
  * - 被管理员链接合并的反馈会显示提示，并同步目标反馈的状态与公开回复。
  *
- * 回复按本机设备标识归集，不需要登录；打开页面时查询一次，手动刷新有 30 秒缓存，
- * 不轮询、不在后台请求。
+ * 回复按本机设备标识归集，不需要登录；打开页面时查询一次，手动刷新有 30 秒缓存。
+ * 页面自己不轮询；主页入口的未读红点由云控在前台按 30 分钟节流查询来维护。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -117,6 +117,13 @@ fun FeedbackScreen(onBack: () -> Unit) {
     }
 
     LaunchedEffect(Unit) { loadThreads() }
+
+    // 「我的」就是看回复的地方：切到这个页签且列表已经取回来，主页的红点就可以熄了
+    LaunchedEffect(tabIndex, loadingThreads, threads) {
+        if (tabIndex == 1 && !loadingThreads && threads.isNotEmpty()) {
+            AppGraph.cloud.markFeedbackRead()
+        }
+    }
 
     fun submit() {
         if (submitting) return

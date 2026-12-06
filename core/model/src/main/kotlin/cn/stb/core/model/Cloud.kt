@@ -308,6 +308,12 @@ interface CloudControl {
     val snapshot: StateFlow<CloudSnapshot>
     val deviceSn: String
 
+    /** 是否有还没看过的管理员回复；反馈页切到「我的」后清零。 */
+    val feedbackUnread: StateFlow<Boolean>
+
+    /** 把当前已知的管理员回复标记为已读。 */
+    fun markFeedbackRead()
+
     fun recordEvent(name: String, toolId: String? = null, props: Map<String, Any?> = emptyMap())
 
     /**

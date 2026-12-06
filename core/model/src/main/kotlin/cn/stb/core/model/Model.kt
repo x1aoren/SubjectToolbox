@@ -133,6 +133,13 @@ data class AppSettings(
     val telemetryEnabled: Boolean = true,
     /** 已经提示过的云端最新版本，避免同一版本反复弹窗。 */
     val lastSeenRemoteVersion: String = "",
+    /**
+     * 上次在「内容日志」里看到的内容版本。
+     *
+     * 云端内容版本比它高时，设置页的「内容日志」入口会亮红点。
+     * 0 表示还没有记录，由 Application 启动时写入本地内容版本，避免首次安装就亮。
+     */
+    val lastSeenContentVersion: Int = 0,
 ) {
     companion object {
         const val CURRENT_SCHEMA = 2

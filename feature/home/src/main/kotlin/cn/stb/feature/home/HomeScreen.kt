@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -43,6 +44,7 @@ import cn.stb.core.designsystem.SearchField
 import cn.stb.core.designsystem.SectionHeader
 import cn.stb.core.designsystem.ToolCard
 import cn.stb.core.designsystem.ToolDisabledDialog
+import cn.stb.core.designsystem.UnreadDot
 import cn.stb.core.model.AppGraph
 import cn.stb.core.model.CloudAnnouncement
 import cn.stb.core.model.HomeContent
@@ -186,6 +188,7 @@ fun HomeScreen(
     val contentState by viewModel.content.collectAsStateWithLifecycle()
     val content = contentState ?: return
     val cloud by AppGraph.cloud.snapshot.collectAsStateWithLifecycle()
+    val feedbackUnread by AppGraph.cloud.feedbackUnread.collectAsStateWithLifecycle()
 
     // 本次运行里点过「知道了」的公告。只放内存，下次启动还会出现；
     // 点「不再提示」才写进 CloudControl，之后永久过滤掉。
@@ -269,15 +272,25 @@ fun HomeScreen(
                         }
                     },
                 ) {
-                    Icon(
-                        Icons.Filled.Email,
-                        contentDescription = "意见反馈",
-                        tint = if (feedbackDisabled) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
+                    Box {
+                        Icon(
+                            Icons.Filled.Email,
+                            contentDescription = "意见反馈",
+                            tint = if (feedbackDisabled) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                        // 反馈被停用时点进去也看不到回复，红点跟着一起收起来
+                        if (feedbackUnread && !feedbackDisabled) {
+                            UnreadDot(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .offset(x = 1.dp, y = (-1).dp),
+                            )
+                        }
+                    }
                 }
                 IconButton(onClick = onOpenSettings) {
                     Icon(

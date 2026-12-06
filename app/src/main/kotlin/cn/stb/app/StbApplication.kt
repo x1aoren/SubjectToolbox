@@ -70,6 +70,7 @@ class StbApplication : Application() {
         cloud.start()
 
         seedDefaultPins()
+        seedContentBaseline()
     }
 
     /**
@@ -92,6 +93,21 @@ class StbApplication : Application() {
                 )
             }
             previous?.uncaughtException(thread, throwable)
+        }
+    }
+
+    /**
+     * 首次启动把当前内容版本记为「已看过」。
+     *
+     * 只补 0 值：老用户升级上来也是从当前版本开始算，不会一打开就亮红点；
+     * 之后云端再发新版本，设置页的内容日志照样会提示。
+     */
+    private fun seedContentBaseline() {
+        scope.launch {
+            AppGraph.settings.update { current ->
+                if (current.lastSeenContentVersion > 0) current
+                else current.copy(lastSeenContentVersion = AppGraph.content.version.value)
+            }
         }
     }
 

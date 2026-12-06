@@ -508,3 +508,20 @@ fun EmptyState(
         }
     }
 }
+
+/**
+ * 未读红点：由调用方用 Box 对齐到图标或入口的右上角。
+ *
+ * 只负责视觉提示，不扩大点击区域；默认 8dp，贴在 24dp 左右的图标旁刚好。
+ */
+@Composable
+fun UnreadDot(
+    modifier: Modifier = Modifier,
+    size: Dp = 8.dp,
+) {
+    Box(
+        modifier = modifier
+            .size(size)
+            .background(MaterialTheme.colorScheme.error, CircleShape),
+    )
+}

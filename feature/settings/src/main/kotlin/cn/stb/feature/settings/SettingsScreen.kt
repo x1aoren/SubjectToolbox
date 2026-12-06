@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -57,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cn.stb.core.data.AppVersion
+import cn.stb.core.designsystem.UnreadDot
 import cn.stb.core.model.AppGraph
 import cn.stb.core.model.DarkMode
 import kotlinx.coroutines.launch
@@ -75,6 +77,10 @@ fun SettingsScreen(
     val contentVersion by AppGraph.content.version.collectAsStateWithLifecycle()
     val catalog = AppGraph.catalog
     val cloud by AppGraph.cloud.snapshot.collectAsStateWithLifecycle()
+    // 本地已生效版本和云端待更新版本，任意一个比「看过的版本」新就亮红点。
+    // 0 是首次启动还没写基线，由 Application 补，这里不显示，避免新装就亮。
+    val contentUnread = settings.lastSeenContentVersion > 0 &&
+        maxOf(contentVersion, cloud.content.version) > settings.lastSeenContentVersion
     val scope = rememberCoroutineScope()
     var showContact by remember { mutableStateOf(false) }
     var syncing by remember { mutableStateOf(false) }
@@ -205,6 +211,7 @@ fun SettingsScreen(
                                 append(" 待更新")
                             }
                         },
+                        showUnread = contentUnread,
                         onOpen = onOpenContentChangelog,
                     )
                     InfoRow("学科 / 工具", "${catalog.subjects.size} / ${catalog.allTools.size}")
@@ -502,7 +509,7 @@ private fun VersionRow(version: String, onOpenChangelog: () -> Unit) {
  * 内容日志来自云端（离线读本地缓存）。
  */
 @Composable
-private fun ContentVersionRow(label: String, onOpen: () -> Unit) {
+private fun ContentVersionRow(label: String, showUnread: Boolean, onOpen: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -515,20 +522,30 @@ private fun ContentVersionRow(label: String, onOpen: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.width(8.dp))
-        Surface(
-            onClick = onOpen,
-            shape = RoundedCornerShape(8.dp),
-            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            modifier = Modifier.height(28.dp),
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        Box {
+            Surface(
+                onClick = onOpen,
+                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.height(28.dp),
             ) {
-                Text("内容日志", style = MaterialTheme.typography.labelSmall)
-                Spacer(Modifier.width(2.dp))
-                Text("›", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("内容日志", style = MaterialTheme.typography.labelSmall)
+                    Spacer(Modifier.width(2.dp))
+                    Text("›", style = MaterialTheme.typography.labelMedium)
+                }
+            }
+            // 云端发了新内容：点在「内容日志」胶囊右上角，看过日志后熄灭
+            if (showUnread) {
+                UnreadDot(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 3.dp, y = (-3).dp),
+                )
             }
         }
     }

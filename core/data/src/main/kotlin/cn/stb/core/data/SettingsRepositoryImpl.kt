@@ -45,6 +45,7 @@ class SettingsRepositoryImpl(context: Context) : SettingsRepository {
         val lastSeenVersion = stringPreferencesKey("last_seen_version")
         val telemetryEnabled = booleanPreferencesKey("telemetry_enabled")
         val lastSeenRemoteVersion = stringPreferencesKey("last_seen_remote_version")
+        val lastSeenContentVersion = intPreferencesKey("last_seen_content_version")
     }
 
     override val settings: Flow<AppSettings> =
@@ -65,6 +66,7 @@ class SettingsRepositoryImpl(context: Context) : SettingsRepository {
             prefs[Keys.lastSeenVersion] = next.lastSeenVersion
             prefs[Keys.telemetryEnabled] = next.telemetryEnabled
             prefs[Keys.lastSeenRemoteVersion] = next.lastSeenRemoteVersion
+            prefs[Keys.lastSeenContentVersion] = next.lastSeenContentVersion
         }
     }
 
@@ -93,6 +95,7 @@ class SettingsRepositoryImpl(context: Context) : SettingsRepository {
             lastSeenVersion = this[Keys.lastSeenVersion] ?: "",
             telemetryEnabled = this[Keys.telemetryEnabled] ?: true,
             lastSeenRemoteVersion = this[Keys.lastSeenRemoteVersion] ?: "",
+            lastSeenContentVersion = this[Keys.lastSeenContentVersion] ?: 0,
         )
     }
 

@@ -56,6 +56,15 @@ fun ContentChangelogScreen(onBack: () -> Unit) {
 
     // 只做一次：失败不影响页面，缓存照常展示
     LaunchedEffect(Unit) {
+        // 进来就说明日志看过了：把已知的最新版本（本地已生效或云端待更新）记为已读，红点立刻熄灭
+        val latest = maxOf(
+            AppGraph.content.version.value,
+            AppGraph.cloud.snapshot.value.content.version,
+        )
+        AppGraph.settings.update { current ->
+            if (current.lastSeenContentVersion >= latest) current
+            else current.copy(lastSeenContentVersion = latest)
+        }
         AppGraph.content.refreshChangelog()
     }
 
