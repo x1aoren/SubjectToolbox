@@ -100,7 +100,17 @@ class ChangelogTest {
     @Test
     fun `1_1_1 覆盖内容热更新与函数编辑器改进`() {
         val changes = Changelog.releases.first { it.versionName == "1.1.1" }.changes
-        assertEquals(11, changes.size)
+        assertEquals(13, changes.size)
+
+        // 配平器支持离子方程式，并配了一套化学键盘
+        assertTrue(
+            "应说明离子方程式的电荷守恒",
+            changes.any { it.kind == ChangeKind.NEW && it.text.contains("离子方程式") && it.text.contains("电荷守恒") },
+        )
+        assertTrue(
+            "应说明化学键盘",
+            changes.any { it.kind == ChangeKind.NEW && it.text.contains("化学键盘") },
+        )
 
         // 本版的两条主线：内容云端更新、示意图后台推送
         assertTrue(

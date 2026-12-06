@@ -38,28 +38,37 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
@@ -73,16 +82,17 @@ import cn.stb.core.model.ToolId
 import cn.stb.core.model.ToolSpec
 import cn.stb.core.registry.ToolHost
 import cn.stb.core.registry.ToolProvider
+import kotlin.math.abs
 
 class ChemistryToolProvider : ToolProvider {
     override val spec = ToolSpec(
         id = ToolId("chemistry.equation"),
         subjectId = SubjectId("chemistry"),
         title = "化学方程式",
-        summary = "508 条方程式 · 检索 · 自动配平",
+        summary = "536 条方程式 · 检索 · 配平（含离子）",
         glyph = "式",
         icon = ToolIcon.ATOM,
-        keywords = listOf("化学", "方程式", "配平", "反应", "氧化"),
+        keywords = listOf("化学", "方程式", "配平", "离子", "反应", "氧化"),
     )
 
     @Composable
@@ -106,11 +116,9 @@ fun ChemistryScreen(onBack: () -> Unit) {
     var type by rememberSaveable { mutableStateOf("全部") }
 
     val filtered = remember(query, type) {
+        val tokens = searchTokens(query)
         all.filter { eq ->
-            (type == "全部" || eq.type == type) &&
-                (query.isBlank() || listOf(
-                    eq.reactantText, eq.productText, eq.condition, eq.note, eq.type,
-                ).any { it.contains(query.trim(), ignoreCase = true) })
+            (type == "全部" || eq.type == type) && tokens.all { token -> eq.matchesToken(token) }
         }
     }
 
@@ -122,7 +130,7 @@ fun ChemistryScreen(onBack: () -> Unit) {
                     Column {
                         Text("化学方程式")
                         Text(
-                            text = "${all.size} 条 · 支持自动配平",
+                            text = "${all.size} 条 · 分子与离子方程式配平",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -184,7 +192,7 @@ private fun LibraryTab(
             SearchField(
                 value = query,
                 onValueChange = onQueryChange,
-                placeholder = "搜反应物、生成物或条件，如 Fe、点燃",
+                placeholder = "搜 Fe、H2O、点燃，空格分开多个关键词",
                 modifier = Modifier.fillMaxWidth(),
                 showClearButton = true,
                 dense = true,
@@ -363,48 +371,113 @@ private fun ArrowWithCondition(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BalancerTab() {
-    var input by rememberSaveable { mutableStateOf("Fe + O2 -> Fe3O4") }
+    var input by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(DEFAULT_EQUATION, TextRange(DEFAULT_EQUATION.length)))
+    }
     var result by remember { mutableStateOf<BalanceResult?>(null) }
+    var keypadVisible by rememberSaveable { mutableStateOf(true) }
+    var imeMode by rememberSaveable { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
+    val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+
+    // 平时输入框只读：点它不会弹出系统键盘把化学键盘顶到屏幕外。
+    // 要从课件里粘贴、或者输键位上没有的符号时，按「系统键盘」临时放开。
+    LaunchedEffect(imeMode) {
+        if (imeMode) {
+            withFrameNanos { }
+            runCatching { focusRequester.requestFocus() }
+            keyboard?.show()
+        } else {
+            focusManager.clearFocus()
+            keyboard?.hide()
+        }
+    }
+
+    fun applyEdit(edit: ChemEdit.Edit) {
+        input = edit.toTextFieldValue()
+        result = null
+    }
 
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
     ) {
         OutlinedTextField(
             value = input,
-            onValueChange = { input = it; result = null },
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text("输入方程式，用 -> 分隔两侧") },
+            onValueChange = {
+                input = it
+                result = null
+            },
+            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+            readOnly = !imeMode,
+            label = { Text("输入方程式，用 -> 或 → 分隔两侧") },
             placeholder = { Text("如：C3H8 + O2 -> CO2 + H2O") },
             textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),
             minLines = 2,
             shape = RoundedCornerShape(14.dp),
-        )
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(onClick = {
-                val r = Balancer.balance(input)
-                result = r
-                // 配平成功后把输入规范化：统一箭头、补齐加号两侧空格、去掉多余空白
-                if (r is BalanceResult.Success) input = plainBalanced(r, unicodeSubscripts = false)
-            }) { Text("配平") }
-            listOf("H2 + O2 -> H2O", "Fe + O2 -> Fe3O4", "Al + HCl -> AlCl3 + H2").forEach { sample ->
-                FilterChip(
-                    selected = input == sample,
-                    onClick = { input = sample; result = null },
-                    label = { Text(sample.substringBefore(" ->"), fontSize = 11.sp) },
+            supportingText = {
+                Text(
+                    "离子电荷写 SO4^2- 或 SO42-，电子写 e-；↓ ↑ (aq) 这些状态符号不影响配平",
+                    fontSize = 11.sp,
                 )
+            },
+        )
+        Spacer(Modifier.height(2.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = {
+                val r = Balancer.balance(input.text)
+                result = r
+                // 配平成功后把输入规范化：统一箭头、补齐两侧空格、去掉多余空白
+                if (r is BalanceResult.Success) {
+                    val neat = plainBalanced(r, unicodeSubscripts = false)
+                    input = TextFieldValue(neat, TextRange(neat.length))
+                }
+            }) { Text("配平") }
+            Spacer(Modifier.weight(1f))
+            TextButton(onClick = { keypadVisible = !keypadVisible }) {
+                Text(if (keypadVisible) "收起键盘" else "化学键盘", fontSize = 12.sp)
             }
+            TextButton(onClick = { imeMode = !imeMode }) {
+                Text(if (imeMode) "收起系统键盘" else "系统键盘", fontSize = 12.sp)
+            }
+        }
+
+        Spacer(Modifier.height(4.dp))
+        CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(BALANCE_SAMPLES) { sample ->
+                    FilterChip(
+                        selected = input.text == sample.text,
+                        onClick = {
+                            input = TextFieldValue(sample.text, TextRange(sample.text.length))
+                            result = null
+                        },
+                        modifier = Modifier.height(28.dp),
+                        label = { Text(sample.label, fontSize = 11.sp) },
+                    )
+                }
+            }
+        }
+
+        if (keypadVisible) {
+            Spacer(Modifier.height(10.dp))
+            ChemistryKeypad(
+                onText = { token, spaced ->
+                    applyEdit(ChemEdit.insert(input.text, input.selection, token, spaced))
+                },
+                onBackspace = { applyEdit(ChemEdit.backspace(input.text, input.selection)) },
+                onClear = { applyEdit(ChemEdit.Edit("", 0)) },
+            )
         }
 
         Spacer(Modifier.height(20.dp))
 
         when (val r = result) {
             null -> Text(
-                text = "按元素守恒列线性方程组，高斯消元求零空间，再取最小正整数解。",
+                text = "按元素守恒列线性方程组，高斯消元求零空间，再取最小正整数解；带电荷的物种还会多解一行电荷守恒。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -433,6 +506,14 @@ private fun BalancerTab() {
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        if (r.ionic) {
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                "离子方程式",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = ChemAccent,
+                            )
+                        }
                         Spacer(Modifier.weight(1f))
                         OutlinedButton(
                             onClick = {
@@ -449,18 +530,50 @@ private fun BalancerTab() {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (r.ionic) {
+                        val left = sideCharge(r, 0, r.reactants.size)
+                        val right = sideCharge(r, r.reactants.size, r.coefficients.size)
+                        Text(
+                            text = "电荷：左边 ${signedCharge(left)}，右边 ${signedCharge(right)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
 
         Spacer(Modifier.height(28.dp))
         Text(
-            text = "只处理分子方程式。离子方程式与氧化还原半反应需要额外的电荷守恒列，留作后续扩展。",
+            text = "离子方程式的电荷写成右上角的样子即可：Fe3+、SO4^2-、OH-。两边都出现的离子属于旁观离子，" +
+                "留着会让方程组出现多组解，删掉后再配平。",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
         )
     }
 }
+
+/** 示例横排：分子方程式与离子方程式各给几个。 */
+private data class BalanceSample(val label: String, val text: String)
+
+private val BALANCE_SAMPLES = listOf(
+    BalanceSample("H₂ + O₂", "H2 + O2 -> H2O"),
+    BalanceSample("Fe + O₂", "Fe + O2 -> Fe3O4"),
+    BalanceSample("Fe³⁺ + OH⁻", "Fe3+ + 3OH- -> Fe(OH)3"),
+    BalanceSample("Ba²⁺ + SO₄²⁻", "Ba2+ + SO4^2- -> BaSO4↓"),
+    BalanceSample("MnO₄⁻ + Fe²⁺", "MnO4- + Fe2+ + H+ -> Mn2+ + Fe3+ + H2O"),
+    BalanceSample("Cl₂ + OH⁻", "Cl2 + OH- -> Cl- + ClO- + H2O"),
+)
+
+private const val DEFAULT_EQUATION = "Fe + O2 -> Fe3O4"
+
+/** 单侧的总电荷（系数乘净电荷）。 */
+private fun sideCharge(result: BalanceResult.Success, from: Int, until: Int): Int =
+    (from until until).sumOf { index ->
+        (result.charges.getOrNull(index) ?: 0) * result.coefficients[index]
+    }
+
+private fun signedCharge(value: Int): String = if (value > 0) "+$value" else value.toString()
 
 /** 把配平结果排成会自动换行的方程式，+ 与 → 两侧的空格由布局统一处理。 */
 @OptIn(ExperimentalLayoutApi::class)
@@ -475,6 +588,7 @@ private fun EquationFlow(result: BalanceResult.Success) {
             text = buildAnnotatedString {
                 if (coefficient != 1) append(coefficient.toString())
                 append(subscripted(formula))
+                appendCharge(result.charges.getOrNull(index) ?: 0)
             },
             style = style,
             color = MaterialTheme.colorScheme.onSurface,
@@ -498,14 +612,29 @@ private fun EquationFlow(result: BalanceResult.Success) {
     }
 }
 
-/** 纯文本版本，unicodeSubscripts=true 时用 Unicode 下标（适合粘到聊天/文档里）。 */
+/** 纯文本版本：unicodeSubscripts=true 时上下标都换成 Unicode 字符，适合粘到聊天/文档里。 */
 private fun plainBalanced(result: BalanceResult.Success, unicodeSubscripts: Boolean): String = buildString {
+    fun chargeText(index: Int): String {
+        val value = result.charges.getOrNull(index) ?: 0
+        if (value == 0) return ""
+        val magnitude = if (abs(value) == 1) "" else abs(value).toString()
+        val sign = if (value > 0) "+" else "-"
+        return if (unicodeSubscripts) {
+            magnitude.map { UNICODE_SUPERSCRIPTS[it.digitToInt()] }.joinToString("") +
+                if (value > 0) "⁺" else "⁻"
+        } else {
+            // 纯文本里 SO42- 会被当成下标 42，写成 ^2- 才不歧义
+            if (magnitude.isEmpty()) sign else "^$magnitude$sign"
+        }
+    }
+
     fun side(formulas: List<String>, offset: Int) {
         formulas.forEachIndexed { index, formula ->
             if (index > 0) append(" + ")
             val coefficient = result.coefficients.getOrNull(offset + index) ?: 1
             if (coefficient != 1) append(coefficient)
             append(if (unicodeSubscripts) toUnicodeSubscripts(formula) else formula)
+            append(chargeText(offset + index))
         }
     }
     side(result.reactants, 0)
@@ -513,11 +642,22 @@ private fun plainBalanced(result: BalanceResult.Success, unicodeSubscripts: Bool
     side(result.products, result.reactants.size)
 }
 
-private val UNICODE_SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
+private const val UNICODE_SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉"
+private const val UNICODE_SUPERSCRIPTS = "⁰¹²³⁴⁵⁶⁷⁸⁹"
 
 private fun toUnicodeSubscripts(formula: String): String = buildString {
     formula.forEach { c ->
         append(if (c.isDigit()) UNICODE_SUBSCRIPTS[c.digitToInt()] else c)
+    }
+}
+
+/** 电荷排在右上角：Fe 后面跟一个上标的 3+，下标不受影响。 */
+private fun AnnotatedString.Builder.appendCharge(charge: Int) {
+    if (charge == 0) return
+    val magnitude = if (abs(charge) == 1) "" else abs(charge).toString()
+    withStyle(SpanStyle(baselineShift = BaselineShift.Superscript)) {
+        append(magnitude)
+        append(if (charge > 0) "+" else "-")
     }
 }
 

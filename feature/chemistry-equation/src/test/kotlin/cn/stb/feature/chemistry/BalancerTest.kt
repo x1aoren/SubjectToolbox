@@ -95,4 +95,80 @@ class BalancerTest {
         assertEquals(mapOf("Al" to 2, "S" to 3, "O" to 12), parseFormula("Al2(SO4)3"))
         assertEquals(mapOf("Fe" to 3, "O" to 4), parseFormula("Fe3O4"))
     }
+
+    @Test
+    fun `离子方程式的电荷与原子同时守恒`() {
+        // 沉淀、中和、气体、氧化还原、歧化各来一个
+        assertEquals(listOf(1, 3, 1), coefficients("Fe3+ + 3OH- -> Fe(OH)3↓"))
+        assertEquals(listOf(1, 1, 1), coefficients("Ag+ + Cl- -> AgCl↓"))
+        assertEquals(listOf(1, 1, 1), coefficients("Ba2+ + SO4^2- -> BaSO4↓"))
+        assertEquals(listOf(2, 1, 1, 1), coefficients("2H+ + CO3^2- -> H2O + CO2↑"))
+        assertEquals(listOf(1, 2, 1, 1, 1), coefficients("Cl2 + OH- -> Cl- + ClO- + H2O"))
+        assertEquals(
+            listOf(1, 5, 8, 1, 5, 4),
+            coefficients("MnO4- + Fe2+ + H+ -> Mn2+ + Fe3+ + H2O"),
+        )
+    }
+
+    @Test
+    fun `电荷写紧一点也能认`() {
+        // 没有空格时仍然要分出「电荷的正号」和「项之间的加号」
+        assertEquals(listOf(1, 1, 1), coefficients("Ag++Cl- -> AgCl↓"))
+        assertEquals(listOf(1, 3, 1), coefficients("Fe3++3OH- -> Fe(OH)3"))
+    }
+
+    @Test
+    fun `课本排版的上下标可以直接粘进来`() {
+        assertEquals(listOf(1, 3, 1), coefficients("Fe³⁺ + 3OH⁻ → Fe(OH)₃↓"))
+        assertEquals(listOf(1, 5, 8, 1, 5, 4), coefficients("MnO₄⁻ + 5Fe²⁺ + 8H⁺ → Mn²⁺ + 5Fe³⁺ + 4H₂O"))
+    }
+
+    @Test
+    fun `氧化还原半反应认得电子`() {
+        assertEquals(listOf(1, 1, 1), coefficients("Fe2+ -> Fe3+ + e-"))
+        assertEquals(listOf(2, 1, 2), coefficients("Cl- -> Cl2 + e-"))
+    }
+
+    @Test
+    fun `旁观离子给出提示而不是硬凑系数`() {
+        val result = Balancer.balance("Na+ + Cl- + Ag+ + NO3- -> AgCl + Na+ + NO3-")
+        assertTrue("应当失败：$result", result is BalanceResult.Failure)
+    }
+
+    @Test
+    fun `电荷读法`() {
+        assertEquals(ChemSpecies("Fe", 3), parseSpecies("Fe3+"))
+        assertEquals(ChemSpecies("Al", 3), parseSpecies("Al3+"))
+        assertEquals(ChemSpecies("NH4", 1), parseSpecies("NH4+"))
+        assertEquals(ChemSpecies("SO4", -2), parseSpecies("SO42-"))
+        assertEquals(ChemSpecies("Cr2O7", -2), parseSpecies("Cr2O72-"))
+        assertEquals(ChemSpecies("HCO3", -1), parseSpecies("HCO3-"))
+        assertEquals(ChemSpecies("MnO4", -1), parseSpecies("MnO4-"))
+        assertEquals(ChemSpecies("SO4", -2), parseSpecies("SO4^2-"))
+        assertEquals(ChemSpecies("H2O", 0), parseSpecies("H2O(l)"))
+        assertEquals(ChemSpecies("e", -1, isElectron = true), parseSpecies("e-"))
+    }
+
+    @Test
+    fun `有机式里的双键不会被当成箭头`() {
+        assertEquals(listOf(1, 1, 1), coefficients("CH2=CH2 + Br2 -> CH2BrCH2Br"))
+        // 没有箭头时仍然把等号当分隔符
+        assertEquals(listOf(2, 1, 2), coefficients("H2 + O2 = H2O"))
+    }
+
+    @Test
+    fun `搜索词按空格加号切开后逐个匹配`() {
+        assertEquals(listOf("cl2", "h2o"), searchTokens("Cl2 + H2O"))
+        assertEquals(listOf("h2o"), searchTokens("  H₂O  "))
+
+        val eq = ChemEquation(
+            reactants = listOf("Cl2"),
+            products = listOf("H2O", "NaCl"),
+            condition = "",
+            type = "氧化还原反应",
+            note = "",
+        )
+        assertTrue(searchTokens("Cl2 H2O").all { eq.matchesToken(it) })
+        assertTrue(!eq.matchesToken("点燃"))
+    }
 }

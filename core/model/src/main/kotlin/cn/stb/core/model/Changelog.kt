@@ -60,6 +60,14 @@ object Changelog {
             changes = listOf(
                 ChangeItem(
                     ChangeKind.NEW,
+                    "化学·方程式：配平器支持离子方程式与氧化还原半反应，除原子守恒外再解一行电荷守恒；Fe3+、SO4^2-、SO42- 和课本排版的 Fe³⁺ / SO₄²⁻ 都认，两边都写上的旁观离子会提示先删掉。",
+                ),
+                ChangeItem(
+                    ChangeKind.NEW,
+                    "化学·方程式新增化学键盘：数字、常见元素、常见离子（SO₄²⁻、MnO₄⁻ 等）与箭头、沉淀气体符号一键写入，按光标位置插入、可随时收起；要粘贴内容时点「系统键盘」。",
+                ),
+                ChangeItem(
+                    ChangeKind.NEW,
                     "交互示意图支持后台推送。",
                 ),
                 ChangeItem(
