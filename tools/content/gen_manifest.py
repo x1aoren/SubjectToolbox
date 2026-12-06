@@ -45,13 +45,13 @@ DATASETS: list[tuple[str, str, str]] = [
     ("chemistry.elements", "chemistry/elements.json", "json"),
     ("formula.standard", "formula/formulas.json", "json"),
     ("biology.diagram.cell-division", "biology/cell-division.html", "html"),
-    ("geography.diagram.earth-rotation", "geography/earth-rotation.html", "html"),
 ]
 
-# 公式页是一整个目录：index.html 用相对路径引 katex.min.js / .css / fonts/*.woff2，
+# 公式页、地球运动页都是整目录：入口 HTML 用相对路径引脚本、样式与纹理，
 # 少一个文件就白屏，所以整目录逐文件登记，客户端按文件增量更新。
 HTML_DIRS: list[tuple[str, str]] = [
     ("formula.page", "formula"),
+    ("geography.page", "geography/earth-motion"),
 ]
 
 

@@ -79,3 +79,18 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ## KaTeX（MIT License）
 
 公式排版的渲染页与字体随 `app/src/main/assets/content/formula/` 一同分发。
+
+## 地球运动交互页：WeduLab（作者 WY，未声明许可）
+
+`app/src/main/assets/content/geography/earth-motion/` 的三维地球与课堂讲解页面来自
+[WeduLab · 地球运动课堂](https://wedulab.com/labs/earth)，源仓库为
+[huangyingting/wedulab](https://github.com/huangyingting/wedulab)，作者在页面内署名 WY。
+
+页面保留了原站的「作者：WY」署名。为适配离线平板，只做了这些改动：
+去掉中文字体子集、把纹理压到 1536 宽并重新压缩（能转 WebP 的转 WebP）、
+把动态脚本的根路径改到本地目录、固定路由并隐藏原站的返回首页与反馈浮层。
+脚本与样式仍为原站的构建产物。
+
+该仓库未声明开源许可，本项目仅在非商业校园场景随包使用；
+公开上架或对外分发前需取得作者授权，或替换为教研组自行制作的示意图。
+三维地球使用 NASA Blue Marble 地表影像与夜间灯光，NASA 影像本身属于公有领域。

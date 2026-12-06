@@ -1,9 +1,9 @@
 {
   "schema": 2,
-  "contentVersion": 8,
+  "contentVersion": 10,
   "versionName": "2026.12.06",
   "minAppVersionCode": 3,
-  "builtAt": "2026-12-06T08:58:24+08:00",
+  "builtAt": "2026-12-06T10:23:16+08:00",
   "notes": "内置内容基线，云端发布新版本后会被覆盖层替换",
   "datasets": [
     {
@@ -25,10 +25,10 @@
     {
       "id": "chemistry.equation",
       "path": "content/chemistry/equations.json",
-      "bytes": 102409,
-      "sha256": "6ce120fd1fc060eb4c1753868eaf10788a374a3e2b88799ee13676ae43f89b39",
+      "bytes": 110311,
+      "sha256": "f14f2aa0ce7ed3c7b501a2614081f11a0d4b2a0dc3dfd14c6c22c29395afe431",
       "kind": "json",
-      "version": 2
+      "version": 3
     },
     {
       "id": "chinese.classical-dict",
@@ -263,10 +263,306 @@
       "version": 1
     },
     {
-      "id": "geography.diagram.earth-rotation",
-      "path": "content/geography/earth-rotation.html",
-      "bytes": 30909,
-      "sha256": "5288badb25aa11bb36eb2a624928c7bc4e79a81360feb63fe6c963274fb3491c",
+      "id": "geography.page.geography.earth-motion.assets.0a557721b1f8b36d3f3f8444-D3oMJlXt.woff2",
+      "path": "content/geography/earth-motion/assets/0a557721b1f8b36d3f3f8444-D3oMJlXt.woff2",
+      "bytes": 6836,
+      "sha256": "0a557721b1f8b36d3f3f84442689a71ca4a744300abcb46a1953f51bfc663b66",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.290e6267dd833bf5f899eba4-C2je3j2s.woff2",
+      "path": "content/geography/earth-motion/assets/290e6267dd833bf5f899eba4-C2je3j2s.woff2",
+      "bytes": 11604,
+      "sha256": "290e6267dd833bf5f899eba4c29ad0a9b09dbe53f6075b18af38057159e1ff20",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.36ad966cb653de70ba37355c-BR1ody1F.woff2",
+      "path": "content/geography/earth-motion/assets/36ad966cb653de70ba37355c-BR1ody1F.woff2",
+      "bytes": 9956,
+      "sha256": "36ad966cb653de70ba37355c41003b02de8940b2df6cbcd46480a6ad8cadd65d",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.3b237255d05e401601c1c566-DAkvJhej.woff2",
+      "path": "content/geography/earth-motion/assets/3b237255d05e401601c1c566-DAkvJhej.woff2",
+      "bytes": 9068,
+      "sha256": "3b237255d05e401601c1c566a5d65aeb1a65c65eea514e2ec0130cc9de0b5a96",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.504a451bb8dd3da76d6ccba3-DeexCGiz.woff2",
+      "path": "content/geography/earth-motion/assets/504a451bb8dd3da76d6ccba3-DeexCGiz.woff2",
+      "bytes": 7512,
+      "sha256": "504a451bb8dd3da76d6ccba3fbee72ed5d40745857b1d2094469e8e72d2b7451",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.5a51946dfffa82972bc98745-DKMiL14s.woff2",
+      "path": "content/geography/earth-motion/assets/5a51946dfffa82972bc98745-DKMiL14s.woff2",
+      "bytes": 22128,
+      "sha256": "5a51946dfffa82972bc98745359c46761515641fda557c25116459a9f83da4a7",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.5e6545c4da21734334bcf068-gA6791b0.woff2",
+      "path": "content/geography/earth-motion/assets/5e6545c4da21734334bcf068-gA6791b0.woff2",
+      "bytes": 9028,
+      "sha256": "5e6545c4da21734334bcf06853ef74df582737ae23682f8278fe9f1ba70908cc",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.5eb09b5ac0e28b67c2f041c8-DnYpCC2O.woff2",
+      "path": "content/geography/earth-motion/assets/5eb09b5ac0e28b67c2f041c8-DnYpCC2O.woff2",
+      "bytes": 21032,
+      "sha256": "5eb09b5ac0e28b67c2f041c8ba6d244604ca0c0980d65912ab2d47fed84ddc31",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.7031f2d8ae9189b2abb191a3-C620THcd.woff2",
+      "path": "content/geography/earth-motion/assets/7031f2d8ae9189b2abb191a3-C620THcd.woff2",
+      "bytes": 7564,
+      "sha256": "7031f2d8ae9189b2abb191a31dda0525d831c1bc48f2252b379f9aa218b16eee",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.7d75be85dd1627e27ec151e9-SafcrIr2.woff2",
+      "path": "content/geography/earth-motion/assets/7d75be85dd1627e27ec151e9-SafcrIr2.woff2",
+      "bytes": 9756,
+      "sha256": "7d75be85dd1627e27ec151e9a3701e661bc4f8c2a93611bdd92f3a05d6bbd942",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.83c005d49d8a6a50474c73a5-6fWv1k7M.woff2",
+      "path": "content/geography/earth-motion/assets/83c005d49d8a6a50474c73a5-6fWv1k7M.woff2",
+      "bytes": 31432,
+      "sha256": "83c005d49d8a6a50474c73a5a36ac0468076e9c4a29da7bdb14995d80560a5be",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.9b5e78c74ecfb3dee9381130-Bw1Q-fVY.woff2",
+      "path": "content/geography/earth-motion/assets/9b5e78c74ecfb3dee9381130-Bw1Q-fVY.woff2",
+      "bytes": 7036,
+      "sha256": "9b5e78c74ecfb3dee9381130d1528208b6146a0dc18524e6d14a0cb761a4acdd",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.LanguageSwitcher-DL1A1gCa.js",
+      "path": "content/geography/earth-motion/assets/LanguageSwitcher-DL1A1gCa.js",
+      "bytes": 3124,
+      "sha256": "4d2b0a50a0a0565c7caa2d5c7d3dbf614e46cc5eef3b6a4aa6e2e7b7b8d27f83",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.LanguageSwitcher-G8ZoNuu-.css",
+      "path": "content/geography/earth-motion/assets/LanguageSwitcher-G8ZoNuu-.css",
+      "bytes": 2465,
+      "sha256": "6144d2948311b3b896a360ea9f6e24f1fbec9a8ec4481519cca48ce4fbccbae7",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.OrbitControls-D-zZTbsE.js",
+      "path": "content/geography/earth-motion/assets/OrbitControls-D-zZTbsE.js",
+      "bytes": 610970,
+      "sha256": "ebfb93f9c96b2a53e266d64dbe23b42cd6078b5703a82f640de2830f625bda2c",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.Page-Dr2en6md.css",
+      "path": "content/geography/earth-motion/assets/Page-Dr2en6md.css",
+      "bytes": 27125,
+      "sha256": "2a6d41b4e49eae32a144bbcc4ffe757d8dbe480ab1a52cb45bc153455962df5f",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.Page-hLcwwmFs.js",
+      "path": "content/geography/earth-motion/assets/Page-hLcwwmFs.js",
+      "bytes": 62050,
+      "sha256": "42e81aef4c90c33a63d271ac86b0cd7606677e76e3bb6c9bfecd949168cbf16b",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.a5888696e9eb1b4bbbecc8eb-DVQm9bgb.woff2",
+      "path": "content/geography/earth-motion/assets/a5888696e9eb1b4bbbecc8eb-DVQm9bgb.woff2",
+      "bytes": 9968,
+      "sha256": "a5888696e9eb1b4bbbecc8eb3922b8369f49d4bddb72263e033cbd17f399be76",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.c89b9cc0bc6262bd4f8d8494-BehTv68k.woff2",
+      "path": "content/geography/earth-motion/assets/c89b9cc0bc6262bd4f8d8494-BehTv68k.woff2",
+      "bytes": 5888,
+      "sha256": "c89b9cc0bc6262bd4f8d8494b6961601f3aefa829d08c2e3635f4d501d3a47c2",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.ce5095dc1cb200aaa939e380-CnDBPjkL.woff2",
+      "path": "content/geography/earth-motion/assets/ce5095dc1cb200aaa939e380-CnDBPjkL.woff2",
+      "bytes": 9900,
+      "sha256": "ce5095dc1cb200aaa939e38067a0677018d10e9f26ec38cdcf1557ac524fc775",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.classroom-DZbhOgYV.js",
+      "path": "content/geography/earth-motion/assets/classroom-DZbhOgYV.js",
+      "bytes": 529,
+      "sha256": "3e107de841ac2a121be8cd7f43641247a914c463ea3d04d9dd2c011ff02b9dd9",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.d0014821252a8a770bf75516-C9HzH3YL.woff2",
+      "path": "content/geography/earth-motion/assets/d0014821252a8a770bf75516-C9HzH3YL.woff2",
+      "bytes": 12384,
+      "sha256": "d0014821252a8a770bf7551641572f239a8ede83d75652d84fef0c3627751baf",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.db5ff4db83e580426280e933-DIC32ArD.woff2",
+      "path": "content/geography/earth-motion/assets/db5ff4db83e580426280e933-DIC32ArD.woff2",
+      "bytes": 11624,
+      "sha256": "db5ff4db83e580426280e9337a58dc57d3a83784a1b03ad80914651594441d52",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.df0ee4f9fdbffea8f81c03d9-C8u6EFkq.woff2",
+      "path": "content/geography/earth-motion/assets/df0ee4f9fdbffea8f81c03d9-C8u6EFkq.woff2",
+      "bytes": 8860,
+      "sha256": "df0ee4f9fdbffea8f81c03d950be8f78a606ad9fa8a94252202faaf95bd6d9ec",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.e17cfd15fb96909d64095015-Buze_B52.woff2",
+      "path": "content/geography/earth-motion/assets/e17cfd15fb96909d64095015-Buze_B52.woff2",
+      "bytes": 8872,
+      "sha256": "e17cfd15fb96909d64095015f958207063a0c07191da3512df7d560a781aebdf",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.earth_bm_01.webp",
+      "path": "content/geography/earth-motion/assets/earth_bm_01.webp",
+      "bytes": 135706,
+      "sha256": "984455d0461d14c0c6cc2bc1c2bf94273cd5b062d0601bb63267d44d786b6932",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.earth_bm_07-Bg3eKi32.js",
+      "path": "content/geography/earth-motion/assets/earth_bm_07-Bg3eKi32.js",
+      "bytes": 77,
+      "sha256": "645e5143a1e7a76ecd4edcf73d1acd1abe495f814241c10a80f04b303fb53a99",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.earth_bm_07.webp",
+      "path": "content/geography/earth-motion/assets/earth_bm_07.webp",
+      "bytes": 111218,
+      "sha256": "ad4f5ea83774d745f315f58a368794c144e414948e97cbd9c2dcb8eb68e68d05",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.earth_clouds.webp",
+      "path": "content/geography/earth-motion/assets/earth_clouds.webp",
+      "bytes": 215360,
+      "sha256": "7ddedb2dcbd530ae98bd63c9fe4462654f58092068283649683d7a5ce872c8bf",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.earth_clouds_1024-D9rYbcmU.js",
+      "path": "content/geography/earth-motion/assets/earth_clouds_1024-D9rYbcmU.js",
+      "bytes": 354,
+      "sha256": "8880f24c3d9b13f8c33edcd50bf554c1f83f9a5333bc4cd37ebfd67d76673047",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.earth_lights.webp",
+      "path": "content/geography/earth-motion/assets/earth_lights.webp",
+      "bytes": 61302,
+      "sha256": "cdc832ce24a9ac14cc57ca5337b1d8004741c26ee5fb83a9f35f7f1e4c2c1f76",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.earth_normal.jpg",
+      "path": "content/geography/earth-motion/assets/earth_normal.jpg",
+      "bytes": 127374,
+      "sha256": "f5571646460f56a313cee28f3ae96a9c195f8cb01223324fe64718313f341046",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.earth_specular.jpg",
+      "path": "content/geography/earth-motion/assets/earth_specular.jpg",
+      "bytes": 128767,
+      "sha256": "b0337609164c2058045156fd35a51c36f1906d998a29e576dd2f691300053ad7",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.eb128c93678bd6b08fc3f0a7-CdGvbdDU.woff2",
+      "path": "content/geography/earth-motion/assets/eb128c93678bd6b08fc3f0a7-CdGvbdDU.woff2",
+      "bytes": 9056,
+      "sha256": "eb128c93678bd6b08fc3f0a7b5a44e73a6a4e374d0f449f9d26cf8ad48964d40",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.f03a0f55c5656087fe99bfa0-B7WL5pBr.woff2",
+      "path": "content/geography/earth-motion/assets/f03a0f55c5656087fe99bfa0-B7WL5pBr.woff2",
+      "bytes": 7288,
+      "sha256": "f03a0f55c5656087fe99bfa0c5d64b613c26af5e95aeaa458746318bbe854ba3",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.index-DSYFP3J2.css",
+      "path": "content/geography/earth-motion/assets/index-DSYFP3J2.css",
+      "bytes": 44534,
+      "sha256": "7e8fe8b27d88f060a34a03f3c039dfd8e90e0b36ab37ef1f90e2578e215645cd",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.assets.index-tBqfIJMJ.js",
+      "path": "content/geography/earth-motion/assets/index-tBqfIJMJ.js",
+      "bytes": 240350,
+      "sha256": "92ed4ff8737db28d603822571de9a284b2e95165e1590fb3b2bac200837be1f3",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.earth-motion.index.html",
+      "path": "content/geography/earth-motion/index.html",
+      "bytes": 1988,
+      "sha256": "596808604b37e9562e4c83ff856a34452897dfe01a1effde4abc79c45a6a0f5f",
       "kind": "html",
       "version": 1
     }

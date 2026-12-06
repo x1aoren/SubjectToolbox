@@ -27,11 +27,12 @@ class GeographyDiagramToolProvider : ToolProvider {
         id = ToolId("geography.diagram"),
         subjectId = SubjectId("geography"),
         title = "交互示意图",
-        summary = "地球自转 · 昼夜交替与线速度",
+        summary = "地球运动 · 昼夜四季与太阳高度",
         glyph = "图",
         icon = ToolIcon.ORBIT,
         keywords = listOf(
-            "地理", "地球", "自转", "地轴", "昼夜交替", "线速度", "角速度", "示意图",
+            "地理", "地球", "自转", "公转", "地轴", "黄赤交角", "晨昏线",
+            "昼夜交替", "昼夜长短", "太阳直射点", "正午太阳高度", "四季", "示意图",
         ),
     )
 
@@ -44,15 +45,16 @@ class GeographyDiagramToolProvider : ToolProvider {
 /** 地理示意图清单。内置图写在这里；云端追加的图会在运行时并进来（见 [mergeDiagrams]）。 */
 private val GEOGRAPHY_DIAGRAMS = listOf(
     DiagramEntry(
-        id = "earth-rotation",
-        title = "地球自转交互图",
-        summary = "自转方向、角速度与线速度随纬度变化，昼夜半球和太阳光照",
-        glyph = "转",
+        id = "earth-motion",
+        title = "地球运动交互图",
+        summary = "自转与晨昏线、公转与黄赤交角、太阳直射点移动、昼夜长短、正午太阳高度与四季更替",
+        glyph = "运",
         tag = "必修一",
-        contentPath = "content/geography/earth-rotation.html",
+        contentPath = "content/geography/earth-motion/index.html",
         keywords = listOf(
-            "地球自转", "自转", "地轴", "倾角", "23.5", "昼夜交替", "昼夜半球",
-            "线速度", "角速度", "自转周期", "北极", "南极", "太阳", "纬度",
+            "地球运动", "地球自转", "地球公转", "地轴", "黄赤交角", "23.5", "晨昏线",
+            "昼夜交替", "昼夜半球", "昼夜长短", "太阳直射点", "回归线", "正午太阳高度",
+            "四季", "节气", "线速度", "角速度", "自转周期",
         ),
         managedId = ManagedToolIds.GEOGRAPHY_EARTH_ROTATION,
     ),

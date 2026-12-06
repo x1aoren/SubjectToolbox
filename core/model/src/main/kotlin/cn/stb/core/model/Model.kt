@@ -48,6 +48,7 @@ enum class ToolKind { TOOL, DIAGRAM, FEATURE }
  */
 object ManagedToolIds {
     const val BIOLOGY_CELL_DIVISION = "biology.diagram.cell-division"
+    // 内容已换成地球运动图，ID 保持旧值，避免已发布的云控开关失效
     const val GEOGRAPHY_EARTH_ROTATION = "geography.diagram.earth-rotation"
     const val FEEDBACK = "other.feedback"
 

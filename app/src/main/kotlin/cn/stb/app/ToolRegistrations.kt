@@ -74,10 +74,12 @@ object ToolRegistrations {
         ToolSpec(
             id = ManagedToolIds.geographyEarthRotation,
             subjectId = SubjectId("geography"),
-            title = "地球自转交互图",
-            summary = "自转方向、角速度与线速度随纬度变化",
-            glyph = "转",
-            keywords = listOf("地理", "地球", "自转", "昼夜交替"),
+            title = "地球运动交互图",
+            summary = "自转与晨昏线、公转与黄赤交角，昼夜长短与正午太阳高度",
+            glyph = "运",
+            keywords = listOf(
+                "地理", "地球", "自转", "公转", "晨昏线", "黄赤交角", "昼夜长短", "太阳直射点",
+            ),
             kind = ToolKind.DIAGRAM,
             parentId = ToolId("geography.diagram"),
         ),
