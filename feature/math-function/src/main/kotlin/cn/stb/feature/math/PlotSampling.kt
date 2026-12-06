@@ -73,6 +73,11 @@ internal data class PlotOptions(
     val heightPx: Int = 0,
     val interactive: Boolean = false,
     val showIntersections: Boolean = false,
+    /**
+     * 作图页签用来吸附：即使「显示交点坐标」关着，也把交点算出来当吸附目标。
+     * 显示仍然由 showIntersections 控制，这里只影响计算。
+     */
+    val collectIntersections: Boolean = false,
     /** 「显示交点坐标」的子开关：把曲线与坐标轴的交点也一起标出来。 */
     val showAxisIntersections: Boolean = false,
     /** 采样过程中周期性询问；返回 false 时尽早收工（手势期间旧计算会被新计算取消）。 */
@@ -164,8 +169,13 @@ internal fun composePlot(
         )
     }
 
-    // 交点标注只在细算时求：拖动过程中每帧都求一遍交点是纯浪费，手一停就会补上
-    val intersections = if (options.showIntersections && !options.interactive && series.size > 1) {
+    // 交点标注只在细算时求：拖动过程中每帧都求一遍交点是纯浪费，手一停就会补上。
+    // 作图页签即使关掉显示也要算，点击吸附到交点依赖它。
+    val intersections = if (
+        (options.showIntersections || options.collectIntersections) &&
+        !options.interactive &&
+        series.size > 1
+    ) {
         findIntersections(
             curves = parsed.map { it.def }.zip(series),
             params = params,

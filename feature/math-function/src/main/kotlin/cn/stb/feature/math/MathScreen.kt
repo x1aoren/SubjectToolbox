@@ -15,7 +15,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
@@ -88,6 +90,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -98,6 +101,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -137,7 +141,10 @@ class MathToolProvider : ToolProvider {
         summary = "多曲线 · 显隐式切换 · 滑块与定义域",
         glyph = "函",
         icon = ToolIcon.FUNCTION,
-        keywords = listOf("函数", "图像", "绘图", "表达式", "坐标", "曲线", "圆", "方程", "隐函数", "开方", "滑块", "定义域", "交点", "网格"),
+        keywords = listOf(
+            "函数", "图像", "绘图", "表达式", "坐标", "曲线", "圆", "方程", "隐函数", "开方",
+            "滑块", "定义域", "交点", "网格", "描点", "动点", "切线", "作图",
+        ),
     )
 
     @Composable
@@ -145,6 +152,9 @@ class MathToolProvider : ToolProvider {
         MathScreen(onBack = host::close)
     }
 }
+
+/** 顶部子页签：函数编辑与作图工具分开，窄屏时互不挤占空间。 */
+private enum class MathTab { FUNCTIONS, DRAWING }
 
 /** 一条曲线画出来的结果：颜色 + 若干段折线。 */
 // Series / PlotData / PlotPoint 定义在 PlotSampling.kt（纯计算，ViewModel 与单测共用）
@@ -172,6 +182,19 @@ fun MathScreen(onBack: () -> Unit) {
     var showIntersections by rememberSaveable { mutableStateOf(true) }
     var showAxisIntersections by rememberSaveable { mutableStateOf(false) }
     var showPlotSettings by remember { mutableStateOf(false) }
+
+    // 顶部子页签与作图工具：点、当前工具都跨旋转保存
+    var activeTab by rememberSaveable { mutableStateOf(MathTab.FUNCTIONS) }
+    var pointTool by rememberSaveable { mutableStateOf(PointTool.SELECT) }
+    var points by rememberSaveable(stateSaver = PointListSaver) {
+        mutableStateOf(emptyList<GraphPoint>())
+    }
+    var selectedPointId by rememberSaveable { mutableIntStateOf(0) }
+    var playingPointId by rememberSaveable { mutableIntStateOf(0) }
+    var showPointCoords by rememberSaveable { mutableStateOf(true) }
+    var enableSnap by rememberSaveable { mutableStateOf(true) }
+    var toolHint by remember { mutableStateOf<String?>(null) }
+    val density = LocalDensity.current
 
     // 画布实际像素尺寸：采样密度按它算（宽屏多采点，才不会把曲线拉成折线）
     var canvasSize by remember { mutableStateOf(IntSize.Zero) }
@@ -321,13 +344,15 @@ fun MathScreen(onBack: () -> Unit) {
     val scene by produceState<PlotScene?>(
         initialValue = null,
         functions, xCenter, xSpan, yCenter, paramsMap, aspect, canvasSize, interacting,
-        showIntersections, showAxisIntersections,
+        showIntersections, showAxisIntersections, activeTab,
     ) {
         val options = PlotOptions(
             widthPx = canvasSize.width,
             heightPx = canvasSize.height,
             interactive = interacting,
             showIntersections = showIntersections,
+            // 作图页签需要交点当吸附目标，即使标注关着也要算
+            collectIntersections = activeTab == MathTab.DRAWING,
             showAxisIntersections = showAxisIntersections,
             isActive = { isActive },
         )
@@ -353,6 +378,209 @@ fun MathScreen(onBack: () -> Unit) {
         }
     }
 
+    // 点解析单独一个后台任务：拖点不会重启整张图的采样，只重算这几十个点
+    val resolvedPoints by produceState<List<ResolvedPoint>>(
+        initialValue = emptyList(),
+        points, functions, paramsMap, xCenter, xSpan, yCenter, aspect,
+    ) {
+        val xMin = xCenter - xSpan / 2
+        val xMax = xCenter + xSpan / 2
+        val yHalf = (xSpan * aspect / 2).coerceAtLeast(1e-6)
+        value = withContext(Dispatchers.Default) {
+            resolveGraphPoints(
+                points = points,
+                curves = functions,
+                params = paramsMap,
+                xMin = xMin,
+                xMax = xMax,
+                yMin = yCenter - yHalf,
+                yMax = yCenter + yHalf,
+            )
+        }
+    }
+
+    // 作图面板里的曲线选项：看得见、能解析的曲线，编号跟函数列表一致
+    val pointCurveOptions = remember(functions, activeCurves) {
+        functions.mapIndexedNotNull { index, fn ->
+            if (activeCurves.none { it.first.id == fn.id }) return@mapIndexedNotNull null
+            PointCurve(fn, fnLabel(index, fn.mode).substringBefore("("))
+        }
+    }
+    val pointCurveLabels = remember(pointCurveOptions) {
+        pointCurveOptions.associate { it.fn.id to it.label }
+    }
+
+    fun deletePoint(id: Int) {
+        points = points.filterNot { it.id == id }
+        if (selectedPointId == id) selectedPointId = 0
+        if (playingPointId == id) playingPointId = 0
+    }
+
+    fun addGraphPoint(result: SnapResult) {
+        if (points.size >= MAX_POINTS) {
+            toolHint = "最多标 $MAX_POINTS 个点"
+            return
+        }
+        val range = if (result.kind == PointKind.ON_CURVE) {
+            functions.firstOrNull { it.id == result.curveId }?.let(::defaultSliderRange)
+                ?: (-10.0 to 10.0)
+        } else {
+            -10.0 to 10.0
+        }
+        val label = nextPointLabel(points)
+        val id = (points.maxOfOrNull { it.id } ?: 0) + 1
+        points = points + GraphPoint(
+            id = id,
+            label = label,
+            kind = result.kind,
+            x = if (result.kind == PointKind.ON_CURVE) {
+                result.x.coerceIn(range.first, range.second)
+            } else {
+                result.x
+            },
+            y = result.y,
+            curveId = result.curveId,
+            curveBId = result.curveBId,
+            sliderMin = range.first,
+            sliderMax = range.second,
+        )
+        selectedPointId = id
+        toolHint = when (result.kind) {
+            PointKind.INTERSECTION -> "已标出交点 $label"
+            PointKind.ON_CURVE -> "点 $label 已吸附到曲线上"
+            PointKind.FREE -> "已添加点 $label"
+        }
+    }
+
+    fun createPointAt(dataX: Double, dataY: Double) {
+        val plot = scene?.plot
+        if (plot == null) {
+            toolHint = "先输入一条能画的函数，再来描点"
+            return
+        }
+        val widthPx = canvasSize.width.takeIf { it > 0 } ?: 1000
+        val heightPx = canvasSize.height.takeIf { it > 0 } ?: 600
+        val ySpanView = (xSpan * aspect).coerceAtLeast(1e-6)
+        val yHalf = ySpanView / 2
+        // 场景可能比 functions 慢一拍，序列数量对不上时宁可不吸附曲线，也不乱认曲线
+        val series = if (plot.series.size == activeCurves.size) plot.series else emptyList()
+        fun dpToPx(value: Int): Double = with(density) { value.dp.toPx().toDouble() }
+        val result = snapTap(
+            tapX = dataX,
+            tapY = dataY,
+            tool = pointTool,
+            snapping = enableSnap,
+            curves = activeCurves,
+            series = series,
+            intersections = plot.intersections,
+            params = paramsMap,
+            xMin = xCenter - xSpan / 2,
+            xMax = xCenter + xSpan / 2,
+            yMin = yCenter - yHalf,
+            yMax = yCenter + yHalf,
+            pxPerUnitX = widthPx / xSpan,
+            pxPerUnitY = heightPx / ySpanView,
+            intersectionRadiusPx = dpToPx(22),
+            curveRadiusPx = dpToPx(26),
+            axisRadiusPx = dpToPx(12),
+            gridRadiusPx = dpToPx(8),
+            gridStepX = niceStep(xSpan, 10),
+            gridStepY = niceStep(ySpanView, 8),
+        )
+        if (result == null) {
+            toolHint = "附近没有交点，放大或平移后再试"
+            return
+        }
+        addGraphPoint(result)
+    }
+
+    fun dragPoint(id: Int, dataX: Double, dataY: Double) {
+        points = points.map { point ->
+            if (point.id != id) return@map point
+            when (point.kind) {
+                PointKind.FREE -> point.copy(x = dataX, y = dataY)
+                PointKind.ON_CURVE -> {
+                    // 显式曲线上只改 x，y 由 f(x) 重算；滑块范围要跟着走，否则滑块会指到范围外
+                    val explicit = functions.firstOrNull { it.id == point.curveId }?.mode == FnMode.EXPLICIT
+                    if (explicit) {
+                        point.copy(
+                            x = dataX.coerceIn(point.sliderMin, point.sliderMax),
+                            y = dataY,
+                        )
+                    } else {
+                        point.copy(x = dataX, y = dataY)
+                    }
+                }
+                PointKind.INTERSECTION -> point
+            }
+        }
+    }
+
+    fun updatePointSlider(id: Int, value: Double) {
+        points = points.map { if (it.id == id) it.copy(x = value) else it }
+    }
+
+    fun updatePointRange(id: Int, min: Double, max: Double, step: Double) {
+        points = points.map {
+            if (it.id != id) {
+                it
+            } else {
+                it.copy(
+                    sliderMin = min,
+                    sliderMax = max,
+                    sliderStep = step,
+                    x = it.x.coerceIn(min, max),
+                )
+            }
+        }
+    }
+
+    fun togglePointTangent(id: Int) {
+        points = points.map { if (it.id == id) it.copy(showTangent = !it.showTangent) else it }
+    }
+
+    fun addPrecisePoint(curveId: Int, x: Double) {
+        val fn = functions.firstOrNull { it.id == curveId } ?: return
+        val def = runCatching { parseCurve(fn.mode, fn.expr) }.getOrNull() as? CurveDef.Explicit ?: return
+        val y = def.f.eval(x, paramsMap)
+        if (!y.isFinite()) {
+            toolHint = "这个 x 处没有定义"
+            return
+        }
+        addGraphPoint(SnapResult(x, y, PointKind.ON_CURVE, curveId = curveId))
+    }
+
+    // 动点演示：在滑块范围里来回走。每帧从 rememberUpdatedState 拿当前值，
+    // 不会因为点列表每帧更新而重启
+    val latestPoints by rememberUpdatedState(points)
+    LaunchedEffect(playingPointId) {
+        val id = playingPointId
+        if (id == 0) return@LaunchedEffect
+        var direction = 1.0
+        var value = latestPoints.firstOrNull { it.id == id }?.x ?: return@LaunchedEffect
+        var lastFrame = withFrameNanos { it }
+        while (true) {
+            val point = latestPoints.firstOrNull { it.id == id } ?: break
+            if (point.kind != PointKind.ON_CURVE) break
+            val lo = point.sliderMin
+            val hi = point.sliderMax
+            if (hi <= lo) break
+            val now = withFrameNanos { it }
+            val seconds = ((now - lastFrame) / 1_000_000_000.0).coerceIn(0.0, 0.1)
+            lastFrame = now
+            // 用户刚拖过滑块：新位置优先，接着从那里走
+            if (abs(point.x - value) > (hi - lo) * 0.25) value = point.x
+            value += direction * (hi - lo) / 6.0 * seconds
+            if (value >= hi) { value = hi; direction = -1.0 }
+            if (value <= lo) { value = lo; direction = 1.0 }
+            points = points.map { if (it.id == id) it.copy(x = value) else it }
+        }
+    }
+    // 离开作图页签就停下，别在函数页签里继续改点
+    LaunchedEffect(activeTab) {
+        if (activeTab != MathTab.DRAWING) playingPointId = 0
+    }
+
     fun addFunction() {
         if (functions.size >= MAX_CURVES) return
         // 用现有最大 id + 1：nextId 只活在内存里，进程被回收后从 0 重来，
@@ -376,6 +604,15 @@ fun MathScreen(onBack: () -> Unit) {
         if (functions.size <= 1) return
         val remaining = functions.filterNot { it.id == id }
         functions = remaining
+        // 依附在这条曲线上的点一起删掉，否则会变成永远「未定义」的孤儿
+        val removedPointIds = points
+            .filter { it.curveId == id || it.curveBId == id }
+            .mapTo(HashSet()) { it.id }
+        if (removedPointIds.isNotEmpty()) {
+            points = points.filterNot { it.id in removedPointIds }
+            if (selectedPointId in removedPointIds) selectedPointId = 0
+            if (playingPointId in removedPointIds) playingPointId = 0
+        }
         if (selectedId == id) selectFunction(remaining.first().id)
     }
 
@@ -385,7 +622,7 @@ fun MathScreen(onBack: () -> Unit) {
             TopAppBar(
                 title = {
                     Column {
-                        Text("函数编辑器")
+                        Text("函数编辑器", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             text = if (functions.size > 1) {
                                 "${functions.size} 条曲线 · 同一坐标系"
@@ -394,6 +631,8 @@ fun MathScreen(onBack: () -> Unit) {
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 },
@@ -402,8 +641,16 @@ fun MathScreen(onBack: () -> Unit) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
                     }
                 },
-                // 右上角绘图设置：开关网格与交点坐标
+                // 子页签挪到设置左侧，按内容取宽；右边仍是绘图设置
                 actions = {
+                    EditorTabs(
+                        selected = activeTab,
+                        pointCount = points.size,
+                        onSelect = { tab ->
+                            activeTab = tab
+                            toolHint = null
+                        },
+                    )
                     IconButton(onClick = { showPlotSettings = true }) {
                         Icon(Icons.Filled.Settings, contentDescription = "绘图设置")
                     }
@@ -438,6 +685,7 @@ fun MathScreen(onBack: () -> Unit) {
                     selectedIndex = selectedIndex,
                     editor = editor,
                     params = params,
+                    points = points,
                     editing = editorFocused,
                     autoFocus = focusOnSwitch,
                     onEditorChange = { value -> applyEditor(selected.id, value) },
@@ -448,6 +696,15 @@ fun MathScreen(onBack: () -> Unit) {
                     onDelete = ::removeFunction,
                     onAdd = ::addFunction,
                     onOpenDomain = { domainDialogFor = selected.id },
+                    onShowPoints = { fnId ->
+                        // 从函数列表直接跳到作图页签，选中依附在这条曲线上的第一个点
+                        val first = points.firstOrNull { it.curveId == fnId || it.curveBId == fnId }
+                        if (first != null) {
+                            selectedPointId = first.id
+                            activeTab = MathTab.DRAWING
+                            toolHint = null
+                        }
+                    },
                     onChar = { token -> applyEdit(MathEdit.insert(editor.text, editor.selection, token)) },
                     onOperator = { op -> applyEdit(MathEdit.insertOperator(editor.text, editor.selection, op)) },
                     onFunction = { name -> applyEdit(MathEdit.insertFunction(editor.text, editor.selection, name)) },
@@ -468,6 +725,16 @@ fun MathScreen(onBack: () -> Unit) {
                     legend = legend,
                     showGrid = showGrid,
                     showIntersections = showIntersections,
+                    points = resolvedPoints,
+                    selectedPointId = selectedPointId,
+                    showPointCoords = showPointCoords,
+                    drawingMode = activeTab == MathTab.DRAWING,
+                    tool = pointTool,
+                    onTapPoint = { id -> selectedPointId = id; toolHint = null },
+                    onTapCanvas = { x, y ->
+                        if (pointTool != PointTool.SELECT) createPointAt(x, y)
+                    },
+                    onDragPoint = ::dragPoint,
                     onPan = { dx, dy, w, h ->
                         xCenter -= dx / w * xSpan
                         yCenter += dy / h * (xSpan * aspect)
@@ -486,16 +753,54 @@ fun MathScreen(onBack: () -> Unit) {
                 )
             }
 
+            val pointPanel: @Composable (Modifier) -> Unit = { panelModifier ->
+                PointPanel(
+                    tool = pointTool,
+                    onToolChange = { pointTool = it; toolHint = null },
+                    points = points,
+                    resolved = resolvedPoints,
+                    curves = pointCurveOptions,
+                    curveLabels = pointCurveLabels,
+                    selectedId = selectedPointId,
+                    playingId = playingPointId,
+                    coordinateSpan = minOf(xSpan, xSpan * aspect),
+                    hint = toolHint,
+                    onSelect = { selectedPointId = it },
+                    onToggleVisible = { id ->
+                        points = points.map {
+                            if (it.id == id) it.copy(visible = !it.visible) else it
+                        }
+                    },
+                    onDelete = ::deletePoint,
+                    onSlider = ::updatePointSlider,
+                    onRange = ::updatePointRange,
+                    onToggleTangent = ::togglePointTangent,
+                    onTogglePlay = { id -> playingPointId = if (playingPointId == id) 0 else id },
+                    onPrecisePoint = ::addPrecisePoint,
+                    modifier = panelModifier,
+                )
+            }
+
             if (wide) {
                 Row(modifier = Modifier.fillMaxSize()) {
-                    editorPanel(Modifier.width(panelWidth).fillMaxHeight())
+                    if (activeTab == MathTab.FUNCTIONS) {
+                        editorPanel(Modifier.width(panelWidth).fillMaxHeight())
+                    } else {
+                        pointPanel(Modifier.width(panelWidth).fillMaxHeight())
+                    }
                     VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     plotPane(Modifier.weight(1f).fillMaxHeight())
                 }
             } else {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    plotPane(Modifier.fillMaxWidth().height(240.dp))
-                    editorPanel(Modifier.fillMaxWidth().weight(1f))
+                    if (activeTab == MathTab.FUNCTIONS) {
+                        plotPane(Modifier.fillMaxWidth().height(240.dp))
+                        editorPanel(Modifier.fillMaxWidth().weight(1f))
+                    } else {
+                        // 作图时画布优先：面板限高，剩下全给图像
+                        plotPane(Modifier.fillMaxWidth().weight(1f))
+                        pointPanel(Modifier.fillMaxWidth().heightIn(max = 300.dp))
+                    }
                 }
             }
         }
@@ -528,6 +833,20 @@ fun MathScreen(onBack: () -> Unit) {
                         onCheckedChange = { showAxisIntersections = it },
                         enabled = showIntersections,
                         nested = true,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    PlotToggleRow(
+                        title = "显示点的坐标",
+                        subtitle = "作图页签里标出的点，坐标直接写在图像上",
+                        checked = showPointCoords,
+                        onCheckedChange = { showPointCoords = it },
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    PlotToggleRow(
+                        title = "自动吸附",
+                        subtitle = "描点时自动贴到交点、曲线与网格刻度",
+                        checked = enableSnap,
+                        onCheckedChange = { enableSnap = it },
                     )
                 }
             },
@@ -588,6 +907,7 @@ private fun EditorPanel(
     selectedIndex: Int,
     editor: TextFieldValue,
     params: List<ParamDef>,
+    points: List<GraphPoint>,
     editing: Boolean,
     autoFocus: Boolean,
     onEditorChange: (TextFieldValue) -> Unit,
@@ -598,6 +918,7 @@ private fun EditorPanel(
     onDelete: (Int) -> Unit,
     onAdd: () -> Unit,
     onOpenDomain: () -> Unit,
+    onShowPoints: (Int) -> Unit,
     onChar: (String) -> Unit,
     onOperator: (String) -> Unit,
     onFunction: (String) -> Unit,
@@ -648,8 +969,10 @@ private fun EditorPanel(
                     hasError = fn.expr.isNotBlank() &&
                         runCatching { parseCurve(fn.mode, fn.expr) }.isFailure,
                     canDelete = functions.size > 1,
+                    attachedPoints = points.filter { it.curveId == fn.id || it.curveBId == fn.id },
                     onSelect = { onSelect(fn.id) },
                     onToggleVisible = { onToggleVisible(fn.id) },
+                    onShowPoints = { onShowPoints(fn.id) },
                     onDelete = { onDelete(fn.id) },
                 )
             }
@@ -777,7 +1100,8 @@ private fun EditorPanel(
 private val handleHitRadius = 12.dp
 
 /**
- * 一条曲线占一行：颜色点（点一下切换显隐）+ 编号 + 表达式预览 + 定义域小字 + 错误标记 + 删除。
+ * 一条曲线占一行：颜色点（点一下切换显隐）+ 编号 + 表达式预览 + 定义域小字 + 错误标记
+ * + 依附点标记（点一下跳到作图页签）+ 删除。
  */
 @Composable
 private fun FunctionRow(
@@ -786,8 +1110,10 @@ private fun FunctionRow(
     selected: Boolean,
     hasError: Boolean,
     canDelete: Boolean,
+    attachedPoints: List<GraphPoint>,
     onSelect: () -> Unit,
     onToggleVisible: () -> Unit,
+    onShowPoints: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val color = Color(fn.colorArgb)
@@ -859,6 +1185,28 @@ private fun FunctionRow(
                     tint = MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(14.dp),
                 )
+            }
+            // 依附在这条曲线上的点：点一下直接跳到作图页签并选中，联动关系一眼可见
+            if (attachedPoints.isNotEmpty()) {
+                Spacer(Modifier.width(4.dp))
+                val labelText = attachedPoints.take(3).joinToString("·") { it.label } +
+                    if (attachedPoints.size > 3) "+${attachedPoints.size - 3}" else ""
+                Surface(
+                    onClick = onShowPoints,
+                    shape = RoundedCornerShape(6.dp),
+                    color = color.copy(alpha = 0.14f),
+                    modifier = Modifier.semantics {
+                        contentDescription = "查看依附在 ${fnLabel(index, fn.mode)} 上的 ${attachedPoints.size} 个点"
+                    },
+                ) {
+                    Text(
+                        text = "点 $labelText",
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                        color = if (selected) color else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                    )
+                }
             }
             IconButton(
                 onClick = onDelete,
@@ -1325,12 +1673,125 @@ private fun ErrorBar(message: String?, mode: FnMode) {
     }
 }
 
+/** 触摸位置命中的点（取最近的一个）；[includeLocked] 为 false 时跳过交点型点（它不能拖）。 */
+private fun findPointAt(
+    position: Offset,
+    points: List<ResolvedPoint>,
+    plot: PlotData,
+    canvasW: Float,
+    canvasH: Float,
+    radiusPx: Float,
+    includeLocked: Boolean,
+): Int? {
+    val xRange = (plot.xMax - plot.xMin).coerceAtLeast(1e-12)
+    val yRange = (plot.yMax - plot.yMin).coerceAtLeast(1e-12)
+    var bestId: Int? = null
+    var bestDistance = Float.MAX_VALUE
+    points.forEach { point ->
+        if (!point.visible || !point.defined) return@forEach
+        if (!includeLocked && point.kind == PointKind.INTERSECTION) return@forEach
+        val px = ((point.x - plot.xMin) / xRange * canvasW).toFloat()
+        val py = (canvasH - (point.y - plot.yMin) / yRange * canvasH).toFloat()
+        val distance = (Offset(px, py) - position).getDistance()
+        if (distance <= radiusPx && distance < bestDistance) {
+            bestDistance = distance
+            bestId = point.id
+        }
+    }
+    return bestId
+}
+
+/** 画布像素坐标 → 数据坐标。 */
+private fun screenToPlot(
+    position: Offset,
+    plot: PlotData,
+    canvasW: Float,
+    canvasH: Float,
+): Pair<Double, Double> {
+    val x = plot.xMin + position.x / canvasW * (plot.xMax - plot.xMin)
+    val y = plot.yMin + (canvasH - position.y) / canvasH * (plot.yMax - plot.yMin)
+    return x to y
+}
+
+/**
+ * 顶部子页签：函数编辑 / 作图工具。
+ *
+ * 放在标题栏右侧、设置按钮左边，宽度只由文字决定：手机上不会把标题挤掉，
+ * 平板上也不会拉成一条通栏横条。
+ */
+@Composable
+private fun EditorTabs(
+    selected: MathTab,
+    pointCount: Int,
+    onSelect: (MathTab) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .padding(end = 4.dp)
+            .height(30.dp)
+            .clip(RoundedCornerShape(9.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        EditorTabButton(
+            label = "函数",
+            active = selected == MathTab.FUNCTIONS,
+            onClick = { onSelect(MathTab.FUNCTIONS) },
+        )
+        EditorTabButton(
+            label = if (pointCount > 0) "作图 · $pointCount" else "作图",
+            active = selected == MathTab.DRAWING,
+            onClick = { onSelect(MathTab.DRAWING) },
+        )
+    }
+}
+
+@Composable
+private fun EditorTabButton(
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(7.dp))
+            .background(
+                if (active) MaterialTheme.colorScheme.surface else Color.Transparent,
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (active) {
+                MaterialTheme.colorScheme.onSurface
+            } else {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            },
+            maxLines = 1,
+        )
+    }
+}
+
 @Composable
 private fun PlotPane(
     scene: PlotScene?,
     legend: List<LegendItem>,
     showGrid: Boolean,
     showIntersections: Boolean,
+    points: List<ResolvedPoint>,
+    selectedPointId: Int,
+    showPointCoords: Boolean,
+    drawingMode: Boolean,
+    tool: PointTool,
+    onTapPoint: (Int) -> Unit,
+    onTapCanvas: (Double, Double) -> Unit,
+    onDragPoint: (Int, Double, Double) -> Unit,
     onPan: (Float, Float, Float, Float) -> Unit,
     onZoom: (Float) -> Unit,
     onReset: () -> Unit,
@@ -1342,6 +1803,14 @@ private fun PlotPane(
     val axisColor = MaterialTheme.colorScheme.outline
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
     val surfaceColor = MaterialTheme.colorScheme.surface
+    val freePointColor = MaterialTheme.colorScheme.primary
+    val pointHitRadius = with(LocalDensity.current) { 18.dp.toPx() }
+
+    // 手势协程只启动一次，读最新状态必须走 rememberUpdatedState
+    val latestScene by rememberUpdatedState(scene)
+    val latestPoints by rememberUpdatedState(points)
+    val latestDrawing by rememberUpdatedState(drawingMode)
+    val latestTool by rememberUpdatedState(tool)
 
     Box(modifier = modifier.background(surfaceColor)) {
         Canvas(
@@ -1358,11 +1827,91 @@ private fun PlotPane(
                     }
                 }
                 .pointerInput(Unit) {
-                    detectTransformGestures { _, pan, zoom, _ ->
-                        if (pan.x != 0f || pan.y != 0f) {
-                            onPan(pan.x, pan.y, size.width.toFloat(), size.height.toFloat())
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val width = size.width.toFloat()
+                        val height = size.height.toFloat()
+                        val startPlot = latestScene?.plot
+
+                        // 只有作图页签的「拖动」工具能抓住点，函数页签保持原来的纯平移缩放
+                        var dragId = if (
+                            latestDrawing && latestTool == PointTool.SELECT && startPlot != null
+                        ) {
+                            findPointAt(
+                                position = down.position,
+                                points = latestPoints,
+                                plot = startPlot,
+                                canvasW = width,
+                                canvasH = height,
+                                radiusPx = pointHitRadius,
+                                includeLocked = false,
+                            )
+                        } else {
+                            null
                         }
-                        if (zoom != 1f) onZoom(zoom)
+                        if (dragId != null) down.consume()
+
+                        var pastSlop = false
+                        var multiTouch = false
+                        var travelled = 0f
+                        var previous = down.position
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val pressed = event.changes.filter { it.pressed }
+                            if (pressed.isEmpty()) break
+                            if (pressed.size > 1) {
+                                // 第二根手指落下：放弃拖点，切回双指平移缩放
+                                multiTouch = true
+                                dragId = null
+                                val zoom = event.calculateZoom()
+                                val pan = event.calculatePan()
+                                if (zoom != 1f) onZoom(zoom)
+                                if (pan.x != 0f || pan.y != 0f) onPan(pan.x, pan.y, width, height)
+                                event.changes.forEach { if (it.positionChanged()) it.consume() }
+                                continue
+                            }
+                            val change = pressed.first()
+                            travelled += (change.position - previous).getDistance()
+                            previous = change.position
+                            if (!pastSlop && travelled > viewConfiguration.touchSlop) pastSlop = true
+                            if (pastSlop) {
+                                val plot = latestScene?.plot
+                                if (dragId != null && plot != null) {
+                                    val (dataX, dataY) = screenToPlot(change.position, plot, width, height)
+                                    onDragPoint(dragId, dataX, dataY)
+                                } else {
+                                    onPan(
+                                        change.position.x - change.previousPosition.x,
+                                        change.position.y - change.previousPosition.y,
+                                        width,
+                                        height,
+                                    )
+                                }
+                                change.consume()
+                            }
+                        }
+
+                        // 没动过就是点击：先认已有点，再交给当前工具
+                        if (!pastSlop && !multiTouch && latestDrawing) {
+                            val plot = latestScene?.plot
+                            if (plot != null) {
+                                val hit = findPointAt(
+                                    position = down.position,
+                                    points = latestPoints,
+                                    plot = plot,
+                                    canvasW = width,
+                                    canvasH = height,
+                                    radiusPx = pointHitRadius,
+                                    includeLocked = true,
+                                )
+                                if (hit != null) {
+                                    onTapPoint(hit)
+                                } else {
+                                    val (dataX, dataY) = screenToPlot(down.position, plot, width, height)
+                                    onTapCanvas(dataX, dataY)
+                                }
+                            }
+                        }
                     }
                 },
         ) {
@@ -1375,6 +1924,10 @@ private fun PlotPane(
                 surfaceColor = surfaceColor,
                 showGrid = showGrid,
                 showIntersections = showIntersections,
+                points = points,
+                selectedPointId = selectedPointId,
+                showPointCoords = showPointCoords,
+                freePointColor = freePointColor,
             )
         }
 
@@ -1649,6 +2202,10 @@ private fun DrawScope.drawPlot(
     surfaceColor: Color,
     showGrid: Boolean,
     showIntersections: Boolean,
+    points: List<ResolvedPoint>,
+    selectedPointId: Int,
+    showPointCoords: Boolean,
+    freePointColor: Color,
 ) {
     val w = size.width
     val h = size.height
@@ -1719,6 +2276,42 @@ private fun DrawScope.drawPlot(
         )
     }
 
+    // 切线：虚线，压在曲线之上、圆点之下
+    val tangentPoints = points.filter {
+        it.visible && it.defined && it.showTangent && it.tangentSlope != null
+    }
+    if (tangentPoints.isNotEmpty()) {
+        val dash = PathEffect.dashPathEffect(floatArrayOf(9.dp.toPx(), 6.dp.toPx()))
+        tangentPoints.forEach { point ->
+            val color = (point.colorArgb?.let { Color(it) } ?: freePointColor).copy(alpha = 0.55f)
+            val slope = point.tangentSlope ?: return@forEach
+            when {
+                slope.isNaN() -> {
+                    val x = px(point.x)
+                    drawLine(
+                        color = color,
+                        start = Offset(x, 0f),
+                        end = Offset(x, h),
+                        strokeWidth = 1.3.dp.toPx(),
+                        pathEffect = dash,
+                    )
+                }
+
+                slope.isFinite() -> {
+                    val startY = point.y + slope * (plot.xMin - point.x)
+                    val endY = point.y + slope * (plot.xMax - point.x)
+                    drawLine(
+                        color = color,
+                        start = Offset(0f, py(startY).coerceIn(-h * 2f, h * 3f)),
+                        end = Offset(w, py(endY).coerceIn(-h * 2f, h * 3f)),
+                        strokeWidth = 1.3.dp.toPx(),
+                        pathEffect = dash,
+                    )
+                }
+            }
+        }
+    }
+
     val labelPx = 10.sp.toPx()
     val stepPx = 12.sp.toPx()
     val axisVisibleY = 0.0 in plot.yMin..plot.yMax
@@ -1763,7 +2356,9 @@ private fun DrawScope.drawPlot(
         }
     }
 
-    // 交点：圆点 + 坐标小标签（各自最多 16 个，互相重叠时后来的省略）
+    // 交点：圆点 + 坐标小标签（各自最多 16 个，互相重叠时后来的省略）。
+    // 用户点的坐标胶囊共用这份占位表，两类标签不会叠在一起
+    val placed = mutableListOf<Rect>()
     val markedPoints = plot.intersections + plot.axisIntersections
     if (showIntersections && markedPoints.isNotEmpty()) {
         val dotRadius = 3.2.dp.toPx()
@@ -1772,7 +2367,6 @@ private fun DrawScope.drawPlot(
         val padH = 4.5.dp.toPx()
         val padV = 2.2.dp.toPx()
         val offset = 7.dp.toPx()
-        val placed = mutableListOf<Rect>()
 
         drawIntoCanvas { canvas ->
             val paint = Paint().apply {
@@ -1819,6 +2413,81 @@ private fun DrawScope.drawPlot(
                     top + padV + labelTextSize * 0.82f,
                     paint,
                 )
+            }
+        }
+    }
+
+    // 用户点：实心圆 + 字母标签 +（可关的）坐标胶囊
+    val visibleUserPoints = points.filter { it.visible && it.defined }
+    if (visibleUserPoints.isNotEmpty()) {
+        val dotRadius = 4.dp.toPx()
+        val ringWidth = 1.6.dp.toPx()
+        val labelTextSize = 11.sp.toPx()
+        val coordTextSize = 9.5.sp.toPx()
+        val padH = 4.5.dp.toPx()
+        val padV = 2.2.dp.toPx()
+        val offset = 7.dp.toPx()
+        drawIntoCanvas { canvas ->
+            val labelPaint = Paint().apply {
+                isAntiAlias = true
+                this.textSize = labelTextSize
+                isFakeBoldText = true
+            }
+            val coordPaint = Paint().apply {
+                isAntiAlias = true
+                this.textSize = coordTextSize
+                color = labelColor.toArgb()
+            }
+            visibleUserPoints.forEach { point ->
+                val cx = px(point.x)
+                val cy = py(point.y)
+                if (cx < -dotRadius || cx > w + dotRadius || cy < -dotRadius || cy > h + dotRadius) {
+                    return@forEach
+                }
+                val color = point.colorArgb?.let { Color(it) } ?: freePointColor
+                if (point.id == selectedPointId) {
+                    drawCircle(
+                        color = color.copy(alpha = 0.45f),
+                        radius = dotRadius + 4.dp.toPx(),
+                        center = Offset(cx, cy),
+                        style = Stroke(width = 1.6.dp.toPx()),
+                    )
+                }
+                // 白环把点从曲线里「抠」出来
+                drawCircle(surfaceColor, radius = dotRadius + ringWidth, center = Offset(cx, cy))
+                drawCircle(color, radius = dotRadius, center = Offset(cx, cy))
+
+                labelPaint.color = color.toArgb()
+                canvas.nativeCanvas.drawText(point.label, cx + offset, cy - offset, labelPaint)
+
+                if (showPointCoords) {
+                    val pointSpan = minOf(xRange, yRange)
+                    val text = "(${formatRangeValue(point.x, pointSpan)}, ${formatRangeValue(point.y, pointSpan)})"
+                    val textWidth = coordPaint.measureText(text)
+                    val boxW = textWidth + padH * 2
+                    val boxH = coordTextSize + padV * 2
+                    var left = cx + offset
+                    var top = cy + offset * 0.4f
+                    if (left + boxW > w - 2f) left = cx - offset - boxW
+                    if (top + boxH > h - 2f) top = cy - offset - boxH
+                    left = left.coerceIn(2f, (w - boxW - 2f).coerceAtLeast(2f))
+                    top = top.coerceIn(2f, (h - boxH - 2f).coerceAtLeast(2f))
+                    val box = Rect(left, top, left + boxW, top + boxH)
+                    if (placed.any { it.overlaps(box) }) return@forEach
+                    placed += box
+                    drawRoundRect(
+                        color = surfaceColor.copy(alpha = 0.92f),
+                        topLeft = Offset(left, top),
+                        size = Size(boxW, boxH),
+                        cornerRadius = CornerRadius(boxH / 2f),
+                    )
+                    canvas.nativeCanvas.drawText(
+                        text,
+                        left + padH,
+                        top + padV + coordTextSize * 0.82f,
+                        coordPaint,
+                    )
+                }
             }
         }
     }
