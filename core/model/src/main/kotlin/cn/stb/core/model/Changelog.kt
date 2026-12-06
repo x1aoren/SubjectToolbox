@@ -53,7 +53,7 @@ object Changelog {
      */
     val releases: List<ReleaseNote> = listOf(
         ReleaseNote(
-            versionName = "1.1.1",
+            versionName = "1.2.0",
             versionCode = 3,
             date = "2026-12-06",
             headline = "内容支持云端更新，交互示意图可由后台直接推送到平板",

@@ -40,7 +40,7 @@ android {
         minSdk = 26
         targetSdk = 34
         versionCode = 3
-        versionName = "1.1.1"
+        versionName = "1.2.0"
         buildConfigField("String", "STB_API_KEY", "\"$apiKey\"")
         // 是否跳过 HTTPS 证书校验（临时 IP 直连用），见上方 allowInsecureTls
         buildConfigField("boolean", "STB_ALLOW_INSECURE_TLS", allowInsecureTls.toString())

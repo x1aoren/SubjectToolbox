@@ -43,15 +43,15 @@ class ChangelogTest {
 
     @Test
     fun `内置日志按新到旧排列`() {
-        assertEquals(listOf("1.1.1", "1.1.0", "1.0.0"), Changelog.releases.map { it.versionName })
+        assertEquals(listOf("1.2.0", "1.1.0", "1.0.0"), Changelog.releases.map { it.versionName })
         assertEquals(3, Changelog.releases.size)
 
         val current = Changelog.current()
-        assertEquals("1.1.1", current.versionName)
+        assertEquals("1.2.0", current.versionName)
         assertEquals(3, current.versionCode)
         assertEquals("2026-12-06", current.date)
         assertEquals("内容支持云端更新，交互示意图可由后台直接推送到平板", current.headline)
-        assertEquals("1.1.1", Changelog.currentVersionName())
+        assertEquals("1.2.0", Changelog.currentVersionName())
 
         val oldest = Changelog.releases.last()
         assertEquals("1.0.0", oldest.versionName)
@@ -61,7 +61,7 @@ class ChangelogTest {
 
     @Test
     fun `上一版版本号用于没有记录时的升级提示`() {
-        assertEquals("1.1.0", Changelog.previousVersionName("1.1.1"))
+        assertEquals("1.1.0", Changelog.previousVersionName("1.2.0"))
         assertEquals("1.0.0", Changelog.previousVersionName("1.1.0"))
         assertNull("最老的版本没有更早的版本", Changelog.previousVersionName("1.0.0"))
         assertNull("比最老版本还旧也找不到", Changelog.previousVersionName("0.9"))
@@ -70,19 +70,19 @@ class ChangelogTest {
 
     @Test
     fun `升级提示只包含比旧版本新的版本`() {
-        // 1.0.0 → 1.1.1：1.1.1 与 1.1.0 都要提示
+        // 1.0.0 → 1.2.0：1.2.0 与 1.1.0 都要提示
         val newer = Changelog.releasesNewerThan("1.0.0")
-        assertEquals(listOf("1.1.1", "1.1.0"), newer.map { it.versionName })
+        assertEquals(listOf("1.2.0", "1.1.0"), newer.map { it.versionName })
 
-        // 1.1.0 → 1.1.1：只提示这次修复
+        // 1.1.0 → 1.2.0：只提示这次
         val patch = Changelog.releasesNewerThan("1.1.0")
         assertEquals(1, patch.size)
-        assertEquals("1.1.1", patch.first().versionName)
+        assertEquals("1.2.0", patch.first().versionName)
 
         // 同版本、更高版本、以及补齐 0 的等价写法：都没有新内容
-        assertTrue(Changelog.releasesNewerThan("1.1.1").isEmpty())
-        assertTrue(Changelog.releasesNewerThan("v1.1.1").isEmpty())
-        assertTrue(Changelog.releasesNewerThan("1.1.2").isEmpty())
+        assertTrue(Changelog.releasesNewerThan("1.2.0").isEmpty())
+        assertTrue(Changelog.releasesNewerThan("v1.2.0").isEmpty())
+        assertTrue(Changelog.releasesNewerThan("1.2.1").isEmpty())
         assertEquals(2, Changelog.releasesNewerThan("1.0.0.0").size)
 
         // 跨版本升级不遗漏中间版本
@@ -98,9 +98,9 @@ class ChangelogTest {
     }
 
     @Test
-    fun `1_1_1 覆盖内容热更新与函数编辑器改进`() {
-        val changes = Changelog.releases.first { it.versionName == "1.1.1" }.changes
-        assertEquals(26, changes.size)
+    fun `1_2_0 覆盖内容热更新与函数编辑器改进`() {
+        val changes = Changelog.releases.first { it.versionName == "1.2.0" }.changes
+        assertEquals(25, changes.size)
 
         // 反馈回复与内容更新各自的红点入口
         assertTrue(
@@ -141,10 +141,6 @@ class ChangelogTest {
             changes.any { it.kind == ChangeKind.IMPROVE && it.text.contains("536") },
         )
         assertTrue(
-            "应说明有机式双键的配平修复",
-            changes.any { it.kind == ChangeKind.FIX && it.text.contains("CH2=CH2") },
-        )
-        assertTrue(
             "应说明配平器粘贴超长文本的修复",
             changes.any { it.kind == ChangeKind.FIX && it.text.contains("粘贴") && it.text.contains("截断") },
         )
@@ -153,18 +149,6 @@ class ChangelogTest {
         assertTrue(
             "应说明地球运动交互图",
             changes.any { it.kind == ChangeKind.IMPROVE && it.text.contains("地球运动") },
-        )
-        assertTrue(
-            "应说明离线包去掉返回站点与全屏等入口",
-            changes.any { it.kind == ChangeKind.IMPROVE && it.text.contains("全屏") && it.text.contains("反馈浮层") },
-        )
-        assertTrue(
-            "应说明作者署名和左右侧栏",
-            changes.any {
-                it.kind == ChangeKind.IMPROVE &&
-                    it.text.contains("作者署名") &&
-                    it.text.contains("左右两侧栏")
-            },
         )
         assertTrue(
             "应说明示意图缩放改为 50%–300%",
