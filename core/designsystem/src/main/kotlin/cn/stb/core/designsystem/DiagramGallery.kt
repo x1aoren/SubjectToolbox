@@ -119,9 +119,12 @@ fun mergeDiagrams(
             contentPath = item.path,
             tag = item.tag,
             keywords = item.keywords,
-            // 云端用相同 id 覆盖内置图时，没单独指定 managedId 就沿用内置的，
-            // 否则覆盖一次后这张图就不再受原来的后台开关控制
-            managedId = item.managedId.ifBlank { builtInById[item.id]?.managedId.orEmpty() },
+            // 云端用相同 id 覆盖内置图时沿用内置的固定开关；
+            // 其余云端图用 content.diagram.<id>，与后台生成的开关 id 保持一致
+            managedId = item.managedId.ifBlank {
+                builtInById[item.id]?.managedId?.takeIf { it.isNotBlank() }
+                    ?: "content.diagram.${item.id}"
+            },
             fromCloud = true,
             kind = item.kind,
         )
