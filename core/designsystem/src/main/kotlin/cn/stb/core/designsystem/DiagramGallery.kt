@@ -261,8 +261,9 @@ private fun DiagramCard(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = cardContainerColor(),
+        border = BorderStroke(1.dp, cardBorderColor()),
+        shadowElevation = cardElevation(),
     ) {
         Row(
             modifier = Modifier
@@ -320,16 +321,17 @@ private fun DiagramCard(
 
 @Composable
 private fun EntryTag(text: String, accent: Color) {
+    val tint = accent.accentOnSurface()
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
-            .background(accent.copy(alpha = 0.12f))
+            .background(tint.copy(alpha = 0.12f))
             .padding(horizontal = 8.dp, vertical = 2.dp),
     ) {
         Text(
             text = text,
             style = MaterialTheme.typography.labelSmall,
-            color = accent,
+            color = tint,
         )
     }
 }

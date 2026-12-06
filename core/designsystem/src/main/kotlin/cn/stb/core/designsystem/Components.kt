@@ -71,16 +71,17 @@ fun GlyphBadge(
     size: Dp = 44.dp,
     modifier: Modifier = Modifier,
 ) {
+    val tint = accent.accentOnSurface()
     Box(
         modifier = modifier
             .size(size)
             .clip(RoundedCornerShape(size * 0.3f))
-            .background(accent.copy(alpha = 0.13f)),
+            .background(tint.copy(alpha = 0.13f)),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = glyph,
-            color = accent,
+            color = tint,
             fontSize = (size.value * 0.40f).sp,
             fontWeight = FontWeight.Medium,
         )
@@ -100,17 +101,18 @@ fun IconBadge(
     size: Dp = 44.dp,
     modifier: Modifier = Modifier,
 ) {
+    val tint = accent.accentOnSurface()
     Box(
         modifier = modifier
             .size(size)
             .clip(RoundedCornerShape(size * 0.3f))
-            .background(accent.copy(alpha = 0.13f)),
+            .background(tint.copy(alpha = 0.13f)),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             painter = icon,
             contentDescription = null,
-            tint = accent,
+            tint = tint,
             modifier = Modifier.size(size * 0.48f),
         )
     }
@@ -191,22 +193,24 @@ fun ToolCard(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
+    val accentTint = accent.accentOnSurface()
     Surface(
         onClick = onClick,
         modifier = modifier.heightIn(min = 64.dp),
         shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = cardContainerColor(),
+        border = BorderStroke(1.dp, cardBorderColor()),
+        shadowElevation = cardElevation(),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .alpha(if (enabled) 1f else DISABLED_CARD_ALPHA)
-                .padding(start = 12.dp, end = 2.dp, top = 8.dp, bottom = 8.dp),
+                .padding(start = 12.dp, end = 2.dp, top = Spacing.Sm, bottom = Spacing.Sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ToolBadge(spec = spec, accent = accent, size = 40.dp)
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(Spacing.Md))
             Row(
                 modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
@@ -224,7 +228,7 @@ fun ToolCard(
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 if (!enabled) {
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(Spacing.Sm))
                     DisabledBadge()
                 }
             }
@@ -232,7 +236,7 @@ fun ToolCard(
                 Icon(
                     imageVector = Icons.Filled.Star,
                     contentDescription = if (pinned) "取消置顶" else "置顶到我的常用",
-                    tint = if (pinned) accent else MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
+                    tint = if (pinned) accentTint else MaterialTheme.colorScheme.outline,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -256,6 +260,7 @@ fun SectionHeader(
     // 不会出现文字放大、图标原地不动的错位。
     val titleSize = MaterialTheme.typography.titleMedium.fontSize
     val iconSize = if (titleSize.isSp) (titleSize.value * 1.05f).dp else 17.dp
+    val barColor = accent.accentOnSurface()
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -265,17 +270,17 @@ fun SectionHeader(
             modifier = Modifier
                 .size(width = 3.dp, height = 15.dp)
                 .clip(RoundedCornerShape(2.dp))
-                .background(accent),
+                .background(barColor),
         )
-        Spacer(Modifier.width(8.dp))
+        Spacer(Modifier.width(Spacing.Sm))
         if (icon != null) {
             Icon(
                 painter = painterResource(icon.resId()),
                 contentDescription = null,
-                tint = accent,
+                tint = barColor,
                 modifier = Modifier.size(iconSize),
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(Spacing.Sm))
         }
         Text(
             text = title,
@@ -283,7 +288,7 @@ fun SectionHeader(
             color = MaterialTheme.colorScheme.onSurface,
         )
         if (count != null) {
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(Spacing.Sm))
             Text(
                 text = count.toString(),
                 style = MaterialTheme.typography.bodySmall,

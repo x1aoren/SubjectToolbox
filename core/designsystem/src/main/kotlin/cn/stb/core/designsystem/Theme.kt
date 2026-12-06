@@ -7,7 +7,9 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
@@ -81,14 +83,21 @@ fun schemeFromSeed(seedArgb: Long, dark: Boolean): ColorScheme {
             secondaryContainer = hueTone(h, s * 0.3f, 0.28f),
             onSecondaryContainer = hueTone(h, s * 0.25f, 0.90f),
             tertiary = hueTone((h + 40f) % 360f, s * 0.4f, 0.72f),
-            background = Color(0xFF131412),
+            // 背景压暗、卡片提亮：原先 surface 与 background 只差 1.07:1，
+            // 卡片几乎糊在背景里；现在卡片用 #24251F，边框用 3:1 的 #6F7068 级别。
+            background = Color(0xFF0F100E),
             onBackground = Color(0xFFE6E5DF),
-            surface = Color(0xFF1A1B18),
+            surface = Color(0xFF24251F),
             onSurface = Color(0xFFE6E5DF),
-            surfaceVariant = Color(0xFF2A2B27),
+            surfaceVariant = Color(0xFF2E2F28),
             onSurfaceVariant = Color(0xFFC6C5BC),
-            outline = Color(0xFF8E8F86),
-            outlineVariant = Color(0xFF3B3C36),
+            surfaceContainerLowest = Color(0xFF141510),
+            surfaceContainerLow = Color(0xFF1C1D18),
+            surfaceContainer = Color(0xFF24251F),
+            surfaceContainerHigh = Color(0xFF2E2F28),
+            surfaceContainerHighest = Color(0xFF383931),
+            outline = Color(0xFF6F7068),
+            outlineVariant = Color(0xFF4A4B43),
             error = Color(0xFFF2B8B5),
             onError = Color(0xFF601410),
             errorContainer = Color(0xFF8C1D18),
@@ -111,6 +120,11 @@ fun schemeFromSeed(seedArgb: Long, dark: Boolean): ColorScheme {
             onSurface = Color(0xFF1B1C19),
             surfaceVariant = Color(0xFFF2F1EA),
             onSurfaceVariant = Color(0xFF5D5E57),
+            surfaceContainerLowest = Color(0xFFFFFFFF),
+            surfaceContainerLow = Color(0xFFF9F8F4),
+            surfaceContainer = Color(0xFFF2F1EA),
+            surfaceContainerHigh = Color(0xFFECEAE3),
+            surfaceContainerHighest = Color(0xFFE5E3DB),
             outline = Color(0xFF8C8D85),
             outlineVariant = Color(0xFFDFDED6),
             error = Color(0xFFB3261E),
@@ -146,6 +160,14 @@ private fun Typography.scaled(scale: Float): Typography = Typography(
     labelSmall = labelSmall.scaled(scale),
 )
 
+/**
+ * 当前是否深色。
+ *
+ * 模板里没有 Colors 的 `isLight`，而很多地方（卡片底色、学科色提亮）需要知道
+ * "现在是深色吗"，用 CompositionLocal 传一次比每个组件自己算一次更省。
+ */
+val LocalIsDarkTheme = staticCompositionLocalOf { false }
+
 @Composable
 fun SubjectToolboxTheme(theme: ThemePref, content: @Composable () -> Unit) {
     val dark = when (theme.darkMode) {
@@ -156,5 +178,7 @@ fun SubjectToolboxTheme(theme: ThemePref, content: @Composable () -> Unit) {
     val scheme = remember(theme.seedArgb, dark) { schemeFromSeed(theme.seedArgb, dark) }
     val typography = remember(theme.fontScale) { Typography().scaled(theme.fontScale) }
 
-    MaterialTheme(colorScheme = scheme, typography = typography, content = content)
+    CompositionLocalProvider(LocalIsDarkTheme provides dark) {
+        MaterialTheme(colorScheme = scheme, typography = typography, content = content)
+    }
 }

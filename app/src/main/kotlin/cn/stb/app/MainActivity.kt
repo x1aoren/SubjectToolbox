@@ -42,8 +42,16 @@ class MainActivity : ComponentActivity() {
                 DarkMode.DARK -> true
             }
 
-            // 系统状态栏的图标明暗跟着应用内的深浅色走，否则强制深色时状态栏会看不见
+            // 状态栏 / 导航栏的底色和图标明暗都必须跟着「应用内」的深浅色走。
+            // 只改图标明暗是不够的：themes.xml 里的 statusBarColor 跟的是系统资源，
+            // 系统浅色 + 应用内强制深色时会出现浅色底 + 浅色图标（顶部一条白带）。
             SideEffect {
+                val barColor = if (dark) 0xFF0F100E.toInt() else 0xFFFAFAF7.toInt()
+                @Suppress("DEPRECATION")
+                run {
+                    window.statusBarColor = barColor
+                    window.navigationBarColor = barColor
+                }
                 WindowCompat.getInsetsController(window, window.decorView).apply {
                     isAppearanceLightStatusBars = !dark
                     isAppearanceLightNavigationBars = !dark
