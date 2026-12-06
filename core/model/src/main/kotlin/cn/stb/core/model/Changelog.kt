@@ -56,7 +56,7 @@ object Changelog {
             versionName = "1.2.0",
             versionCode = 3,
             date = "2026-12-06",
-            headline = "内容支持云端更新，交互示意图可由后台直接推送到平板",
+            headline = "UI 全面优化升级！函数编辑器再次更新，向几何画板靠近。新增古代汉语词典等。",
             changes = listOf(
                 ChangeItem(
                     ChangeKind.NEW,
