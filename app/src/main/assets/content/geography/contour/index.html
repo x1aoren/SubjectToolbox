@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>等高线地形</title>
+<script>
+  if (new URLSearchParams(location.search).get("theme") === "dark") {
+    document.documentElement.classList.add("dark");
+  }
+</script>
+<link rel="stylesheet" href="/content/wedulab/assets/index-DSYFP3J2.css">
+<link rel="stylesheet" href="/content/wedulab/assets/LanguageSwitcher-G8ZoNuu-.css">
+<link rel="stylesheet" href="/content/wedulab/assets/Page-CG5tchqK.css">
+<style>
+  /* 离线包里没有站内首页：返回入口、语言切换、全屏和反馈浮层都去掉 */
+  #top .back,.topl .back{display:none!important}
+  #bFull{display:none!important}
+  .language-switcher,.language-menu{display:none!important}
+  .feedback-trigger,.feedback-dialog{display:none!important}
+  .wl-status__link{display:none!important}
+  #root > div[aria-hidden="true"]{display:none!important}
+  /* 平板没有实体键盘，按键提示不显示 */
+  .navf,#app kbd{display:none!important}
+  /* 侧栏收窄，给三维山体多留一点宽度 */
+  @media(min-width:1181px){
+    body:not(.classroom) #app{grid-template-columns:172px minmax(0,1fr) 320px!important}
+    #top{gap:14px;padding:0 16px}
+    #nav .navh,#nav .ni{padding-left:16px;padding-right:10px}
+    #lesson{padding:22px 20px 18px}
+  }
+  @media(min-width:901px) and (max-width:1180px){
+    body:not(.classroom) #app{grid-template-columns:150px minmax(0,1fr) 296px!important}
+    #top{gap:10px;padding:0 12px}
+    #top .brand span{display:none}
+    #nav .navh,#nav .ni{padding-left:14px;padding-right:8px}
+    #lesson{padding:18px 14px}
+  }
+  /* WebView 里 html/body 的高度会算成 0，用视口定位的 #root 兜底 */
+  html,body{height:100%;margin:0}
+  #root{position:fixed;inset:0;width:auto;height:auto}
+  #app{height:100%!important;min-height:0}
+</style>
+</head>
+<body>
+<div id="root" class="min-h-screen w-full"></div>
+<div id="wl-fallback" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:32px;font:15px/1.8 sans-serif;color:#9fb3c8;background:#070b12;text-align:center">
+  页面没有正常启动，请更新系统的 Android System WebView 后重试。
+</div>
+<script>
+  window.__WEDULAB_ROUTE__ = "/labs/contour";
+  try {
+    Object.defineProperty(navigator, "language", { get: function () { return "zh-CN"; } });
+    Object.defineProperty(navigator, "languages", { get: function () { return ["zh-CN"]; } });
+  } catch (e) {}
+  (function () {
+    function tidy() {
+      var drop = document.querySelectorAll(".navf,#app kbd");
+      for (var i = 0; i < drop.length; i++) drop[i].remove();
+      var nodes = document.querySelectorAll("[title]");
+      for (var j = 0; j < nodes.length; j++) {
+        var t = nodes[j].getAttribute("title");
+        var next = t && t.replace(/\s*[（(][^()（）]{1,12}[)）]\s*$/, "");
+        if (next !== t) nodes[j].setAttribute("title", next);
+      }
+    }
+    tidy();
+    new MutationObserver(tidy).observe(document.documentElement, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ["title"]
+    });
+  })();
+  setTimeout(function () {
+    var root = document.getElementById("root");
+    if (root && root.children.length === 0) {
+      document.getElementById("wl-fallback").style.display = "flex";
+    }
+  }, 8000);
+</script>
+<script type="module" src="/content/wedulab/assets/index-tBqfIJMJ.js"></script>
+</body>
+</html>

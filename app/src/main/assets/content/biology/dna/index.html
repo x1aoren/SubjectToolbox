@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>DNA 结构与基因表达</title>
+<script>
+  if (new URLSearchParams(location.search).get("theme") === "dark") {
+    document.documentElement.classList.add("dark");
+  }
+</script>
+<link rel="stylesheet" href="/content/wedulab/assets/index-DSYFP3J2.css">
+<link rel="stylesheet" href="/content/wedulab/assets/LanguageSwitcher-G8ZoNuu-.css">
+<link rel="stylesheet" href="/content/wedulab/assets/Page-CLMNJApU.css">
+<style>
+  /* 离线包里没有站内首页：返回入口、语言切换、全屏和反馈浮层都去掉 */
+  #top .back,.topl .back{display:none!important}
+  #bFull{display:none!important}
+  .language-switcher,.language-menu{display:none!important}
+  .feedback-trigger,.feedback-dialog{display:none!important}
+  .wl-status__link{display:none!important}
+  #root > div[aria-hidden="true"]{display:none!important}
+  /* 平板没有实体键盘，按键提示不显示 */
+  .navf,#app kbd{display:none!important}
+  /* 平板尺寸下收一收讲解与参数面板，舞台留白更多 */
+  @media(min-width:901px) and (max-width:1500px){
+    .topl{left:26px;top:22px;gap:14px}
+    .chapters{left:26px;top:60px}
+    #chapter{left:26px;bottom:26px;width:min(400px,calc(100vw - 52px))}
+    #lTitle{font-size:42px}
+    #lTitle.long{font-size:34px}
+    #chapter #lesson{font-size:13px;max-height:calc(100vh - 380px)}
+    #hud{width:300px;right:22px;top:20px;bottom:64px}
+    #ops{left:26px}
+    .rp-toggle{right:324px}
+  }
+  @media(min-width:901px) and (max-width:1100px){
+    #chapter{width:340px}
+    #lTitle{font-size:36px}
+    #hud{width:274px;right:16px}
+    .rp-toggle{right:298px}
+  }
+  /* WebView 里 html/body 的高度会算成 0，用视口定位的 #root 兜底 */
+  html,body{height:100%;margin:0}
+  #root{position:fixed;inset:0;width:auto;height:auto}
+  #app{height:100%!important;min-height:0}
+</style>
+</head>
+<body>
+<div id="root" class="min-h-screen w-full"></div>
+<div id="wl-fallback" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:32px;font:15px/1.8 sans-serif;color:#9fb3c8;background:#070b12;text-align:center">
+  页面没有正常启动，请更新系统的 Android System WebView 后重试。
+</div>
+<script>
+  window.__WEDULAB_ROUTE__ = "/labs/dna";
+  try {
+    Object.defineProperty(navigator, "language", { get: function () { return "zh-CN"; } });
+    Object.defineProperty(navigator, "languages", { get: function () { return ["zh-CN"]; } });
+  } catch (e) {}
+  (function () {
+    function tidy() {
+      var drop = document.querySelectorAll(".navf,#app kbd");
+      for (var i = 0; i < drop.length; i++) drop[i].remove();
+      var nodes = document.querySelectorAll("[title]");
+      for (var j = 0; j < nodes.length; j++) {
+        var t = nodes[j].getAttribute("title");
+        var next = t && t.replace(/\s*[（(][^()（）]{1,12}[)）]\s*$/, "");
+        if (next !== t) nodes[j].setAttribute("title", next);
+      }
+    }
+    tidy();
+    new MutationObserver(tidy).observe(document.documentElement, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ["title"]
+    });
+  })();
+  setTimeout(function () {
+    var root = document.getElementById("root");
+    if (root && root.children.length === 0) {
+      document.getElementById("wl-fallback").style.display = "flex";
+    }
+  }, 8000);
+</script>
+<script type="module" src="/content/wedulab/assets/index-tBqfIJMJ.js"></script>
+</body>
+</html>

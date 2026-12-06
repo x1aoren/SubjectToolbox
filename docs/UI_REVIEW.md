@@ -586,5 +586,28 @@ SideEffect {
 
 验证：`:app:assembleDebug` 通过；模拟器上实测示意图索引 2×2 网格对齐正常、反馈页签在内容区且刷新只在「我的」出现、诗词正文限宽居中。反馈页在模拟器里显示"网络异常"是因为本地 dev API 没起，不是本次改动。
 
+---
+
+## 11. 第四批实施记录（2026-12-06）
+
+公告浮窗继续保留原交互（右下角浮窗 +「知道了 / 不再提示」），未做自动消失或内联化。
+
+| 文件 | 改动 |
+| --- | --- |
+| `Theme.kt` | `Typography.cjkAdjusted()` 正式接入 `SubjectToolboxTheme`：正文行高约 1.5×、中文标题/正文字距归零、小字字距 0.2sp；字号缩放仍叠加在修订后的基线上 |
+| `HomeScreen.kt` | 搜索无匹配时补 `EmptyState`（带关键词、清空搜索动作），不再只剩一片空白；公告浮窗代码未动 |
+| `PoetryScreen.kt` | 目录选中项加 3dp 左侧色条（深色下自动提亮），不再只靠 10% 底色；书单与正文页边距改用 `Spacing` |
+| `FeedbackScreen.kt` | 提交结果 / 错误提示加 `LiveRegionMode.Polite`，读屏能播报；内容区边距改用 `Spacing` |
+| `Components.kt` | `ZoomStepper` 按钮由 36dp 提到 48dp，满足触控目标尺寸；所有内嵌 WebView 工具同步生效 |
+| `PeriodicTable.kt` / `PeriodicTableScreen.kt` | 图例改为可筛选 chip：12dp 色块 + `bodySmall` 文字；点一次高亮该类别、其余格子淡化，再点一次取消，旋屏保留状态 |
+
+### 电子教材进度条：按用户决定不做
+
+官网「在线阅读」入口实际是 `book.swf`（Adobe Flex/Flash），阅读时的底部翻页 / 页码工具条属于 Flash 播放器；Android WebView 自 4.4 起不再支持 Flash，客户端里无法直接恢复官网原工具条。按用户要求本批**不再尝试恢复进度条**，保留现有的页面加载进度条（`LinearProgressIndicator`），电子教材页本批只通过全局 `ZoomStepper` 把缩放按钮加大到 48dp。
+
+### 待人工验证
+
+中文长段落行距、搜索空态、诗词目录选中色条、反馈提交提示读屏、缩放按钮触控区、周期表图例筛选与旋屏状态。公告浮窗的手动关闭行为需确认未受影响。
+
 
 

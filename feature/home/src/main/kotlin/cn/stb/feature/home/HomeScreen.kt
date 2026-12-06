@@ -379,6 +379,24 @@ fun HomeScreen(
                     return@Column
                 }
 
+                // 搜索无匹配时，学科分区会整块消失；
+                // 若不补空态，页面只剩一条空白，看起来像搜索把工具弄丢了。
+                if (
+                    query.isNotBlank() &&
+                    shown.pinned.isEmpty() &&
+                    shown.sections.isEmpty() &&
+                    shown.recents.isEmpty()
+                ) {
+                    EmptyState(
+                        glyph = "搜",
+                        title = "没有找到“${query.trim()}”",
+                        description = "换个关键词试试，例如「函数」「词」「元素」。",
+                        actionLabel = "清空搜索",
+                        onAction = { query = "" },
+                    )
+                    return@Column
+                }
+
                 if (shown.pinned.isNotEmpty()) {
                     SectionHeader(
                         title = "我的常用",

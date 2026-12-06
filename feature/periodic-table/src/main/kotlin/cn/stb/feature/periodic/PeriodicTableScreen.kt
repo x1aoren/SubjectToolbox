@@ -23,9 +23,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import cn.stb.core.data.AssetReader
 import cn.stb.core.data.ChemistryRepository
+import cn.stb.core.designsystem.Spacing
 import cn.stb.core.model.SubjectId
 import cn.stb.core.model.ToolIcon
 import cn.stb.core.model.ToolId
@@ -70,6 +70,7 @@ fun PeriodicTableScreen(
 
     // 只存原子序数：屏幕旋转或进程重建后，重新按 z 找到元素，不用把整个数据类塞进 Bundle
     var selectedZ by rememberSaveable { mutableStateOf<Int?>(null) }
+    var legendCategory by rememberSaveable { mutableStateOf<String?>(null) }
     val selected = selectedZ?.let { z -> elements.firstOrNull { it.z == z } }
 
     // 滚动位置放在这一层：进元素档案再返回时，周期表不会跳回左上角
@@ -125,10 +126,15 @@ fun PeriodicTableScreen(
                 elements = elements,
                 onSelect = { selectedZ = it.z },
                 modifier = Modifier.weight(1f),
+                highlightedCategory = legendCategory,
                 horizontalScroll = tableHorizontalScroll,
                 verticalScroll = tableVerticalScroll,
             )
-            CategoryLegend(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+            CategoryLegend(
+                selectedCategory = legendCategory,
+                onSelectCategory = { legendCategory = it },
+                modifier = Modifier.padding(horizontal = Spacing.Lg, vertical = Spacing.Sm),
+            )
         }
     }
 }

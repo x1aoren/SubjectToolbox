@@ -47,6 +47,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -176,7 +179,12 @@ fun FeedbackScreen(onBack: () -> Unit) {
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 modifier = Modifier.widthIn(max = 860.dp).fillMaxWidth(),
-                contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 32.dp),
+                contentPadding = PaddingValues(
+                    start = Spacing.Xl,
+                    end = Spacing.Xl,
+                    top = Spacing.Sm,
+                    bottom = Spacing.Xl,
+                ),
                 verticalArrangement = Arrangement.spacedBy(Spacing.Md),
             ) {
                 // 页签从顶栏挪到内容区顶部：顶栏只放页面标题与返回，
@@ -302,6 +310,9 @@ fun FeedbackScreen(onBack: () -> Unit) {
                                     formMessage,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.semantics {
+                                        liveRegion = LiveRegionMode.Polite
+                                    },
                                 )
                             }
                         }

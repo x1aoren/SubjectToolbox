@@ -1,5 +1,6 @@
 package cn.stb.feature.geography
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -14,6 +15,8 @@ import cn.stb.core.designsystem.HtmlDiagramScreen
 import cn.stb.core.designsystem.ImageDiagramScreen
 import cn.stb.core.designsystem.mergeDiagrams
 import cn.stb.core.model.AppGraph
+import cn.stb.core.model.AppSettings
+import cn.stb.core.model.DarkMode
 import cn.stb.core.model.ManagedToolIds
 import cn.stb.core.model.SubjectId
 import cn.stb.core.model.ToolIcon
@@ -27,12 +30,13 @@ class GeographyDiagramToolProvider : ToolProvider {
         id = ToolId("geography.diagram"),
         subjectId = SubjectId("geography"),
         title = "交互示意图",
-        summary = "地球运动 · 昼夜四季与太阳高度",
+        summary = "地球运动 · 大气环流 · 等高线 · 流水地貌",
         glyph = "图",
         icon = ToolIcon.ORBIT,
         keywords = listOf(
             "地理", "地球", "自转", "公转", "地轴", "黄赤交角", "晨昏线",
-            "昼夜交替", "昼夜长短", "太阳直射点", "正午太阳高度", "四季", "示意图",
+            "昼夜交替", "昼夜长短", "太阳直射点", "正午太阳高度", "四季",
+            "大气环流", "季风", "等高线", "流水地貌", "示意图",
         ),
     )
 
@@ -58,6 +62,42 @@ private val GEOGRAPHY_DIAGRAMS = listOf(
         ),
         managedId = ManagedToolIds.GEOGRAPHY_EARTH_ROTATION,
     ),
+    DiagramEntry(
+        id = "atmos",
+        title = "大气环流与季风",
+        summary = "三维地球上的三圈环流、气压带风带季节移动、东亚与南亚季风及海陆风热力环流",
+        glyph = "环",
+        tag = "必修一",
+        contentPath = "content/geography/atmos/index.html",
+        keywords = listOf(
+            "大气环流", "三圈环流", "气压带", "风带", "季风", "东亚季风", "南亚季风",
+            "海陆风", "热力环流", "科里奥利力", "地转偏向力", "副热带高压",
+        ),
+    ),
+    DiagramEntry(
+        id = "contour",
+        title = "等高线地形",
+        summary = "二维等高线图与三维山体联动，支持剖面线切割、水位漫淹与山脊山谷鞍部陡崖判读",
+        glyph = "山",
+        tag = "必修一",
+        contentPath = "content/geography/contour/index.html",
+        keywords = listOf(
+            "等高线", "地形图", "海拔", "相对高度", "山脊", "山谷", "鞍部", "陡崖",
+            "地形剖面", "等高距", "山峰", "盆地", "坡面",
+        ),
+    ),
+    DiagramEntry(
+        id = "river",
+        title = "流水地貌与水循环",
+        summary = "三维沙盘还原水循环各环节，以及河流上中下游 V 形谷、冲积扇、曲流与河口三角洲",
+        glyph = "流",
+        tag = "必修一",
+        contentPath = "content/geography/river/index.html",
+        keywords = listOf(
+            "流水地貌", "水循环", "河流", "侵蚀", "堆积", "V 形谷", "冲积扇",
+            "曲流", "牛轭湖", "三角洲", "地表径流", "下渗", "流域", "海绵城市",
+        ),
+    ),
 )
 
 private const val PARENT_ID = "geography.diagram"
@@ -65,6 +105,13 @@ private const val PARENT_ID = "geography.diagram"
 @Composable
 fun GeographyDiagramScreen(onBack: () -> Unit) {
     var openedId by rememberSaveable { mutableStateOf<String?>(null) }
+    // 深色模式跟应用设置走；系统设置只在「跟随系统」时参与判断
+    val settings by AppGraph.settings.settings.collectAsState(initial = AppSettings())
+    val dark = when (settings.theme.darkMode) {
+        DarkMode.FOLLOW_SYSTEM -> isSystemInDarkTheme()
+        DarkMode.LIGHT -> false
+        DarkMode.DARK -> true
+    }
     // 停用状态来自云端快照（含离线缓存）；这里只做展示，不额外发请求
     val cloud by AppGraph.cloud.snapshot.collectAsState()
     // 云端追加的示意图；内容更新落地后 StateFlow 变化，列表自动刷新
@@ -106,6 +153,7 @@ fun GeographyDiagramScreen(onBack: () -> Unit) {
             subtitle = opened.summary,
             pageBackground = Color(0xFF050B16),
             onBack = { openedId = null },
+            dark = dark,
         )
     }
 }

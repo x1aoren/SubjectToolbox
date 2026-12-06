@@ -1,16 +1,40 @@
 {
   "schema": 2,
-  "contentVersion": 11,
+  "contentVersion": 12,
   "versionName": "2026.12.06",
   "minAppVersionCode": 3,
-  "builtAt": "2026-12-06T11:27:02+08:00",
+  "builtAt": "2026-12-06T14:48:20+08:00",
   "notes": "内置内容基线，云端发布新版本后会被覆盖层替换",
   "datasets": [
+    {
+      "id": "biology.page.biology.atp.index.html",
+      "path": "content/biology/atp/index.html",
+      "bytes": 3606,
+      "sha256": "786a71b2b38b76602514684835825e4c7e5cbd73468a2344d22c40aa4290a095",
+      "kind": "html",
+      "version": 1
+    },
     {
       "id": "biology.diagram.cell-division",
       "path": "content/biology/cell-division.html",
       "bytes": 78114,
       "sha256": "06445c6dd2d839d0892de280586eff2e359fdc83526052d5803fd85b4e5b8e0c",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "biology.page.biology.cell.index.html",
+      "path": "content/biology/cell/index.html",
+      "bytes": 4537,
+      "sha256": "1964eb17d0ade22bfc97ab2dec19941acf64f87555d2ba4f9332753d87ca3c71",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "biology.page.biology.dna.index.html",
+      "path": "content/biology/dna/index.html",
+      "bytes": 3603,
+      "sha256": "43940cacad6c8315683cdd9e49798aac86410ca83ecbb174f164a64352fbe6fa",
       "kind": "html",
       "version": 1
     },
@@ -259,6 +283,22 @@
       "path": "content/formula/katex.min.js",
       "bytes": 273081,
       "sha256": "fa140498b8cfc8302cbe5e7cb1bdbc1f952bc38b3fa258ede09e73edbf9a74bc",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.atmos.index.html",
+      "path": "content/geography/atmos/index.html",
+      "bytes": 3541,
+      "sha256": "7167bec49e98943860c4d5f1a7fa5fb9b2ca9c37570898e695c942cb4b9142ce",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.contour.index.html",
+      "path": "content/geography/contour/index.html",
+      "bytes": 3537,
+      "sha256": "9e48d9de5f4b9ca80ea210096f4d433f788dc5af75f1b3375168da52ded0ab7f",
       "kind": "html",
       "version": 1
     },
@@ -563,6 +603,742 @@
       "path": "content/geography/earth-motion/index.html",
       "bytes": 2181,
       "sha256": "e8d08d6242712ace415ecf8bbdb5085bd60ee9ba28ecad0ec466354c14f54b18",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "geography.page.geography.river.index.html",
+      "path": "content/geography/river/index.html",
+      "bytes": 3633,
+      "sha256": "09e0cebb9ecab5629e16e1a2e1806504fc43d070a671210df6cae076bb93c38e",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.017fab69b4be8ffc08ca3128-BWCqVJN0.woff2",
+      "path": "content/wedulab/assets/017fab69b4be8ffc08ca3128-BWCqVJN0.woff2",
+      "bytes": 21168,
+      "sha256": "017fab69b4be8ffc08ca312823327989ade6dc3d948f0afa125e12ec2e5e7ca1",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.01d285447409c8a588692162-DSY6xOcd.woff2",
+      "path": "content/wedulab/assets/01d285447409c8a588692162-DSY6xOcd.woff2",
+      "bytes": 14888,
+      "sha256": "01d285447409c8a588692162439a038b8cbd7871309ee20267b0d2d91c6e8e22",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.08949f728dc52d528e69b166-DMJ8VG8y.woff2",
+      "path": "content/wedulab/assets/08949f728dc52d528e69b166-DMJ8VG8y.woff2",
+      "bytes": 14708,
+      "sha256": "08949f728dc52d528e69b1667d15c89a5686a4ee9a296ff90983985f99c380f7",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.0a557721b1f8b36d3f3f8444-D3oMJlXt.woff2",
+      "path": "content/wedulab/assets/0a557721b1f8b36d3f3f8444-D3oMJlXt.woff2",
+      "bytes": 6836,
+      "sha256": "0a557721b1f8b36d3f3f84442689a71ca4a744300abcb46a1953f51bfc663b66",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.0d1f0b8d0722224e32e9f282-BgSNZQsw.woff2",
+      "path": "content/wedulab/assets/0d1f0b8d0722224e32e9f282-BgSNZQsw.woff2",
+      "bytes": 15620,
+      "sha256": "0d1f0b8d0722224e32e9f28261bdc86c79115be73444ae5eceb73976a1bcdf83",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.1d89462e86cb8e87e7e9d6f6-Bq9vWWag.woff2",
+      "path": "content/wedulab/assets/1d89462e86cb8e87e7e9d6f6-Bq9vWWag.woff2",
+      "bytes": 8460,
+      "sha256": "1d89462e86cb8e87e7e9d6f6635605bd7c3081baca6caaecee84916bf7b60edc",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.290e6267dd833bf5f899eba4-C2je3j2s.woff2",
+      "path": "content/wedulab/assets/290e6267dd833bf5f899eba4-C2je3j2s.woff2",
+      "bytes": 11604,
+      "sha256": "290e6267dd833bf5f899eba4c29ad0a9b09dbe53f6075b18af38057159e1ff20",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.2b05a8695c7f9f4abd7178b2-CTOM6hUh.woff2",
+      "path": "content/wedulab/assets/2b05a8695c7f9f4abd7178b2-CTOM6hUh.woff2",
+      "bytes": 9352,
+      "sha256": "2b05a8695c7f9f4abd7178b279646a3b005a8ce57546bef6fd145f25d131e0aa",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.32057cf50dd14bdb21a2c937-D38SheWl.woff2",
+      "path": "content/wedulab/assets/32057cf50dd14bdb21a2c937-D38SheWl.woff2",
+      "bytes": 14328,
+      "sha256": "32057cf50dd14bdb21a2c93766c4a2c43e4abe688ea3922df3203cac7751a98b",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.36ad966cb653de70ba37355c-BR1ody1F.woff2",
+      "path": "content/wedulab/assets/36ad966cb653de70ba37355c-BR1ody1F.woff2",
+      "bytes": 9956,
+      "sha256": "36ad966cb653de70ba37355c41003b02de8940b2df6cbcd46480a6ad8cadd65d",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.3b237255d05e401601c1c566-DAkvJhej.woff2",
+      "path": "content/wedulab/assets/3b237255d05e401601c1c566-DAkvJhej.woff2",
+      "bytes": 9068,
+      "sha256": "3b237255d05e401601c1c566a5d65aeb1a65c65eea514e2ec0130cc9de0b5a96",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.3febe5c7f22e4b07b4552738-BqneJy0T.woff2",
+      "path": "content/wedulab/assets/3febe5c7f22e4b07b4552738-BqneJy0T.woff2",
+      "bytes": 6972,
+      "sha256": "3febe5c7f22e4b07b4552738673c3dbe8bced2dc5f48b866edf7ccd9552d109a",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.40a4c5fb57ace858d7d9f7da-BEtQ2wm2.woff2",
+      "path": "content/wedulab/assets/40a4c5fb57ace858d7d9f7da-BEtQ2wm2.woff2",
+      "bytes": 13404,
+      "sha256": "40a4c5fb57ace858d7d9f7da764a9104a75976c88fc27f8e957d717e6189938d",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.4cadd515f7e69b84af2247eb-ByB2hQUF.woff2",
+      "path": "content/wedulab/assets/4cadd515f7e69b84af2247eb-ByB2hQUF.woff2",
+      "bytes": 8268,
+      "sha256": "4cadd515f7e69b84af2247ebfba34dd40d7aa9fddce147d6e783ee6993d07c74",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.504a451bb8dd3da76d6ccba3-DeexCGiz.woff2",
+      "path": "content/wedulab/assets/504a451bb8dd3da76d6ccba3-DeexCGiz.woff2",
+      "bytes": 7512,
+      "sha256": "504a451bb8dd3da76d6ccba3fbee72ed5d40745857b1d2094469e8e72d2b7451",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.51b74d53e106ba8a26dd3346-D2EvbN8M.woff2",
+      "path": "content/wedulab/assets/51b74d53e106ba8a26dd3346-D2EvbN8M.woff2",
+      "bytes": 6932,
+      "sha256": "51b74d53e106ba8a26dd33464b231a562069be2a234b923c115beb622e6f6bc6",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.5a51946dfffa82972bc98745-DKMiL14s.woff2",
+      "path": "content/wedulab/assets/5a51946dfffa82972bc98745-DKMiL14s.woff2",
+      "bytes": 22128,
+      "sha256": "5a51946dfffa82972bc98745359c46761515641fda557c25116459a9f83da4a7",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.5e6545c4da21734334bcf068-gA6791b0.woff2",
+      "path": "content/wedulab/assets/5e6545c4da21734334bcf068-gA6791b0.woff2",
+      "bytes": 9028,
+      "sha256": "5e6545c4da21734334bcf06853ef74df582737ae23682f8278fe9f1ba70908cc",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.5eb09b5ac0e28b67c2f041c8-DnYpCC2O.woff2",
+      "path": "content/wedulab/assets/5eb09b5ac0e28b67c2f041c8-DnYpCC2O.woff2",
+      "bytes": 21032,
+      "sha256": "5eb09b5ac0e28b67c2f041c8ba6d244604ca0c0980d65912ab2d47fed84ddc31",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.6252e819a7665ae512c2d046-CDLFB6hb.woff2",
+      "path": "content/wedulab/assets/6252e819a7665ae512c2d046-CDLFB6hb.woff2",
+      "bytes": 11220,
+      "sha256": "6252e819a7665ae512c2d046308a9016ada63c06d0d8f96984c4b29f6c9e1bd2",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.62632b6375305e70ddcafdd8-BulugwFq.woff2",
+      "path": "content/wedulab/assets/62632b6375305e70ddcafdd8-BulugwFq.woff2",
+      "bytes": 5868,
+      "sha256": "62632b6375305e70ddcafdd895218e6ae41a184fcd280a69c739460604ca00a9",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.6bb06407c97584b0867a959e-CAhNIIs5.woff2",
+      "path": "content/wedulab/assets/6bb06407c97584b0867a959e-CAhNIIs5.woff2",
+      "bytes": 13432,
+      "sha256": "6bb06407c97584b0867a959e05e8874693bfeb8c317de190811c51598f2d99ea",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.6bc0f226a5b7884a8170e3f6-BmRBH3aV.woff2",
+      "path": "content/wedulab/assets/6bc0f226a5b7884a8170e3f6-BmRBH3aV.woff2",
+      "bytes": 13348,
+      "sha256": "6bc0f226a5b7884a8170e3f62c63d7675609d4631bdc5931b5cdab81821f00eb",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.6f2f5c3b1abc3d0bb035a927-C-nL33vl.woff2",
+      "path": "content/wedulab/assets/6f2f5c3b1abc3d0bb035a927-C-nL33vl.woff2",
+      "bytes": 39260,
+      "sha256": "6f2f5c3b1abc3d0bb035a927f66a90ca873f94fc31c4966c8d024142c2036e55",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.7031f2d8ae9189b2abb191a3-C620THcd.woff2",
+      "path": "content/wedulab/assets/7031f2d8ae9189b2abb191a3-C620THcd.woff2",
+      "bytes": 7564,
+      "sha256": "7031f2d8ae9189b2abb191a31dda0525d831c1bc48f2252b379f9aa218b16eee",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.7635422bd10ddbbcb0e0caa1-BSMlKf0J.woff2",
+      "path": "content/wedulab/assets/7635422bd10ddbbcb0e0caa1-BSMlKf0J.woff2",
+      "bytes": 8356,
+      "sha256": "7635422bd10ddbbcb0e0caa1154b928298f5c8319b8c00b30978d4395f4783ce",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.781633d95de88040fb77141d-DZ4AoWbu.woff2",
+      "path": "content/wedulab/assets/781633d95de88040fb77141d-DZ4AoWbu.woff2",
+      "bytes": 6040,
+      "sha256": "781633d95de88040fb77141d1e65d928c87c0144691fbc74da5a64d137a7e910",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.7d75be85dd1627e27ec151e9-SafcrIr2.woff2",
+      "path": "content/wedulab/assets/7d75be85dd1627e27ec151e9-SafcrIr2.woff2",
+      "bytes": 9756,
+      "sha256": "7d75be85dd1627e27ec151e9a3701e661bc4f8c2a93611bdd92f3a05d6bbd942",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.7f043a9329be5da82e519825-CpdbWO_2.woff2",
+      "path": "content/wedulab/assets/7f043a9329be5da82e519825-CpdbWO_2.woff2",
+      "bytes": 5832,
+      "sha256": "7f043a9329be5da82e519825b674eb502979851b5b26e1e63408f58fdb1a79a6",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.83109cdd4f8665b475dfc11d-V-xxqcpd.woff2",
+      "path": "content/wedulab/assets/83109cdd4f8665b475dfc11d-V-xxqcpd.woff2",
+      "bytes": 7692,
+      "sha256": "83109cdd4f8665b475dfc11d61bd44da328bf7e6eab3d3953d39c49b1b9f6015",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.83c005d49d8a6a50474c73a5-6fWv1k7M.woff2",
+      "path": "content/wedulab/assets/83c005d49d8a6a50474c73a5-6fWv1k7M.woff2",
+      "bytes": 31432,
+      "sha256": "83c005d49d8a6a50474c73a5a36ac0468076e9c4a29da7bdb14995d80560a5be",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.9b5e78c74ecfb3dee9381130-Bw1Q-fVY.woff2",
+      "path": "content/wedulab/assets/9b5e78c74ecfb3dee9381130-Bw1Q-fVY.woff2",
+      "bytes": 7036,
+      "sha256": "9b5e78c74ecfb3dee9381130d1528208b6146a0dc18524e6d14a0cb761a4acdd",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.BokehPass-CJSnZ29N.js",
+      "path": "content/wedulab/assets/BokehPass-CJSnZ29N.js",
+      "bytes": 7195,
+      "sha256": "12a971212e51fb96e6ffb1ea6ed2110f7026df460e5aa04b7104a013d7149f50",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.BufferGeometryUtils-DiXVpt-v.js",
+      "path": "content/wedulab/assets/BufferGeometryUtils-DiXVpt-v.js",
+      "bytes": 6203,
+      "sha256": "21563614e76b6d3e209ff1c67cb2794e963e075ed5d7739525fa37f824ccd000",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.GTAOPass-CllSc1fu.js",
+      "path": "content/wedulab/assets/GTAOPass-CllSc1fu.js",
+      "bytes": 29782,
+      "sha256": "4c7203ff6080e8ce4b48c2b66604925d3dbe704362a6d08d1f2ad0ce3043401e",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.LanguageSwitcher-DL1A1gCa.js",
+      "path": "content/wedulab/assets/LanguageSwitcher-DL1A1gCa.js",
+      "bytes": 3124,
+      "sha256": "4d2b0a50a0a0565c7caa2d5c7d3dbf614e46cc5eef3b6a4aa6e2e7b7b8d27f83",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.LanguageSwitcher-G8ZoNuu-.css",
+      "path": "content/wedulab/assets/LanguageSwitcher-G8ZoNuu-.css",
+      "bytes": 2464,
+      "sha256": "1e6cd7f94279f07a572b215e929a7f0fd139101c6eb105494d092f26a4857044",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.OrbitControls-D-zZTbsE.js",
+      "path": "content/wedulab/assets/OrbitControls-D-zZTbsE.js",
+      "bytes": 610970,
+      "sha256": "ebfb93f9c96b2a53e266d64dbe23b42cd6078b5703a82f640de2830f625bda2c",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.OutputPass-BatT9Phn.js",
+      "path": "content/wedulab/assets/OutputPass-BatT9Phn.js",
+      "bytes": 698231,
+      "sha256": "504de73b1db09bfefc1f0428adb0aa2b5bad5371e3dd75c94f9b91e20e383f1e",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.Page-B3emj1UB.js",
+      "path": "content/wedulab/assets/Page-B3emj1UB.js",
+      "bytes": 63300,
+      "sha256": "77cd62cc689ba6fc1b1b92cc09255fefffc5e129a09b3e7ca803c1c51c9863ab",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.Page-B5hhsjVV.js",
+      "path": "content/wedulab/assets/Page-B5hhsjVV.js",
+      "bytes": 71339,
+      "sha256": "bccd46c0d24250d8edc669c07b29c0ec5063e44db4bc255a7d556f6988bbf220",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.Page-Bnm6aFaE.css",
+      "path": "content/wedulab/assets/Page-Bnm6aFaE.css",
+      "bytes": 38577,
+      "sha256": "9ce4538b7cd33a4f39500610ecac0b58de4ab8e217cae7a7cc1097d1761d4f73",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.Page-C0flLY0O.js",
+      "path": "content/wedulab/assets/Page-C0flLY0O.js",
+      "bytes": 84295,
+      "sha256": "9530fb1edd25850fc00e3493f346e7f7d98f3864a7582866aa1ad261a8d80ad9",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.Page-C4mCNnfJ.js",
+      "path": "content/wedulab/assets/Page-C4mCNnfJ.js",
+      "bytes": 67537,
+      "sha256": "c76212b10dbd22b2b550e2c38c525b8108c771b2b701aa79917c02d8e715bae9",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.Page-C8-99_QO.css",
+      "path": "content/wedulab/assets/Page-C8-99_QO.css",
+      "bytes": 28377,
+      "sha256": "0ebea4b20c970671b376116c72fa15aad92f068275ff8c9e2f7314bba3f19eca",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.Page-CG5tchqK.css",
+      "path": "content/wedulab/assets/Page-CG5tchqK.css",
+      "bytes": 20262,
+      "sha256": "318e637ccaf87178d2b311737abac412598ebc7db931548319cb29b63de41426",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.Page-CLMNJApU.css",
+      "path": "content/wedulab/assets/Page-CLMNJApU.css",
+      "bytes": 29265,
+      "sha256": "a06bc06e4ba0a243ea0441236694385cd3490ec386d51214640cbe9ce3befefb",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.Page-Cp5YDYOL.js",
+      "path": "content/wedulab/assets/Page-Cp5YDYOL.js",
+      "bytes": 149677,
+      "sha256": "62ae3a687647e52adae0034afc3d955a9a0be31fafa9eb09b7d93552c933251f",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.Page-Dk_-aea6.css",
+      "path": "content/wedulab/assets/Page-Dk_-aea6.css",
+      "bytes": 17390,
+      "sha256": "74b1b53848cc0315254bec4add587b469a24b6b40db628e4d423df542021665d",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.Page-DyP6Ndsv.js",
+      "path": "content/wedulab/assets/Page-DyP6Ndsv.js",
+      "bytes": 228303,
+      "sha256": "dd860e22debdc096071dda09ebd2c5b1a673d8c2e74a77b21b81bc622923340c",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.Page-PNDuKBJB.css",
+      "path": "content/wedulab/assets/Page-PNDuKBJB.css",
+      "bytes": 5974,
+      "sha256": "14645015b8d03221593cc001fee0c449d47dc68addf24923b850b0a41ae7c02d",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.RoundedBoxGeometry-BAi4Xi_u.js",
+      "path": "content/wedulab/assets/RoundedBoxGeometry-BAi4Xi_u.js",
+      "bytes": 1536,
+      "sha256": "122641fe5df74d3a8a8744568acf2f1b10ef6dbdf05170890a576b233baac00d",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.a4d7cf345b8091e1d2c8c5c8-Bg62sWL9.woff2",
+      "path": "content/wedulab/assets/a4d7cf345b8091e1d2c8c5c8-Bg62sWL9.woff2",
+      "bytes": 23416,
+      "sha256": "a4d7cf345b8091e1d2c8c5c8fa3bd0f9bb9d00bc8988185471db398ddb5ae4c4",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.a5888696e9eb1b4bbbecc8eb-DVQm9bgb.woff2",
+      "path": "content/wedulab/assets/a5888696e9eb1b4bbbecc8eb-DVQm9bgb.woff2",
+      "bytes": 9968,
+      "sha256": "a5888696e9eb1b4bbbecc8eb3922b8369f49d4bddb72263e033cbd17f399be76",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.ae25de0507a445fd9e953e90-1rG_WyvK.woff2",
+      "path": "content/wedulab/assets/ae25de0507a445fd9e953e90-1rG_WyvK.woff2",
+      "bytes": 25184,
+      "sha256": "ae25de0507a445fd9e953e90432ae75b1ee2eccb48370a6ced4934551eb56fc3",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.b8ecb4ae898cd9ccae2f2d18-1M78L1Br.woff2",
+      "path": "content/wedulab/assets/b8ecb4ae898cd9ccae2f2d18-1M78L1Br.woff2",
+      "bytes": 11516,
+      "sha256": "b8ecb4ae898cd9ccae2f2d18fd364f6593bb67776060f9b5d833cec65d34d112",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.c129280f7831f0e528f327ee-BbtBtHoB.woff2",
+      "path": "content/wedulab/assets/c129280f7831f0e528f327ee-BbtBtHoB.woff2",
+      "bytes": 6780,
+      "sha256": "c129280f7831f0e528f327ee4496a7dd097a71a0d659d382ba4d579713eeaf0d",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.c89b9cc0bc6262bd4f8d8494-BehTv68k.woff2",
+      "path": "content/wedulab/assets/c89b9cc0bc6262bd4f8d8494-BehTv68k.woff2",
+      "bytes": 5888,
+      "sha256": "c89b9cc0bc6262bd4f8d8494b6961601f3aefa829d08c2e3635f4d501d3a47c2",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.cb13c04533ee98c94e49a053-C5ZlGLFt.woff2",
+      "path": "content/wedulab/assets/cb13c04533ee98c94e49a053-C5ZlGLFt.woff2",
+      "bytes": 21300,
+      "sha256": "cb13c04533ee98c94e49a053b9f4d39bf616fd7ba6360d71aead92a78dc571f7",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.cd5bf126b2c84ab41b254a6a-PWzi_-0y.woff2",
+      "path": "content/wedulab/assets/cd5bf126b2c84ab41b254a6a-PWzi_-0y.woff2",
+      "bytes": 34392,
+      "sha256": "cd5bf126b2c84ab41b254a6a9a1ffb5c326a0f9f82c22fb4704daa31c9aaa415",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.ce5095dc1cb200aaa939e380-CnDBPjkL.woff2",
+      "path": "content/wedulab/assets/ce5095dc1cb200aaa939e380-CnDBPjkL.woff2",
+      "bytes": 9900,
+      "sha256": "ce5095dc1cb200aaa939e38067a0677018d10e9f26ec38cdcf1557ac524fc775",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.cfa9a397d86f66c5c51775a2-ltf1AbuM.woff2",
+      "path": "content/wedulab/assets/cfa9a397d86f66c5c51775a2-ltf1AbuM.woff2",
+      "bytes": 33736,
+      "sha256": "cfa9a397d86f66c5c51775a2500a712d5f632a04f0c5eca6930dfaf612d4566d",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.classroom-DZbhOgYV.js",
+      "path": "content/wedulab/assets/classroom-DZbhOgYV.js",
+      "bytes": 528,
+      "sha256": "81e38029a4ef5cfafa46228a2e75e8ddc84872e106945b190234c478ec100242",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.climate-Dn10DvAr.bin",
+      "path": "content/wedulab/assets/climate-Dn10DvAr.bin",
+      "bytes": 378432,
+      "sha256": "b7532839d49b5a007b50ea452399fa2aad7fd33ff1a4e1a5cb18ec570f9d0278",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.collector-C4eoWpge.js",
+      "path": "content/wedulab/assets/collector-C4eoWpge.js",
+      "bytes": 7544,
+      "sha256": "15ecf7bc83e3ffa7b84b92233ad6724c5374de69870233b0eb799e7951246fa3",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.common-U6N069e6.js",
+      "path": "content/wedulab/assets/common-U6N069e6.js",
+      "bytes": 26515,
+      "sha256": "f3add10e61da59fe496cfbe8855045bdd87fa6484f42465c76c429e30eba149f",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.controls-plM8A_Te.js",
+      "path": "content/wedulab/assets/controls-plM8A_Te.js",
+      "bytes": 1309,
+      "sha256": "c9608a4fa0d7135c42ee99e71f9e24430976e8613007171b12ebbf6b37f1bf9f",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.d0014821252a8a770bf75516-C9HzH3YL.woff2",
+      "path": "content/wedulab/assets/d0014821252a8a770bf75516-C9HzH3YL.woff2",
+      "bytes": 12384,
+      "sha256": "d0014821252a8a770bf7551641572f239a8ede83d75652d84fef0c3627751baf",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.d2ce22595d55a52b0c63f837-BRS-C4KA.woff2",
+      "path": "content/wedulab/assets/d2ce22595d55a52b0c63f837-BRS-C4KA.woff2",
+      "bytes": 14748,
+      "sha256": "d2ce22595d55a52b0c63f837515729bd97706bfa1b833816509f13d93daa59b5",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.d80df8ff5aecd299a61549f9-CUoBjw-S.woff2",
+      "path": "content/wedulab/assets/d80df8ff5aecd299a61549f9-CUoBjw-S.woff2",
+      "bytes": 37640,
+      "sha256": "d80df8ff5aecd299a61549f9e29ab1ed0b9b05f4ea71d50fe978e07d5240b235",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.db5ff4db83e580426280e933-DIC32ArD.woff2",
+      "path": "content/wedulab/assets/db5ff4db83e580426280e933-DIC32ArD.woff2",
+      "bytes": 11624,
+      "sha256": "db5ff4db83e580426280e9337a58dc57d3a83784a1b03ad80914651594441d52",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.df0ee4f9fdbffea8f81c03d9-C8u6EFkq.woff2",
+      "path": "content/wedulab/assets/df0ee4f9fdbffea8f81c03d9-C8u6EFkq.woff2",
+      "bytes": 8860,
+      "sha256": "df0ee4f9fdbffea8f81c03d950be8f78a606ad9fa8a94252202faaf95bd6d9ec",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.e17cfd15fb96909d64095015-Buze_B52.woff2",
+      "path": "content/wedulab/assets/e17cfd15fb96909d64095015-Buze_B52.woff2",
+      "bytes": 8872,
+      "sha256": "e17cfd15fb96909d64095015f958207063a0c07191da3512df7d560a781aebdf",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.earth_bm_01-yIuzfkz1.webp",
+      "path": "content/wedulab/assets/earth_bm_01-yIuzfkz1.webp",
+      "bytes": 845014,
+      "sha256": "d71949d69a349009342b165ad39492a99414ee48ff1c9bd0d03c8c3507389b89",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.earth_bm_07-BDPAypd3.webp",
+      "path": "content/wedulab/assets/earth_bm_07-BDPAypd3.webp",
+      "bytes": 687050,
+      "sha256": "4c4b7188c8f418d6fa22eda03d5b5c788dda7bf2daec26cb4cf0a463fa87856e",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.earth_bm_07-Bg3eKi32.js",
+      "path": "content/wedulab/assets/earth_bm_07-Bg3eKi32.js",
+      "bytes": 71,
+      "sha256": "6c731ae0403b0441aa512acda1cb752301dd679ebe0a11f8543a0a1e4f99eec1",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.earth_clouds_1024-CKDLEBqO.png",
+      "path": "content/wedulab/assets/earth_clouds_1024-CKDLEBqO.png",
+      "bytes": 260222,
+      "sha256": "7d3b82ef6b3feb506fc06f02a744aed3d864e23e7417075005f4082a7ff935a4",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.earth_clouds_1024-D9rYbcmU.js",
+      "path": "content/wedulab/assets/earth_clouds_1024-D9rYbcmU.js",
+      "bytes": 343,
+      "sha256": "7f17f3145f5fbf9a6e1da6fe06ecfe304b5964880afdfbfafdb6b7abe97775d4",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.earth_lights_2048-DB_KwUMR.webp",
+      "path": "content/wedulab/assets/earth_lights_2048-DB_KwUMR.webp",
+      "bytes": 125670,
+      "sha256": "ba3ee188e98187b66c82f33fe7a9a26e355721444fd0c46874d1eeb2e62d81ce",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.earth_normal_2048-BD2vMuPH.jpg",
+      "path": "content/wedulab/assets/earth_normal_2048-BD2vMuPH.jpg",
+      "bytes": 336774,
+      "sha256": "3fc43e9639c34e8223c4a871e3bdf5b2d52ee79f7e89ce3f28cba45d4cac031a",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.earth_specular_2048-6aAFN27D.jpg",
+      "path": "content/wedulab/assets/earth_specular_2048-6aAFN27D.jpg",
+      "bytes": 223421,
+      "sha256": "2df48906732d7a458b2d0a7cdec51a829262307c6bdee4cfdf079a4dd7c71c69",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.eb128c93678bd6b08fc3f0a7-CdGvbdDU.woff2",
+      "path": "content/wedulab/assets/eb128c93678bd6b08fc3f0a7-CdGvbdDU.woff2",
+      "bytes": 9056,
+      "sha256": "eb128c93678bd6b08fc3f0a7b5a44e73a6a4e374d0f449f9d26cf8ad48964d40",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.f03a0f55c5656087fe99bfa0-B7WL5pBr.woff2",
+      "path": "content/wedulab/assets/f03a0f55c5656087fe99bfa0-B7WL5pBr.woff2",
+      "bytes": 7288,
+      "sha256": "f03a0f55c5656087fe99bfa0c5d64b613c26af5e95aeaa458746318bbe854ba3",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.f8c22ec1804bd6966b70f43a-xuaO2J-f.woff2",
+      "path": "content/wedulab/assets/f8c22ec1804bd6966b70f43a-xuaO2J-f.woff2",
+      "bytes": 6912,
+      "sha256": "f8c22ec1804bd6966b70f43ac7c327025645b4c09597117fca2a5a6c750106fe",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.index-DSYFP3J2.css",
+      "path": "content/wedulab/assets/index-DSYFP3J2.css",
+      "bytes": 44533,
+      "sha256": "c98c8c26c265744faf25319fa806531b0bea18eb1fcdae5fa2578050948617e3",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.index-tBqfIJMJ.js",
+      "path": "content/wedulab/assets/index-tBqfIJMJ.js",
+      "bytes": 239989,
+      "sha256": "f014c6b799bb74a8089729700321a58f67b6373991c2be5076f9f016db4ee5fa",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.kit-6RJvBWdI.js",
+      "path": "content/wedulab/assets/kit-6RJvBWdI.js",
+      "bytes": 8481,
+      "sha256": "3fa89f4f28b4e03eb88cd466b3836a698288384825dd009c5b04dc2f40898597",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.stage-BTHgC5mM.js",
+      "path": "content/wedulab/assets/stage-BTHgC5mM.js",
+      "bytes": 7781,
+      "sha256": "353625daccefa1c2d3683b95111e61b3e227361c6108833c60a36492b22e436b",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.studio-spZVrGLA.css",
+      "path": "content/wedulab/assets/studio-spZVrGLA.css",
+      "bytes": 2933,
+      "sha256": "e892d968350b24b9b58387662a2f0568df3c167064424e63574a0528e4bf21f1",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.textures-BBGtyVdD.js",
+      "path": "content/wedulab/assets/textures-BBGtyVdD.js",
+      "bytes": 3254,
+      "sha256": "c5c624dfcc616f48d42704692c7d192bc6dba0a3e039835671b10c2282bd525b",
+      "kind": "html",
+      "version": 1
+    },
+    {
+      "id": "wedulab.page.wedulab.assets.theme-BV7XTFr1.css",
+      "path": "content/wedulab/assets/theme-BV7XTFr1.css",
+      "bytes": 12717,
+      "sha256": "1e9d4ed4b7637a610077fa773b0de911903e5c2a89977e558f80e9c1c431d530",
       "kind": "html",
       "version": 1
     }

@@ -473,7 +473,7 @@ private fun ZoomStepButton(label: String, description: String, onClick: () -> Un
     IconButton(
         onClick = onClick,
         modifier = Modifier
-            .size(36.dp)
+            .size(48.dp)
             .semantics { contentDescription = description },
     ) {
         Text(

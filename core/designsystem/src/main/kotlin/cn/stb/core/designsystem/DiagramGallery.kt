@@ -402,13 +402,18 @@ fun HtmlDiagramScreen(
     pageBackground: Color,
     onBack: () -> Unit,
     openContent: ((String) -> InputStream?)? = null,
+    dark: Boolean = false,
 ) {
     BackHandler(onBack = onBack)
 
     val context = LocalContext.current
     var zoomPercent by remember { mutableIntStateOf(100) }
+    val pageUrl = remember(url, dark) {
+        val joiner = if ('?' in url) '&' else '?'
+        "$url${joiner}theme=${if (dark) "dark" else "light"}"
+    }
 
-    val webView = remember(url) {
+    val webView = remember(pageUrl) {
         WebView(context).apply {
             setBackgroundColor(pageBackground.toArgb())
             settings.javaScriptEnabled = true
@@ -448,7 +453,7 @@ fun HtmlDiagramScreen(
                     return WebResourceResponse(mimeOf(path), null, stream)
                 }
             }
-            loadUrl(url)
+            loadUrl(pageUrl)
         }
     }
 

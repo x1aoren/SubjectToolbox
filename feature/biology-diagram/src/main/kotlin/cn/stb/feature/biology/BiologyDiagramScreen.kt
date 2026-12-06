@@ -1,5 +1,6 @@
 package cn.stb.feature.biology
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -14,6 +15,8 @@ import cn.stb.core.designsystem.HtmlDiagramScreen
 import cn.stb.core.designsystem.ImageDiagramScreen
 import cn.stb.core.designsystem.mergeDiagrams
 import cn.stb.core.model.AppGraph
+import cn.stb.core.model.AppSettings
+import cn.stb.core.model.DarkMode
 import cn.stb.core.model.ManagedToolIds
 import cn.stb.core.model.SubjectId
 import cn.stb.core.model.ToolIcon
@@ -27,10 +30,13 @@ class BiologyDiagramToolProvider : ToolProvider {
         id = ToolId("biology.diagram"),
         subjectId = SubjectId("biology"),
         title = "交互示意图",
-        summary = "细胞分裂等交互动画",
+        summary = "细胞结构 · ATP · 基因表达",
         glyph = "图",
         icon = ToolIcon.MICROSCOPE,
-        keywords = listOf("生物", "细胞", "细胞分裂", "有丝分裂", "减数分裂", "染色体", "示意图"),
+        keywords = listOf(
+            "生物", "细胞", "细胞分裂", "有丝分裂", "减数分裂", "染色体",
+            "细胞器", "ATP", "光合作用", "呼吸作用", "DNA", "转录", "翻译", "示意图",
+        ),
     )
 
     @Composable
@@ -54,6 +60,42 @@ private val BIOLOGY_DIAGRAMS = listOf(
         ),
         managedId = ManagedToolIds.BIOLOGY_CELL_DIVISION,
     ),
+    DiagramEntry(
+        id = "cell-3d",
+        title = "细胞三维结构",
+        summary = "三维剖视动物细胞、植物细胞与细菌，逐层拆解细胞核、线粒体、叶绿体、内质网与高尔基体",
+        glyph = "胞",
+        tag = "必修一",
+        contentPath = "content/biology/cell/index.html",
+        keywords = listOf(
+            "细胞", "细胞结构", "细胞器", "细胞核", "线粒体", "叶绿体", "内质网",
+            "高尔基体", "核糖体", "液泡", "溶酶体", "动物细胞", "植物细胞", "细菌", "原核", "真核",
+        ),
+    ),
+    DiagramEntry(
+        id = "atp",
+        title = "细胞的能量货币",
+        summary = "光反应与卡尔文循环、糖酵解、三羧酸循环和氧化磷酸化中的物质与能量转化",
+        glyph = "能",
+        tag = "必修一",
+        contentPath = "content/biology/atp/index.html",
+        keywords = listOf(
+            "ATP", "能量", "光合作用", "光反应", "暗反应", "卡尔文循环", "细胞呼吸",
+            "糖酵解", "三羧酸循环", "氧化磷酸化", "ATP 合成酶", "类囊体", "线粒体",
+        ),
+    ),
+    DiagramEntry(
+        id = "dna",
+        title = "DNA 与基因表达",
+        summary = "DNA 双螺旋结构、半保留复制、转录与翻译，以及基因突变对多肽链的影响",
+        glyph = "链",
+        tag = "必修二",
+        contentPath = "content/biology/dna/index.html",
+        keywords = listOf(
+            "DNA", "双螺旋", "基因", "基因表达", "中心法则", "复制", "转录", "翻译",
+            "RNA", "密码子", "核糖体", "氨基酸", "基因突变", "多肽",
+        ),
+    ),
 )
 
 private const val PARENT_ID = "biology.diagram"
@@ -61,6 +103,13 @@ private const val PARENT_ID = "biology.diagram"
 @Composable
 fun BiologyDiagramScreen(onBack: () -> Unit) {
     var openedId by rememberSaveable { mutableStateOf<String?>(null) }
+    // 深色模式跟应用设置走；系统设置只在「跟随系统」时参与判断
+    val settings by AppGraph.settings.settings.collectAsState(initial = AppSettings())
+    val dark = when (settings.theme.darkMode) {
+        DarkMode.FOLLOW_SYSTEM -> isSystemInDarkTheme()
+        DarkMode.LIGHT -> false
+        DarkMode.DARK -> true
+    }
     // 停用状态来自云端快照（含离线缓存）；这里只做展示，不额外发请求
     val cloud by AppGraph.cloud.snapshot.collectAsState()
     // 云端追加的示意图；内容更新落地后 StateFlow 变化，列表自动刷新
@@ -100,8 +149,9 @@ fun BiologyDiagramScreen(onBack: () -> Unit) {
             openContent = { path -> AppGraph.content.openStream(path) },
             title = opened.title,
             subtitle = opened.summary,
-            pageBackground = Color(0xFFEEF2F7),
+            pageBackground = if (dark) Color(0xFF07090A) else Color(0xFFF6F4EF),
             onBack = { openedId = null },
+            dark = dark,
         )
     }
 }

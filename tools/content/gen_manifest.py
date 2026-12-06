@@ -47,11 +47,19 @@ DATASETS: list[tuple[str, str, str]] = [
     ("biology.diagram.cell-division", "biology/cell-division.html", "html"),
 ]
 
-# 公式页、地球运动页都是整目录：入口 HTML 用相对路径引脚本、样式与纹理，
+# 公式页、地球运动页、WeduLab 交互页都是整目录：入口 HTML 用相对路径引脚本、样式与纹理，
 # 少一个文件就白屏，所以整目录逐文件登记，客户端按文件增量更新。
 HTML_DIRS: list[tuple[str, str]] = [
     ("formula.page", "formula"),
     ("geography.page", "geography/earth-motion"),
+    # 六张 WeduLab 交互图共用一套运行时，入口页留在各自学科目录下
+    ("wedulab.page", "wedulab"),
+    ("biology.page", "biology/cell"),
+    ("biology.page", "biology/atp"),
+    ("biology.page", "biology/dna"),
+    ("geography.page", "geography/atmos"),
+    ("geography.page", "geography/contour"),
+    ("geography.page", "geography/river"),
 ]
 
 

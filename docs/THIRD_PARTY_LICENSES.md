@@ -80,16 +80,18 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 公式排版的渲染页与字体随 `app/src/main/assets/content/formula/` 一同分发。
 
-## 地球运动交互页：WeduLab（作者 WY，未声明许可）
+## 交互示意图：WeduLab（作者 WY，未声明许可）
 
-`app/src/main/assets/content/geography/earth-motion/` 的三维地球与课堂讲解页面来自
-[WeduLab · 地球运动课堂](https://wedulab.com/labs/earth)，源仓库为
+`app/src/main/assets/content/` 下的地球运动、大气环流、等高线、流水地貌、细胞结构、
+ATP 与基因表达页面来自 WeduLab，源仓库为
 [huangyingting/wedulab](https://github.com/huangyingting/wedulab)，作者在页面内署名 WY。
+六张新图共用 `content/wedulab/assets/` 里的构建产物，入口页放在各自学科目录下；
+地球运动页仍是独立的 `content/geography/earth-motion/`。
 
-页面保留了原站的「作者：WY」署名。为适配离线平板，只做了这些改动：
-去掉中文字体子集、把纹理压到 1536 宽并重新压缩（能转 WebP 的转 WebP）、
-把动态脚本的根路径改到本地目录、固定路由并隐藏原站的返回首页与反馈浮层。
-脚本与样式仍为原站的构建产物。
+页面为适配离线平板做了这些改动：
+去掉中文字体子集、纹理沿用原站压缩版本、把脚本与样式的根路径改到本地目录、
+固定路由，并隐藏原站的返回首页、语言切换、全屏按钮、反馈浮层与键盘按键提示。
+新加页面同时去掉了页面内的作者浮层；署名保留在本文件中。
 
 该仓库未声明开源许可，本项目仅在非商业校园场景随包使用；
 公开上架或对外分发前需取得作者授权，或替换为教研组自行制作的示意图。

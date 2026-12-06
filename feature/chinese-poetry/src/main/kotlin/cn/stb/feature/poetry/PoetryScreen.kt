@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -63,6 +64,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.stb.core.data.AssetReader
+import cn.stb.core.designsystem.Spacing
+import cn.stb.core.designsystem.accentOnSurface
 import cn.stb.core.model.AppGraph
 import cn.stb.core.model.SubjectId
 import cn.stb.core.model.ToolIcon
@@ -154,7 +157,7 @@ fun PoetryScreen(onBack: () -> Unit) {
         ) { padding ->
             Column(modifier = Modifier.fillMaxSize().padding(padding)) {
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    contentPadding = PaddingValues(horizontal = Spacing.Lg),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(books) { b ->
@@ -246,25 +249,44 @@ private fun PoemList(
     ) {
         items(poems, key = { it.id }) { poem ->
             val active = poem.id == selectedId
+            // 深色下品牌红会发闷，走与其他学科一致的提亮规则；
+            // 选中项再加一条 3dp 色条，不只靠 10% 底色表示"当前篇目"。
+            val accent = PoemAccent.accentOnSurface()
             Surface(
                 onClick = { onSelect(poem.id) },
                 shape = RoundedCornerShape(14.dp),
-                color = if (active) PoemAccent.copy(alpha = 0.10f) else Color.Transparent,
+                color = if (active) accent.copy(alpha = 0.10f) else Color.Transparent,
+                modifier = Modifier.clip(RoundedCornerShape(14.dp)),
             ) {
-                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
-                    Text(
-                        text = poem.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        color = if (active) PoemAccent else MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier
+                            .width(3.dp)
+                            .fillMaxHeight()
+                            .background(if (active) accent else Color.Transparent),
                     )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = "${poem.dynasty} · ${poem.author}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 11.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+                    ) {
+                        Text(
+                            text = poem.title,
+                            style = MaterialTheme.typography.titleSmall,
+                            color = if (active) accent else MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = "${poem.dynasty} · ${poem.author}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
@@ -279,7 +301,7 @@ private fun PoemDetail(poem: Poem, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 28.dp, vertical = 16.dp),
+            .padding(horizontal = Spacing.Xl, vertical = Spacing.Lg),
     ) {
         Text(
             text = poem.title,

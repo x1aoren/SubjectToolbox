@@ -13,6 +13,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
 import cn.stb.core.model.DarkMode
 import cn.stb.core.model.ThemePref
 
@@ -142,6 +143,26 @@ private fun TextStyle.scaled(scale: Float): TextStyle {
     return copy(fontSize = size, lineHeight = line)
 }
 
+/**
+ * 中文行高修订。
+ *
+ * Material 的字号刻度是按拉丁文设计的：bodySmall 12sp 配 16sp 行高（1.33）在中文长段落里会发挤，
+ * bodyLarge 还带 0.5sp 字距，中文会显得松散。这里把正文行高压到 1.5 倍左右、字距归零，
+ * 标题只放宽一点，避免大段文字挤成一团。
+ */
+private fun Typography.cjkAdjusted(): Typography = copy(
+    headlineSmall = headlineSmall.copy(lineHeight = 34.sp, letterSpacing = 0.sp),
+    titleLarge = titleLarge.copy(lineHeight = 30.sp, letterSpacing = 0.sp),
+    titleMedium = titleMedium.copy(lineHeight = 24.sp, letterSpacing = 0.sp),
+    titleSmall = titleSmall.copy(lineHeight = 22.sp, letterSpacing = 0.sp),
+    bodyLarge = bodyLarge.copy(lineHeight = 24.sp, letterSpacing = 0.sp),
+    bodyMedium = bodyMedium.copy(lineHeight = 22.sp, letterSpacing = 0.sp),
+    bodySmall = bodySmall.copy(lineHeight = 18.sp, letterSpacing = 0.sp),
+    labelLarge = labelLarge.copy(lineHeight = 20.sp, letterSpacing = 0.2.sp),
+    labelMedium = labelMedium.copy(lineHeight = 18.sp, letterSpacing = 0.2.sp),
+    labelSmall = labelSmall.copy(lineHeight = 16.sp, letterSpacing = 0.2.sp),
+)
+
 private fun Typography.scaled(scale: Float): Typography = Typography(
     displayLarge = displayLarge.scaled(scale),
     displayMedium = displayMedium.scaled(scale),
@@ -176,7 +197,7 @@ fun SubjectToolboxTheme(theme: ThemePref, content: @Composable () -> Unit) {
         DarkMode.DARK -> true
     }
     val scheme = remember(theme.seedArgb, dark) { schemeFromSeed(theme.seedArgb, dark) }
-    val typography = remember(theme.fontScale) { Typography().scaled(theme.fontScale) }
+    val typography = remember(theme.fontScale) { Typography().cjkAdjusted().scaled(theme.fontScale) }
 
     CompositionLocalProvider(LocalIsDarkTheme provides dark) {
         MaterialTheme(colorScheme = scheme, typography = typography, content = content)

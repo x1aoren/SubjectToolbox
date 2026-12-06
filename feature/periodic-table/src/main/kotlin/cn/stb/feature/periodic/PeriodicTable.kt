@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -32,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.stb.core.data.AssetReader
+import cn.stb.core.designsystem.Spacing
 import org.json.JSONArray
 
 /** 一个元素格子需要的数据。 */
@@ -256,6 +259,7 @@ fun PeriodicTable(
     elements: List<ChemElement>,
     onSelect: (ChemElement) -> Unit,
     modifier: Modifier = Modifier,
+    highlightedCategory: String? = null,
     horizontalScroll: ScrollState = rememberScrollState(),
     verticalScroll: ScrollState = rememberScrollState(),
 ) {
@@ -292,7 +296,13 @@ fun PeriodicTable(
                                 else -> null
                             }
                             when {
-                                element != null -> ElementCell(element, cellW, cellH) { onSelect(element) }
+                                element != null -> ElementCell(
+                                    element = element,
+                                    width = cellW,
+                                    height = cellH,
+                                    dimmed = highlightedCategory != null && element.cat != highlightedCategory,
+                                    onClick = { onSelect(element) },
+                                )
                                 marker != null -> SeriesMarker(marker, cellW, cellH)
                                 else -> Spacer(Modifier.size(cellW, cellH))
                             }
@@ -375,11 +385,14 @@ private fun ElementCell(
     element: ChemElement,
     width: Dp,
     height: Dp,
+    dimmed: Boolean = false,
     onClick: () -> Unit,
 ) {
     Surface(
         onClick = onClick,
-        modifier = Modifier.size(width, height),
+        modifier = Modifier
+            .size(width, height)
+            .alpha(if (dimmed) 0.28f else 1f),
         shape = RoundedCornerShape(6.dp),
         color = categoryColor(element.cat),
         tonalElevation = 0.dp,
@@ -414,32 +427,51 @@ private fun ElementCell(
     }
 }
 
-/** 底部的分类图例。 */
+/**
+ * 底部的分类图例。
+ *
+ * 原先是 10sp 文字 + 9dp 色块，既看不清也点不到；改成带色块的可筛选 chip：
+ * 点一次只高亮这类元素，再点一次取消。筛选状态由调用方保存，旋屏后不丢。
+ */
 @Composable
-fun CategoryLegend(modifier: Modifier = Modifier) {
+fun CategoryLegend(
+    selectedCategory: String?,
+    onSelectCategory: (String?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val cats = listOf("nonmetal", "noble", "alkali", "alkaline", "metalloid", "transition", "post", "lanthanide", "actinide")
     Column(modifier = modifier) {
         cats.chunked(5).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(vertical = 2.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                modifier = Modifier.padding(vertical = Spacing.Xs),
+            ) {
                 row.forEach { cat ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            Modifier
-                                .size(9.dp)
-                                .background(categoryColor(cat), RoundedCornerShape(2.dp)),
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(categoryLabel(cat), fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                    FilterChip(
+                        selected = selectedCategory == cat,
+                        onClick = { onSelectCategory(if (selectedCategory == cat) null else cat) },
+                        label = {
+                            Text(
+                                categoryLabel(cat),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        },
+                        leadingIcon = {
+                            Box(
+                                Modifier
+                                    .size(12.dp)
+                                    .background(categoryColor(cat), RoundedCornerShape(3.dp)),
+                            )
+                        },
+                    )
                 }
             }
         }
         Text(
-            text = "第 6、7 周期第 IIIB 族的 57–71（镧系）与 89–103（锕系）已单独列在表格下方两行，可上下滚动查看。",
-            fontSize = 10.sp,
-            lineHeight = 14.sp,
+            text = "点图例可按类别筛选，再点一次取消。第 6、7 周期第 IIIB 族的 57–71（镧系）与 89–103（锕系）已单独列在表格下方两行。",
+            style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp),
+            modifier = Modifier.padding(top = Spacing.Xs),
         )
     }
 }
