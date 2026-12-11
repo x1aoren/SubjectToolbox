@@ -71,6 +71,24 @@ def sha256_of(path: Path) -> str:
     return digest.hexdigest()
 
 
+def kind_of_path(relative: str) -> str:
+    """按扩展名定 kind，与后台 `server/content-domain.ts` 的 guessKind 保持一致。
+
+    1.2.0 之前这里一律写 `"html"`，于是 woff2 / webp / bin 也被登记成 html：
+    后台的「内容类型」列全错，按类型筛选与发布都不可靠。现在四类对齐三端：
+    json / html / sqlite 之外一律 `asset`（客户端只对 sqlite 走「不进自动通道」，
+    其余 kind 都能下载，所以改成 asset 不改变更新行为）。
+    """
+    lowered = relative.lower()
+    if lowered.endswith(".json"):
+        return "json"
+    if lowered.endswith(".db"):
+        return "sqlite"
+    if lowered.endswith(".html") or lowered.endswith(".htm"):
+        return "html"
+    return "asset"
+
+
 def collect() -> list[dict]:
     entries: list[dict] = []
     claimed: set[str] = set()
@@ -105,7 +123,7 @@ def collect() -> list[dict]:
                     "path": f"content/{relative}",
                     "bytes": path.stat().st_size,
                     "sha256": sha256_of(path),
-                    "kind": "html",
+                    "kind": kind_of_path(relative),
                 }
             )
     return entries

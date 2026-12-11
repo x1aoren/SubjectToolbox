@@ -117,6 +117,9 @@ class CloudControlImpl(
     private var sessionStartedElapsed = 0L
     private var lastAttemptAt = 0L
 
+    /** 上次修订号探测的时间（elapsedRealtime），用于挡住 5 秒内的重复探测。 */
+    private var lastProbeAt = 0L
+
     private var lastConfigAt: Long = prefs.getLong(KEY_LAST_CONFIG, 0L)
     private var lastFlushAt: Long = prefs.getLong(KEY_LAST_FLUSH, 0L)
     private var nextConfigAt: Long = prefs.getLong(KEY_NEXT_CONFIG, 0L)
@@ -185,16 +188,25 @@ class CloudControlImpl(
     /**
      * 启动前台轮询协程；已在跑时直接返回（重复 onForeground 不会叠加多条循环）。
      *
-     * 每个 tick 先随机等 30–60 秒（具体区间由服务端 sync 对象下发），再检查云端是否有变化：
-     * 全局修订号变了，或本设备的单设备覆盖指纹（count/updatedAt）变了，才拉完整配置。
+     * **先立刻探一次，再进入 30–60 秒的节奏**（具体区间由服务端 sync 对象下发）。
+     * 原来的实现是「先等 30–60 秒再探」，于是切后台再回来、或者刚打开应用时，
+     * 后台刚改的开关要等满一个周期才下来——这段时间界面看着「已同步」其实没变，
+     * 用户只能进设置手动点一次「立即同步」。探测本身只是一次很轻的 GET，
+     * 用 [lastProbeAt] 挡住 5 秒内的重复触发（多窗口/快速前后台切换不会打爆限流）。
+     *
      * 退后台会调用 [stopRevisionPolling] 取消协程；[start] 不启动它。
      */
     private fun startRevisionPolling() {
         if (pollJob?.isActive == true) return
         pollJob = scope.launch {
+            var probeImmediately = true
             while (foreground && isActive) {
-                delay(_snapshot.value.policy.revisionPollIntervalMillis())
-                if (!foreground || !isActive) break
+                if (!probeImmediately) {
+                    delay(_snapshot.value.policy.revisionPollIntervalMillis())
+                    if (!foreground || !isActive) break
+                }
+                probeImmediately = false
+                if (!takeProbeSlot()) continue
                 try {
                     pollRevisionOnce()
                     // 和配置轮询共用一个节奏；是否真的发请求由 checkFeedbackQuietly 自己节流
@@ -206,6 +218,14 @@ class CloudControlImpl(
                 }
             }
         }
+    }
+
+    /** 距上次探测不足 [MIN_PROBE_INTERVAL_MS] 就跳过，避免前后台快速切换时密集请求。 */
+    private fun takeProbeSlot(): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastProbeAt < MIN_PROBE_INTERVAL_MS) return false
+        lastProbeAt = now
+        return true
     }
 
     private fun stopRevisionPolling() {
@@ -245,6 +265,21 @@ class CloudControlImpl(
     /** 一个轮询 tick：没加载过就先握手注册；已加载则比对修订号/覆盖指纹，有变化才拉全量。 */
     private suspend fun pollRevisionOnce() {
         if (!NetworkState.isOnline(appContext)) return
+        /*
+         * 升了版本要先握手一次。
+         *
+         * 工具清单（含新增的示意图子项）只在握手时上报，而握手原来只发生在
+         * 「没加载过配置」或「修订号变化」时。装完新版本、后台又没动过配置的话，
+         * 设备会一直不上报新清单，后台「工具清单同步」停在旧的 14/20，
+         * 看起来像「上报没生效」，要等 6 小时兜底同步才自愈。
+         * 握手同时也会带回完整配置，所以这一步是纯赚的。
+         */
+        if (prefs.getLong(KEY_REPORTED_VERSION_CODE, 0L) != versionCode) {
+            if (syncNow(force = true)) {
+                prefs.edit().putLong(KEY_REPORTED_VERSION_CODE, versionCode).apply()
+            }
+            return
+        }
         if (!_snapshot.value.loaded) {
             // 还没拿到过配置：走一次握手，顺带注册设备、拿到首份配置并初始化覆盖指纹
             syncNow(force = true)
@@ -391,10 +426,13 @@ class CloudControlImpl(
         lastAttemptAt = now
         _snapshot.update { it.copy(syncing = true) }
         var success = true
+        // 只有真的拉到（并应用了）云端配置，才算「同步过」
+        var configSynced = false
 
         if (configDue) {
             val configSuccess = runConfigSync()
             if (configSuccess) {
+                configSynced = true
                 lastConfigAt = now
                 prefs.edit().putLong(KEY_LAST_CONFIG, now).putInt(KEY_CONFIG_FAILURES, 0).apply()
             } else {
@@ -412,7 +450,13 @@ class CloudControlImpl(
         _snapshot.update {
             it.copy(
                 syncing = false,
-                lastSyncAtMillis = if (success) now else it.lastSyncAtMillis,
+                /*
+                 * 「最近同步」只表示「成功从云端取到了配置」。
+                 * 以前无论配置是否到期、哪怕只上报了一批遥测，都把时间刷成现在，
+                 * 面板显示「刚刚同步」而工具开关根本没变——用户看到的就是
+                 * 「显示的同步实则并没有同步」。
+                 */
+                lastSyncAtMillis = if (configSynced) now else it.lastSyncAtMillis,
             )
         }
         success
@@ -487,6 +531,7 @@ class CloudControlImpl(
             prefs.edit()
                 .putString(KEY_CACHE, root.toString())
                 .putLong(KEY_LAST_CONFIG, now)
+                .putLong(KEY_LAST_SYNC, now)
                 .putLong(KEY_NEXT_CONFIG, nextConfigAt)
                 .putInt(KEY_CONFIG_FAILURES, 0)
                 .apply()
@@ -757,8 +802,14 @@ class CloudControlImpl(
             return
         }
         runCatching {
-            parseSnapshot(JSONObject(cached), cachedSyncAt ?: System.currentTimeMillis())
-                .copy(deviceSn = deviceSn, loaded = true)
+            /*
+             * 上次同步时间必须从磁盘读回来。
+             * 原来这里用 `cachedSyncAt ?: now` 兜底，于是每次冷启动设置页都显示
+             * 「刚刚同步」——而实际上这一轮什么配置都没拉过。
+             * 从没成功同步过就如实返回 null，界面显示「还没有同步过」。
+             */
+            parseSnapshot(JSONObject(cached), cachedSyncAt ?: 0L)
+                .copy(deviceSn = deviceSn, loaded = true, lastSyncAtMillis = cachedSyncAt)
         }.onSuccess { _snapshot.value = it }
     }
 
@@ -874,6 +925,9 @@ class CloudControlImpl(
         const val KEY_NEXT_CONFIG = "next_config_at"
         const val KEY_LAST_SYNC = "last_sync_at"
         const val KEY_CONFIG_FAILURES = "config_failures"
+
+        /** 上次成功握手（上报工具清单）时的 versionCode；升级后不一致就补一次握手。 */
+        const val KEY_REPORTED_VERSION_CODE = "reported_version_code"
         const val KEY_TELEMETRY_FAILURES = "telemetry_failures"
         const val KEY_DISMISSED = "dismissed_announcements"
         const val KEY_FEEDBACK_LATEST_REPLY = "feedback_latest_reply"
@@ -887,6 +941,9 @@ class CloudControlImpl(
         const val OVERRIDE_COUNT_UNINITIALIZED = -1
 
         const val MIN_FORCE_INTERVAL_MS = 30_000L
+
+        /** 两次修订号探测的最小间隔：小于它就认为还是同一次「回到前台」，不重复发请求。 */
+        const val MIN_PROBE_INTERVAL_MS = 5_000L
         const val DEFAULT_REVISION_POLL_MIN_SECONDS = 30L
         const val DEFAULT_REVISION_POLL_MAX_SECONDS = 60L
 

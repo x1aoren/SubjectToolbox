@@ -52,6 +52,20 @@ object ManagedToolIds {
     const val GEOGRAPHY_EARTH_ROTATION = "geography.diagram.earth-rotation"
     const val FEEDBACK = "other.feedback"
 
+    /*
+     * 1.2.1 起，六张离线示意图各自成为一个可管控条目。
+     *
+     * 命名规则与后台 `server/catalog.ts` 完全一致（`<学科>.diagram.<图 id>`）：
+     * 图 id 就是 `DiagramEntry.id`，三端逐字相同，改一个字母后台的开关就对不上了。
+     * 这四个是后来补的，之前只有 cell-division / earth-rotation 两条。
+     */
+    const val BIOLOGY_CELL_3D = "biology.diagram.cell-3d"
+    const val BIOLOGY_ATP = "biology.diagram.atp"
+    const val BIOLOGY_DNA = "biology.diagram.dna"
+    const val GEOGRAPHY_CONTOUR = "geography.diagram.contour"
+    const val GEOGRAPHY_RIVER = "geography.diagram.river"
+    const val GEOGRAPHY_ATMOS = "geography.diagram.atmos"
+
     /** 字符串常量的强类型形式，供 [ToolSpec] 与本地路由使用。 */
     val biologyCellDivision = ToolId(BIOLOGY_CELL_DIVISION)
     val geographyEarthRotation = ToolId(GEOGRAPHY_EARTH_ROTATION)

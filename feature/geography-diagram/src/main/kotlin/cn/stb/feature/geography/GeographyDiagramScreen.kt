@@ -2,6 +2,7 @@ package cn.stb.feature.geography
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,6 +74,7 @@ private val GEOGRAPHY_DIAGRAMS = listOf(
             "大气环流", "三圈环流", "气压带", "风带", "季风", "东亚季风", "南亚季风",
             "海陆风", "热力环流", "科里奥利力", "地转偏向力", "副热带高压",
         ),
+        managedId = ManagedToolIds.GEOGRAPHY_ATMOS,
     ),
     DiagramEntry(
         id = "contour",
@@ -85,6 +87,7 @@ private val GEOGRAPHY_DIAGRAMS = listOf(
             "等高线", "地形图", "海拔", "相对高度", "山脊", "山谷", "鞍部", "陡崖",
             "地形剖面", "等高距", "山峰", "盆地", "坡面",
         ),
+        managedId = ManagedToolIds.GEOGRAPHY_CONTOUR,
     ),
     DiagramEntry(
         id = "river",
@@ -97,6 +100,7 @@ private val GEOGRAPHY_DIAGRAMS = listOf(
             "流水地貌", "水循环", "河流", "侵蚀", "堆积", "V 形谷", "冲积扇",
             "曲流", "牛轭湖", "三角洲", "地表径流", "下渗", "流域", "海绵城市",
         ),
+        managedId = ManagedToolIds.GEOGRAPHY_RIVER,
     ),
 )
 
@@ -116,10 +120,25 @@ fun GeographyDiagramScreen(onBack: () -> Unit) {
     val cloud by AppGraph.cloud.snapshot.collectAsState()
     // 云端追加的示意图；内容更新落地后 StateFlow 变化，列表自动刷新
     val cloudDiagrams by AppGraph.content.diagrams.collectAsState()
+    // 内容版本作为 WebView 的 cache-buster：版本变了必须重新拉一次，否则会继续用旧 HTML / JS
+    val contentVersion by AppGraph.content.version.collectAsState()
     val entries = remember(cloudDiagrams) {
         mergeDiagrams(GEOGRAPHY_DIAGRAMS, cloudDiagrams, PARENT_ID)
     }
     val opened = entries.firstOrNull { it.id == openedId }
+
+    // 打开某张图时上报一次：后台按 managedId 统计每张图的打开次数。
+    // 父工具 geography.diagram 的 tool_open 只说明「进了示意图列表」，看不到具体是哪张图。
+    LaunchedEffect(opened?.id) {
+        val entry = opened ?: return@LaunchedEffect
+        val managedId = entry.managedId.ifBlank { "content.diagram.${entry.id}" }
+        AppGraph.usage.recordOpen(managedId)
+        AppGraph.cloud.recordEvent(
+            "diagram_open",
+            managedId,
+            mapOf("parent" to PARENT_ID, "title" to entry.title),
+        )
+    }
 
     if (opened == null) {
         DiagramGalleryScreen(
@@ -154,6 +173,16 @@ fun GeographyDiagramScreen(onBack: () -> Unit) {
             pageBackground = Color(0xFF050B16),
             onBack = { openedId = null },
             dark = dark,
+            cacheKey = contentVersion.toString(),
+            showQuality = opened.webgl,
+            onIssue = { kind, message ->
+                // 页面自报的帧率/绘制次数单独成一条事件，别混进错误统计里
+                AppGraph.cloud.recordEvent(
+                    if (kind == "perf") "diagram_perf" else "diagram_error",
+                    opened.managedId.ifBlank { "content.diagram.${opened.id}" },
+                    mapOf("kind" to kind, "message" to message),
+                )
+            },
         )
     }
 }
