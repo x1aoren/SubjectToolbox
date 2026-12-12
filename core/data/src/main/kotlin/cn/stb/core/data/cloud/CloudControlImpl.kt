@@ -665,12 +665,12 @@ class CloudControlImpl(
         val sn = URLEncoder.encode(deviceSn, "UTF-8")
         val response = api.get("/v1/feedback?sn=$sn")
         if (!response.ok) {
-            val message = runCatching {
-                JSONObject(response.body).optJSONObject("error")?.optString("message")
-            }.getOrNull()?.takeIf { it.isNotBlank() }
             return@withContext Result.failure(
                 IllegalStateException(
-                    message ?: if (response.status == 0) "网络异常，请稍后再试" else "获取失败（${response.status}）",
+                    errorText(
+                        response,
+                        if (response.status == 0) "网络异常，请稍后再试" else "获取失败（${response.status}）",
+                    ),
                 ),
             )
         }
@@ -679,55 +679,7 @@ class CloudControlImpl(
             val threads = buildList {
                 for (index in 0 until array.length()) {
                     val item = array.optJSONObject(index) ?: continue
-                    val messages = mutableListOf<FeedbackMessage>()
-                    val rawMessages = item.optJSONArray("messages")
-                    if (rawMessages != null) {
-                        for (messageIndex in 0 until rawMessages.length()) {
-                            val message = rawMessages.optJSONObject(messageIndex) ?: continue
-                            messages += FeedbackMessage(
-                                authorType = message.optString("authorType", "admin"),
-                                authorName = message.optString("authorName"),
-                                body = message.optString("body"),
-                                createdAt = message.optString("createdAt"),
-                            )
-                        }
-                    }
-                    add(
-                        FeedbackThread(
-                            id = item.optString("id"),
-                            number = item.optString("number"),
-                            type = item.optString("type", "other"),
-                            title = item.optString("title"),
-                            content = item.optString("content"),
-                            status = item.optString("status", "pending"),
-                            createdAt = item.optString("createdAt"),
-                            updatedAt = item.optString("updatedAt"),
-                            messages = messages,
-                            linked = item.optJSONObject("linked")?.let { link ->
-                                val linkMessages = mutableListOf<FeedbackMessage>()
-                                val rawLinkMessages = link.optJSONArray("messages")
-                                if (rawLinkMessages != null) {
-                                    for (linkIndex in 0 until rawLinkMessages.length()) {
-                                        val message = rawLinkMessages.optJSONObject(linkIndex) ?: continue
-                                        linkMessages += FeedbackMessage(
-                                            authorType = message.optString("authorType", "admin"),
-                                            authorName = message.optString("authorName"),
-                                            body = message.optString("body"),
-                                            createdAt = message.optString("createdAt"),
-                                        )
-                                    }
-                                }
-                                FeedbackLink(
-                                    id = link.optString("id"),
-                                    number = link.optString("number"),
-                                    title = link.optString("title"),
-                                    status = link.optString("status", "pending"),
-                                    updatedAt = link.optString("updatedAt"),
-                                    messages = linkMessages,
-                                )
-                            },
-                        ),
-                    )
+                    add(parseFeedbackThread(item))
                 }
             }
             feedbackFetchedAt = System.currentTimeMillis()
@@ -736,6 +688,114 @@ class CloudControlImpl(
             threads
         }
     }
+
+    /**
+     * 补充说明：管理员回复后的追问窗口。
+     *
+     * 能不能发由服务端按对话轮次判定（不满足回 409 并带中文说明），客户端只管把提示显示出来。
+     * 发送成功后立刻强制刷新一次列表；万一刷新失败，也不能把「其实已经提交成功」报成失败——
+     * 那样学生多半会再发一遍。这时就地补一条本地消息，等他下次刷新自然对齐。
+     */
+    override suspend fun supplementFeedback(
+        feedbackId: String,
+        body: String,
+    ): Result<List<FeedbackThread>> = withContext(Dispatchers.IO) {
+        if (!NetworkState.isOnline(appContext)) {
+            return@withContext Result.failure(IllegalStateException("当前没有网络，联网后再补充说明"))
+        }
+        val payload = JSONObject().apply {
+            put("sn", deviceSn)
+            put("body", body)
+        }
+        val path = "/v1/feedback/${URLEncoder.encode(feedbackId, "UTF-8")}/replies"
+        val response = api.post(path, payload)
+        if (!response.ok) {
+            return@withContext Result.failure(
+                IllegalStateException(
+                    errorText(
+                        response,
+                        if (response.status == 0) "网络异常，请稍后再试" else "补充失败（${response.status}）",
+                    ),
+                ),
+            )
+        }
+
+        feedbackFetchedAt = 0L
+        val refreshed = listFeedback(force = true)
+        if (refreshed.isSuccess) return@withContext refreshed
+
+        val at = Instant.now().toString()
+        val patched = feedbackCache.map { thread ->
+            if (thread.id != feedbackId) {
+                thread
+            } else {
+                thread.copy(
+                    messages = thread.messages + FeedbackMessage(
+                        authorType = "user",
+                        authorName = "我",
+                        body = body,
+                        createdAt = at,
+                    ),
+                    canSupplement = false,
+                    updatedAt = at,
+                )
+            }
+        }
+        if (patched.isEmpty()) {
+            return@withContext Result.failure(
+                IllegalStateException("补充说明已提交，但列表刷新失败，请稍后手动刷新查看"),
+            )
+        }
+        feedbackCache = patched
+        Result.success(patched)
+    }
+
+    private fun parseFeedbackThread(item: JSONObject): FeedbackThread = FeedbackThread(
+        id = item.optString("id"),
+        number = item.optString("number"),
+        type = item.optString("type", "other"),
+        title = item.optString("title"),
+        content = item.optString("content"),
+        status = item.optString("status", "pending"),
+        createdAt = item.optString("createdAt"),
+        updatedAt = item.optString("updatedAt"),
+        messages = parseFeedbackMessages(item.optJSONArray("messages")),
+        linked = item.optJSONObject("linked")?.let { link ->
+            FeedbackLink(
+                id = link.optString("id"),
+                number = link.optString("number"),
+                title = link.optString("title"),
+                status = link.optString("status", "pending"),
+                updatedAt = link.optString("updatedAt"),
+                messages = parseFeedbackMessages(link.optJSONArray("messages")),
+            )
+        },
+        // 旧服务端没有这个字段：按「可以补充」处理，别把入口藏掉
+        canSupplement = item.optBoolean("canSupplement", true),
+    )
+
+    private fun parseFeedbackMessages(array: JSONArray?): List<FeedbackMessage> {
+        if (array == null) return emptyList()
+        return buildList {
+            for (index in 0 until array.length()) {
+                val message = array.optJSONObject(index) ?: continue
+                add(
+                    FeedbackMessage(
+                        authorType = message.optString("authorType", "admin"),
+                        authorName = message.optString("authorName"),
+                        body = message.optString("body"),
+                        createdAt = message.optString("createdAt"),
+                    ),
+                )
+            }
+        }
+    }
+
+    /** 服务端错误体是 `{error:{code,message}}`，拿不到就用兜底文案。 */
+    private fun errorText(response: CloudApi.Response, fallback: String): String =
+        runCatching {
+            JSONObject(response.body).optJSONObject("error")?.optString("message")
+        }.getOrNull()?.takeIf { it.isNotBlank() } ?: fallback
 
     override suspend fun loadTimetable(force: Boolean): Result<TimetableSnapshot> = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()

@@ -296,6 +296,13 @@ data class FeedbackThread(
     val updatedAt: String,
     val messages: List<FeedbackMessage>,
     val linked: FeedbackLink? = null,
+    /**
+     * 现在能不能补充说明。
+     *
+     * 由服务端按对话轮次判定：管理员公开回复后才放开，学生补充完就收口，
+     * 等管理员再次回复才能继续。客户端只读这个结果，不自己推断。
+     */
+    val canSupplement: Boolean = false,
 )
 
 /**
@@ -344,6 +351,14 @@ interface CloudControl {
 
     /** 按本机设备标识查询反馈与公开回复；30 秒内复用缓存，避免频繁请求。 */
     suspend fun listFeedback(force: Boolean = false): Result<List<FeedbackThread>>
+
+    /**
+     * 给一条已收到管理员回复的反馈「补充说明」。
+     *
+     * 服务端会再判一次轮次（管理员回复后才放开，补充完就收口），
+     * 不满足时返回失败并把服务端的中文提示带回来；成功后返回刷新过的列表。
+     */
+    suspend fun supplementFeedback(feedbackId: String, body: String): Result<List<FeedbackThread>>
 
     /**
      * 课程表：一次取回本班班课表、全部班级课表与作息段（供「课程表」工具展示）。

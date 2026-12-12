@@ -1,5 +1,7 @@
 package cn.stb.feature.settings
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -18,13 +21,21 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -34,6 +45,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -47,11 +59,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.stb.core.designsystem.Spacing
@@ -90,7 +105,9 @@ private fun shortTime(value: String): String =
  * 独立意见反馈页：提交入口放在主页右上角，页面内再分「写反馈 / 我的」两个子页签。
  *
  * - 「我的」子页签在顶栏「刷新回复」左侧，原页面底部的反馈记录整体搬到这里；
- * - 对话按后台的逻辑排布：左侧管理员回复、右侧自己的信息，状态流转提示用小字；
+ * - 每条反馈是一段对话：管理员在左、自己在右，最后一条消息收起时只露一行；
+ * - 「补充说明」是对话式的追问窗口：管理员公开回复后才放开，补充完这一轮就收口，
+ *   要等管理员下次回复才能继续（服务端按轮次判定，客户端只显示结果）；
  * - 被管理员链接合并的反馈会显示提示，并同步目标反馈的状态与公开回复。
  *
  * 回复按本机设备标识归集，不需要登录；打开页面时查询一次，手动刷新有 30 秒缓存。
@@ -110,6 +127,12 @@ fun FeedbackScreen(onBack: () -> Unit) {
     var threads by remember { mutableStateOf<List<FeedbackThread>>(emptyList()) }
     var loadingThreads by remember { mutableStateOf(false) }
     var threadMessage by remember { mutableStateOf("") }
+    var notice by remember { mutableStateOf("") }
+    var expandedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var autoExpanded by rememberSaveable { mutableStateOf(false) }
+    var drafts by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var replyErrors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    var sendingId by remember { mutableStateOf<String?>(null) }
 
     suspend fun loadThreads(force: Boolean = false) {
         loadingThreads = true
@@ -121,6 +144,13 @@ fun FeedbackScreen(onBack: () -> Unit) {
     }
 
     LaunchedEffect(Unit) { loadThreads() }
+
+    // 第一次拿到列表时自动展开最值得处理的一条：优先「可以补充说明」的，否则传最新的
+    LaunchedEffect(threads, loadingThreads) {
+        if (autoExpanded || loadingThreads || threads.isEmpty()) return@LaunchedEffect
+        expandedId = threads.firstOrNull { it.canSupplement }?.id ?: threads.first().id
+        autoExpanded = true
+    }
 
     // 「我的」就是看回复的地方：切到这个页签且列表已经取回来，主页的红点就可以熄了
     LaunchedEffect(tabIndex, loadingThreads, threads) {
@@ -157,6 +187,36 @@ fun FeedbackScreen(onBack: () -> Unit) {
                 formMessage = error.message ?: "提交失败，请稍后再试"
             }
             submitting = false
+        }
+    }
+
+    fun sendSupplement(thread: FeedbackThread) {
+        if (sendingId != null) return
+        val text = drafts[thread.id].orEmpty().trim()
+        if (text.isEmpty()) return
+        if (!AppGraph.cloud.isOnline()) {
+            replyErrors = replyErrors + (thread.id to "当前没有网络，联网后再补充")
+            return
+        }
+        sendingId = thread.id
+        replyErrors = replyErrors - thread.id
+        notice = ""
+        scope.launch {
+            AppGraph.cloud.supplementFeedback(thread.id, text)
+                .onSuccess { updated ->
+                    threads = updated
+                    drafts = drafts - thread.id
+                    notice = "补充说明已提交；管理员回复后会再提醒你。"
+                    AppGraph.cloud.markFeedbackRead()
+                }
+                .onFailure { error ->
+                    replyErrors = replyErrors +
+                        (thread.id to (error.message ?: "补充失败，请稍后再试"))
+                    // 能不能补充由服务端按轮次判定：失败时顺手拉一次最新状态，
+                    // 别让界面停在旧轮次上（草稿不清，等下次放开还能接着写）
+                    loadThreads(true)
+                }
+            sendingId = null
         }
     }
 
@@ -242,7 +302,7 @@ fun FeedbackScreen(onBack: () -> Unit) {
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                "遇到问题、发现内容错误，或者想加一个工具，都可以直接告诉我们；进度和回复在「我的」里查看。",
+                                "遇到问题、发现内容错误，或者想加一个工具，都可以直接告诉我们；进度和回复在「我的」里查看，管理员回复后你还可以在那里补充说明。",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -276,6 +336,7 @@ fun FeedbackScreen(onBack: () -> Unit) {
                                 value = content,
                                 onValueChange = { content = it.take(2000) },
                                 label = { Text("详细描述") },
+                                placeholder = { Text("当时在哪个工具、点了什么、看到什么…写得越具体越好") },
                                 minLines = 3,
                                 maxLines = 6,
                                 modifier = Modifier.fillMaxWidth(),
@@ -344,6 +405,34 @@ fun FeedbackScreen(onBack: () -> Unit) {
                         }
                     }
 
+                    if (notice.isNotBlank()) {
+                        item {
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.10f),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        Icons.Filled.Info,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(15.dp),
+                                    )
+                                    Spacer(Modifier.width(7.dp))
+                                    Text(
+                                        notice,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     if (loadingThreads && threads.isEmpty()) {
                         item {
                             FeedbackGroup {
@@ -370,7 +459,20 @@ fun FeedbackScreen(onBack: () -> Unit) {
                         }
                     } else {
                         items(threads, key = { it.id }) { thread ->
-                            FeedbackThreadCard(thread)
+                            FeedbackThreadCard(
+                                thread = thread,
+                                expanded = expandedId == thread.id,
+                                onToggle = {
+                                    expandedId = if (expandedId == thread.id) null else thread.id
+                                },
+                                draft = drafts[thread.id].orEmpty(),
+                                onDraftChange = { value ->
+                                    drafts = drafts + (thread.id to value.take(2000))
+                                },
+                                sending = sendingId == thread.id,
+                                error = replyErrors[thread.id].orEmpty(),
+                                onSend = { sendSupplement(thread) },
+                            )
                         }
                     }
 
@@ -413,19 +515,49 @@ private fun FeedbackGroup(
     }
 }
 
+/**
+ * 一条反馈 = 一段对话。
+ *
+ * 收起时只露原始描述的最后几行和最后一条消息；展开后是完整的聊天气泡，
+ * 末尾挂「补充说明」输入框——能不能发由 [FeedbackThread.canSupplement] 决定。
+ */
 @Composable
-private fun FeedbackThreadCard(thread: FeedbackThread) {
+private fun FeedbackThreadCard(
+    thread: FeedbackThread,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    draft: String,
+    onDraftChange: (String) -> Unit,
+    sending: Boolean,
+    error: String,
+    onSend: () -> Unit,
+) {
     val linked = thread.linked
+    // 第一条 user 留言就是提交时的原始描述（和 thread.content 重复），正文单独展示，不算进对话
+    val originalIndex = thread.messages.indexOfFirst {
+        it.authorType == "user" && it.body == thread.content
+    }
+    val conversation = thread.messages.filterIndexed { index, message ->
+        index != originalIndex &&
+            !(linked != null && message.authorType == "system" && message.body.contains("链接并合并到"))
+    }
+    val lastMessage = conversation.lastOrNull()
+
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
+        border = if (thread.canSupplement) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+        } else {
+            null
+        },
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "#${thread.number}",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline,
                 )
                 Spacer(Modifier.width(8.dp))
@@ -437,7 +569,7 @@ private fun FeedbackThreadCard(thread: FeedbackThread) {
                 Spacer(Modifier.weight(1f))
                 Text(
                     shortTime(thread.createdAt),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.outline,
                 )
             }
@@ -449,62 +581,148 @@ private fun FeedbackThreadCard(thread: FeedbackThread) {
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(3.dp))
             Text(
                 TYPE_LABELS[thread.type] ?: thread.type,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.outline,
             )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                thread.content,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
+
+            Spacer(Modifier.height(10.dp))
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+            ) {
+                Text(
+                    thread.content,
+                    modifier = Modifier.fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    // 展开时把原始描述看全（最长 2000 字），收起只留 3 行
+                    maxLines = if (expanded) Int.MAX_VALUE else 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
 
             if (linked != null) {
                 Spacer(Modifier.height(10.dp))
                 LinkedNotice(linked)
             }
 
-            val conversation = thread.messages.filterNot { message ->
-                linked != null && message.authorType == "system" && message.body.contains("链接并合并到")
-            }
             if (conversation.isNotEmpty()) {
-                Spacer(Modifier.height(10.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                Spacer(Modifier.height(8.dp))
-                conversation.forEach { message ->
-                    ThreadMessageRow(message)
-                    Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(12.dp))
+                if (expanded) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        conversation.forEach { message ->
+                            ThreadMessageRow(message)
+                        }
+                    }
+                } else if (lastMessage != null) {
+                    LastMessagePreview(lastMessage)
                 }
-            } else if (linked == null) {
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "还没有回复，处理后会显示在这里。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline,
-                )
             }
 
-            linked?.let { link ->
-                val sharedReplies = link.messages.filter { it.authorType != "user" }
-                if (sharedReplies.isNotEmpty()) {
-                    Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(10.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (thread.canSupplement) {
+                    SupplementChip()
+                } else if (conversation.isEmpty()) {
                     Text(
-                        "来自 #${link.number} 的公开回复",
+                        "还没有回复，处理后会显示在这里。",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.outline,
                     )
-                    Spacer(Modifier.height(6.dp))
-                    sharedReplies.forEach { message ->
-                        ThreadMessageRow(message)
-                        Spacer(Modifier.height(8.dp))
-                    }
+                } else {
+                    Text(
+                        "${conversation.size} 条对话",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                TextButton(
+                    onClick = onToggle,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                ) {
+                    Text(
+                        if (expanded) "收起" else "展开对话",
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                    Icon(
+                        imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
             }
+
+            if (expanded) {
+                Spacer(Modifier.height(2.dp))
+                if (thread.canSupplement) {
+                    SupplementComposer(
+                        draft = draft,
+                        onDraftChange = onDraftChange,
+                        sending = sending,
+                        error = error,
+                        onSend = onSend,
+                    )
+                } else {
+                    SupplementLocked(
+                        linked = linked,
+                        alreadySupplemented = conversation.any { it.authorType == "user" },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** 收起状态下的最后一条消息：一行作者 + 两行正文，不抢视线。 */
+@Composable
+private fun LastMessagePreview(message: FeedbackMessage) {
+    val mine = message.authorType == "user"
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+        MessageAvatar(
+            label = if (mine) "我" else message.authorName.ifBlank { "管理员" },
+            mine = mine,
+            size = 24.dp,
+        )
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (mine) {
+                    SupplementTag()
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        shortTime(message.createdAt),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                } else {
+                    Text(
+                        message.authorName.ifBlank { "管理员" },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        shortTime(message.createdAt),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                }
+            }
+            Spacer(Modifier.height(2.dp))
+            Text(
+                message.body,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -565,27 +783,49 @@ private fun LinkedBadge() {
     }
 }
 
-/** 单条留言：管理员在左、自己在右；状态流转等系统提示用小字。 */
+/** 「可以补充说明」的小提示，收起时也能一眼看到。 */
+@Composable
+private fun SupplementChip() {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(5.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary),
+            )
+            Spacer(Modifier.width(5.dp))
+            Text(
+                "管理员已回复，可补充说明",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
+/** 单条留言：管理员在左、自己在右；系统流转等旁白居中用小字。 */
 @Composable
 private fun ThreadMessageRow(message: FeedbackMessage) {
     if (message.authorType == "system") {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             Surface(
                 shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
-                modifier = Modifier.size(3.dp),
-            ) {}
-            Spacer(Modifier.width(6.dp))
-            Text(
-                "${message.body} · ${shortTime(message.createdAt)}",
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                color = MaterialTheme.colorScheme.outline,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
+            ) {
+                Text(
+                    "${message.body} · ${shortTime(message.createdAt)}",
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    color = MaterialTheme.colorScheme.outline,
+                )
+            }
         }
         return
     }
@@ -594,38 +834,252 @@ private fun ThreadMessageRow(message: FeedbackMessage) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start,
+        verticalAlignment = Alignment.Top,
     ) {
+        if (!mine) {
+            MessageAvatar(label = message.authorName.ifBlank { "管" }, mine = false)
+            Spacer(Modifier.width(8.dp))
+        }
         Column(
-            modifier = Modifier.widthIn(max = 320.dp),
+            modifier = Modifier.widthIn(max = 520.dp),
             horizontalAlignment = if (mine) Alignment.End else Alignment.Start,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (mine) {
+                    SupplementTag()
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        shortTime(message.createdAt),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                } else {
+                    Text(
+                        message.authorName.ifBlank { "管理员" },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        shortTime(message.createdAt),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        color = MaterialTheme.colorScheme.outline,
+                    )
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Surface(
+                shape = if (mine) {
+                    RoundedCornerShape(16.dp, 16.dp, 4.dp, 16.dp)
+                } else {
+                    RoundedCornerShape(16.dp, 16.dp, 16.dp, 4.dp)
+                },
+                color = if (mine) {
+                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.9f)
+                } else {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                },
+                border = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                ),
+            ) {
                 Text(
-                    message.authorName.ifBlank { if (mine) "我" else "管理员" },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    message.body,
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
-                Spacer(Modifier.width(6.dp))
+            }
+        }
+        if (mine) {
+            Spacer(Modifier.width(8.dp))
+            MessageAvatar(label = "我", mine = true)
+        }
+    }
+}
+
+@Composable
+private fun MessageAvatar(label: String, mine: Boolean, size: Dp = 28.dp) {
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(
+                if (mine) {
+                    MaterialTheme.colorScheme.surfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label.take(1).ifBlank { "?" },
+            style = MaterialTheme.typography.labelSmall,
+            color = if (mine) {
+                MaterialTheme.colorScheme.onSurfaceVariant
+            } else {
+                MaterialTheme.colorScheme.primary
+            },
+        )
+    }
+}
+
+/** 用户补充说明的小标签：和原始描述区分开，控制台也认同一套语义。 */
+@Composable
+private fun SupplementTag() {
+    Surface(
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+    ) {
+        Text(
+            "补充说明",
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+}
+
+/**
+ * 补充说明输入框。
+ *
+ * 有意做成聊天气泡后的「一口气说完」：发出后这一轮就结束，等管理员下次回复再来。
+ */
+@Composable
+private fun SupplementComposer(
+    draft: String,
+    onDraftChange: (String) -> Unit,
+    sending: Boolean,
+    error: String,
+    onSend: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+        ) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                BasicTextField(
+                    value = draft,
+                    onValueChange = onDraftChange,
+                    modifier = Modifier.weight(1f).heightIn(min = 40.dp),
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(
+                        color = MaterialTheme.colorScheme.onSurface,
+                    ),
+                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                    maxLines = 5,
+                    decorationBox = { innerTextField ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (draft.isEmpty()) {
+                                Text(
+                                    "补充说明：之前没描述清楚或说错的地方…",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            innerTextField()
+                        }
+                    },
+                )
+                Spacer(Modifier.width(10.dp))
+                FilledIconButton(
+                    onClick = onSend,
+                    enabled = draft.isNotBlank() && !sending,
+                    modifier = Modifier.size(40.dp),
+                    shape = CircleShape,
+                ) {
+                    if (sending) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                        )
+                    } else {
+                        Icon(
+                            Icons.AutoMirrored.Filled.Send,
+                            contentDescription = "发送补充说明",
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Filled.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.outline,
+                    modifier = Modifier.size(11.dp),
+                )
+                Spacer(Modifier.width(4.dp))
                 Text(
-                    shortTime(message.createdAt),
+                    "发完这一轮就结束，等管理员下次回复再来补充",
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    color = MaterialTheme.colorScheme.outline,
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "${draft.length}/2000",
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
                     color = MaterialTheme.colorScheme.outline,
                 )
             }
-            Spacer(Modifier.height(3.dp))
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (mine) {
-                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
-                } else {
-                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-                },
-            ) {
+            if (error.isNotBlank()) {
+                Spacer(Modifier.height(6.dp))
                 Text(
-                    message.body,
-                    modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    error,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+        }
+    }
+}
+
+/** 还没到补充的时候：说清楚为什么、下一步等什么。 */
+@Composable
+private fun SupplementLocked(linked: FeedbackLink?, alreadySupplemented: Boolean) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Filled.Lock,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.outline,
+                modifier = Modifier.size(15.dp),
+            )
+            Spacer(Modifier.width(9.dp))
+            Column {
+                Text(
+                    when {
+                        linked != null -> "这条反馈已合并到 #${linked.number}"
+                        alreadySupplemented -> "已补充，等管理员下次回复"
+                        else -> "管理员回复后可以补充说明"
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    when {
+                        linked != null -> "进度和公开回复以那条反馈为准，等管理员在那条回复后即可补充。"
+                        alreadySupplemented -> "这一轮已经说完了；管理员再次回复后会重新打开输入框。"
+                        else -> "同一轮只能补充一次，发完等管理员下次回复。"
+                    },
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                    color = MaterialTheme.colorScheme.outline,
                 )
             }
         }
