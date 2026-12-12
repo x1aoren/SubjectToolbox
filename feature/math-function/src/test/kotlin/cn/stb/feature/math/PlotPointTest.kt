@@ -271,6 +271,62 @@ class PlotPointTest {
     }
 
     @Test
+    fun `隐式曲线旁点击能吸附到曲线上`() {
+        val fn = PlotFn(1, "x^2+y^2=25", 1L, mode = FnMode.IMPLICIT)
+        val plot = composePlot(
+            curves = listOf(fn),
+            xCenter = 0.0,
+            xSpan = 20.0,
+            yCenter = 0.0,
+            params = emptyMap(),
+            aspect = 0.6,
+            options = PlotOptions(widthPx = 1000, heightPx = 600),
+        )!!
+        val result = snap(
+            tapX = 3.0,
+            tapY = 4.35,
+            curves = listOf(fn to implicit("x^2+y^2=25")),
+            series = plot.series,
+        )
+
+        assertNotNull(result)
+        assertEquals(PointKind.ON_CURVE, result!!.kind)
+        assertEquals(1, result.curveId)
+        assertEquals(5.0, hypot(result.x, result.y), 1e-4)
+    }
+
+    @Test
+    fun `采样还没跟上时隐式曲线也能吸附`() {
+        // 刚从函数页切到作图、或刚改完表达式时，场景可能还停在上一帧，
+        // 这时序列为空；隐式曲线不能因此退化成自由点。
+        val fn = PlotFn(1, "x^2+y^2=25", 1L, mode = FnMode.IMPLICIT)
+        val result = snap(
+            tapX = 3.0,
+            tapY = 4.35,
+            curves = listOf(fn to implicit("x^2+y^2=25")),
+            series = emptyList(),
+        )
+
+        assertNotNull(result)
+        assertEquals(PointKind.ON_CURVE, result!!.kind)
+        assertEquals(1, result.curveId)
+        assertEquals(5.0, hypot(result.x, result.y), 1e-4)
+    }
+
+    @Test
+    fun `离隐式曲线太远时仍是自由点`() {
+        val fn = PlotFn(1, "x^2+y^2=25", 1L, mode = FnMode.IMPLICIT)
+        val result = snap(
+            tapX = 0.0,
+            tapY = 0.0,
+            curves = listOf(fn to implicit("x^2+y^2=25")),
+        )
+
+        assertNotNull(result)
+        assertEquals(PointKind.FREE, result!!.kind)
+    }
+
+    @Test
     fun `空白处吸附到网格刻度`() {
         val result = snap(tapX = 1.03, tapY = 2.06)
 

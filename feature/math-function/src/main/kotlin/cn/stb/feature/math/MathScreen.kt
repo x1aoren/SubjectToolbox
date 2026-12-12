@@ -462,18 +462,26 @@ fun MathScreen(onBack: () -> Unit) {
         val heightPx = canvasSize.height.takeIf { it > 0 } ?: 600
         val ySpanView = (xSpan * aspect).coerceAtLeast(1e-6)
         val yHalf = ySpanView / 2
+        // 这里现算曲线列表与参数：手势回调可能还留在旧组合里，读外面缓存好的
+        // activeCurves 会拿到已删掉的曲线，点就会被吸到不存在的曲线上。
+        val curves = functions
+            .filter { it.visible }
+            .mapNotNull { fn ->
+                runCatching { parseCurve(fn.mode, fn.expr) }.getOrNull()?.let { fn to it }
+            }
+        val paramsNow = params.associate { it.name to it.value }
         // 场景可能比 functions 慢一拍，序列数量对不上时宁可不吸附曲线，也不乱认曲线
-        val series = if (plot.series.size == activeCurves.size) plot.series else emptyList()
+        val series = if (plot.series.size == curves.size) plot.series else emptyList()
         fun dpToPx(value: Int): Double = with(density) { value.dp.toPx().toDouble() }
         val result = snapTap(
             tapX = dataX,
             tapY = dataY,
             tool = pointTool,
             snapping = enableSnap,
-            curves = activeCurves,
+            curves = curves,
             series = series,
             intersections = plot.intersections,
-            params = paramsMap,
+            params = paramsNow,
             xMin = xCenter - xSpan / 2,
             xMax = xCenter + xSpan / 2,
             yMin = yCenter - yHalf,
@@ -1807,11 +1815,18 @@ private fun PlotPane(
     val freePointColor = MaterialTheme.colorScheme.primary
     val pointHitRadius = with(LocalDensity.current) { 18.dp.toPx() }
 
-    // 手势协程只启动一次，读最新状态必须走 rememberUpdatedState
+    // 手势协程只启动一次，读最新状态必须走 rememberUpdatedState。
+    // 回调也要一起包住：内部「描点」用的是当前曲线列表，闭包留在旧组合里就会
+    // 拿已删除的曲线去吸附，点会被记到不存在的曲线上，或者干脆落成自由点。
     val latestScene by rememberUpdatedState(scene)
     val latestPoints by rememberUpdatedState(points)
     val latestDrawing by rememberUpdatedState(drawingMode)
     val latestTool by rememberUpdatedState(tool)
+    val latestTapPoint by rememberUpdatedState(onTapPoint)
+    val latestTapCanvas by rememberUpdatedState(onTapCanvas)
+    val latestDragPoint by rememberUpdatedState(onDragPoint)
+    val latestPan by rememberUpdatedState(onPan)
+    val latestZoom by rememberUpdatedState(onZoom)
 
     Box(modifier = modifier.background(surfaceColor)) {
         Canvas(
@@ -1866,8 +1881,8 @@ private fun PlotPane(
                                 dragId = null
                                 val zoom = event.calculateZoom()
                                 val pan = event.calculatePan()
-                                if (zoom != 1f) onZoom(zoom)
-                                if (pan.x != 0f || pan.y != 0f) onPan(pan.x, pan.y, width, height)
+                                if (zoom != 1f) latestZoom(zoom)
+                                if (pan.x != 0f || pan.y != 0f) latestPan(pan.x, pan.y, width, height)
                                 event.changes.forEach { if (it.positionChanged()) it.consume() }
                                 continue
                             }
@@ -1879,9 +1894,9 @@ private fun PlotPane(
                                 val plot = latestScene?.plot
                                 if (dragId != null && plot != null) {
                                     val (dataX, dataY) = screenToPlot(change.position, plot, width, height)
-                                    onDragPoint(dragId, dataX, dataY)
+                                    latestDragPoint(dragId, dataX, dataY)
                                 } else {
-                                    onPan(
+                                    latestPan(
                                         change.position.x - change.previousPosition.x,
                                         change.position.y - change.previousPosition.y,
                                         width,
@@ -1906,10 +1921,10 @@ private fun PlotPane(
                                     includeLocked = true,
                                 )
                                 if (hit != null) {
-                                    onTapPoint(hit)
+                                    latestTapPoint(hit)
                                 } else {
                                     val (dataX, dataY) = screenToPlot(down.position, plot, width, height)
-                                    onTapCanvas(dataX, dataY)
+                                    latestTapCanvas(dataX, dataY)
                                 }
                             }
                         }

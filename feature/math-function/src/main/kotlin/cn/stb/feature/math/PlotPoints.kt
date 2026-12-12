@@ -619,8 +619,19 @@ private fun nearestPointOnCurve(
         }
 
         is CurveDef.Implicit -> {
-            val seed = series?.let { nearestPointOnSeries(it, tapX, tapY, spanX, spanY) } ?: return null
-            projectOntoImplicit(def, params, seed.first, seed.second, spanX, spanY)
+            // 场景比当前曲线慢一拍时序列还没生成，这时用点击位置本身当起点，
+            // 隐式曲线照样能吸附，不会白白落成一个自由点。
+            val seeds = buildList {
+                series?.let { s -> nearestPointOnSeries(s, tapX, tapY, spanX, spanY)?.let(::add) }
+                add(tapX to tapY)
+            }
+            seeds.mapNotNull { (seedX, seedY) ->
+                projectOntoImplicit(def, params, seedX, seedY, spanX, spanY)
+            }.minByOrNull { (x, y) ->
+                val dx = (x - tapX) / spanX
+                val dy = (y - tapY) / spanY
+                dx * dx + dy * dy
+            }
         }
     }
 }
