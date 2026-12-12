@@ -34,19 +34,12 @@ data class TimetableCourse(
     val tone: String,
 )
 
-/**
- * 一份课表：`groupId` 为空串表示全局默认课表。
- *
- * [mode]：`global`（全局默认）/ `inherit`（该班仍跟随全局，服务端已展开成同一份格子）/ `custom`（本班独立）。
- */
+/** 一个班 / 分组的课表：课表只按班级存，没有「全局课表」。 */
 data class TimetableSheet(
     val groupId: String,
     val name: String,
-    val mode: String,
     private val cells: Map<String, String>,
 ) {
-    val isCustom: Boolean get() = mode == "custom"
-
     fun courseIdAt(weekday: Int, segmentId: String): String? = cells["$weekday:$segmentId"]
 
     companion object {

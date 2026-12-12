@@ -53,7 +53,6 @@ internal fun parseTimetable(json: JSONObject): TimetableSnapshot {
         TimetableSheet(
             groupId = item.optString("groupId"),
             name = item.optString("name"),
-            mode = item.optString("mode", "global"),
             cells = cells,
         )
     }

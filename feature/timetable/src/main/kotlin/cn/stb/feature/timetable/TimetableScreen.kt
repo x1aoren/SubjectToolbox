@@ -246,24 +246,36 @@ private fun TimetableBody(
     onSelectWeekday: (Int) -> Unit,
     nowMinute: Int,
 ) {
-    val sheet = snapshot.sheets.firstOrNull { it.groupId == selectedGroupId } ?: snapshot.mySheet
+    val sheet = snapshot.sheets.firstOrNull { it.groupId == selectedGroupId }
     val viewingWeekday = if (weekdayOverride == 0) todayWeekday else weekdayOverride
     val gutter = pageGutter()
 
+    if (snapshot.sheets.isEmpty()) {
+        NoClassState()
+        return
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
-        SummaryCard(
-            snapshot = snapshot,
-            sheet = sheet,
-            weekday = todayWeekday,
-            nowMinute = nowMinute,
-            modifier = Modifier.padding(horizontal = gutter, vertical = Spacing.Sm),
-        )
+        if (sheet != null) {
+            SummaryCard(
+                snapshot = snapshot,
+                sheet = sheet,
+                weekday = todayWeekday,
+                nowMinute = nowMinute,
+                modifier = Modifier.padding(horizontal = gutter, vertical = Spacing.Sm),
+            )
+        }
 
         GroupPicker(
             snapshot = snapshot,
             selectedGroupId = sheet?.groupId.orEmpty(),
             onSelect = onSelectGroup,
         )
+
+        if (sheet == null) {
+            UnassignedState(modifier = Modifier.weight(1f).fillMaxWidth())
+            return@Column
+        }
 
         WeekdayPicker(
             todayWeekday = todayWeekday,
@@ -276,7 +288,7 @@ private fun TimetableBody(
         val periods = snapshot.periods.filter { it.appliesTo(viewingWeekday) }
         // 换星期 / 换班级时回到顶部，否则列表会停在上一次的位置
         val listState = rememberLazyListState()
-        LaunchedEffect(viewingWeekday, sheet?.groupId) { listState.scrollToItem(0) }
+        LaunchedEffect(viewingWeekday, sheet.groupId) { listState.scrollToItem(0) }
         if (periods.isEmpty()) {
             EmptyDay(weekday = viewingWeekday)
         } else {
@@ -294,7 +306,7 @@ private fun TimetableBody(
                 items(periods, key = { it.id }) { period ->
                     val isNow = viewingWeekday == todayWeekday && period.startsAt(nowMinute)
                     val course = if (period.isClass) {
-                        snapshot.course(sheet?.courseIdAt(viewingWeekday, period.id))
+                        snapshot.course(sheet.courseIdAt(viewingWeekday, period.id))
                     } else {
                         null
                     }
@@ -319,13 +331,13 @@ private fun TimetableBody(
 @Composable
 private fun SummaryCard(
     snapshot: TimetableSnapshot,
-    sheet: TimetableSheet?,
+    sheet: TimetableSheet,
     weekday: Int,
     nowMinute: Int,
     modifier: Modifier = Modifier,
 ) {
     val period = snapshot.periods.firstOrNull { it.appliesTo(weekday) && it.startsAt(nowMinute) }
-    val course = period?.let { snapshot.course(sheet?.courseIdAt(weekday, it.id)) }
+    val course = period?.let { snapshot.course(sheet.courseIdAt(weekday, it.id)) }
     val next = snapshot.periods.firstOrNull { it.appliesTo(weekday) && it.startMinute > nowMinute }
 
     val accent = MaterialTheme.colorScheme.primary
@@ -419,7 +431,7 @@ private fun SummaryCard(
     }
 }
 
-/** 班级选择：本班在最前，其余班级按名称排列，最后是全局默认课表。 */
+/** 班级选择：本班在最前，其余班级按名称排列。 */
 @Composable
 private fun GroupPicker(
     snapshot: TimetableSnapshot,
@@ -427,8 +439,7 @@ private fun GroupPicker(
     onSelect: (String) -> Unit,
 ) {
     val mine = snapshot.sheets.firstOrNull { it.groupId == snapshot.myGroupId }
-    val others = snapshot.sheets.filter { it.groupId != snapshot.myGroupId && it.groupId.isNotEmpty() }
-    val fallback = snapshot.sheets.firstOrNull { it.groupId.isEmpty() }
+    val others = snapshot.sheets.filter { it.groupId != snapshot.myGroupId }
 
     Row(
         modifier = Modifier
@@ -444,7 +455,7 @@ private fun GroupPicker(
         Spacer(Modifier.width(Spacing.Sm))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
             if (mine != null) {
-                item(key = mine.groupId.ifEmpty { "__mine" }) {
+                item(key = mine.groupId) {
                     GroupChip(
                         label = mine.name.ifBlank { "本班" },
                         badge = "本班",
@@ -456,20 +467,10 @@ private fun GroupPicker(
             items(others, key = { it.groupId }) { sheet ->
                 GroupChip(
                     label = sheet.name.ifBlank { "未命名班级" },
-                    badge = if (sheet.isCustom) null else "跟随全局",
+                    badge = null,
                     selected = selectedGroupId == sheet.groupId,
                     onClick = { onSelect(sheet.groupId) },
                 )
-            }
-            if (fallback != null) {
-                item(key = "__default") {
-                    GroupChip(
-                        label = "全局默认课表",
-                        badge = null,
-                        selected = selectedGroupId == fallback.groupId,
-                        onClick = { onSelect(fallback.groupId) },
-                    )
-                }
             }
         }
     }
@@ -693,6 +694,44 @@ private fun BreakRow(period: SchedulePeriod, active: Boolean) {
                 text = "课间",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
+@Composable
+private fun UnassignedState(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                "本机还没有归入班级",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(Spacing.Xs))
+            Text(
+                "请老师把设备加入班级分组；也可以先在上面选一个班级看看他们的课表",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun NoClassState() {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                "还没有班级课表",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.height(Spacing.Xs))
+            Text(
+                "课表按班级保存，等老师在后台给班级排好课就能看到了",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
