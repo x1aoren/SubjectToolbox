@@ -611,3 +611,26 @@ SideEffect {
 
 
 
+
+---
+
+## 12. 第五批实施记录（2026-12-12）
+
+公告浮窗仍按用户要求保留手动关闭（右下角浮窗 +「知道了 / 不再提示」），本批未改动。
+
+| 文件 | 改动 |
+| --- | --- |
+| `core/model/Model.kt` | `ToolIcon` 增加 `CALENDAR`；`core/designsystem` 补 `ic_tool_timetable.xml`（Lucide `calendar-days`）与映射 |
+| `core/model/Timetable.kt`（新） | 课程表模型：`SchedulePeriod`（课程段 / 课间段、时间范围、适用星期）、`TimetableSheet`（某个班的课程格）、`TimetableSnapshot`（时间 + 全部班级 + 课程目录），`clockText` / `weekdayLabelOf` 等格式化工具 |
+| `core/model/Cloud.kt` | `CloudControl.loadTimetable(force)`：一次取回本班与全部班级课表 |
+| `core/data/cloud/CloudControlImpl.kt` | 实现 `loadTimetable`：15 秒内复用、断网或失败退回上次成功的数据；`TimetableJson.kt`（新）负责解析 |
+| `feature/timetable`（新模块） | 「课程表」工具：顶部摘要卡（正在上什么课、还剩几分钟）、班级 chip（本班高亮 + 其他班级 + 全局默认）、星期条（今天带圆点、可「回到今天」）、按时间段逐行列出课程；**当前这节课整行高亮**并标「现在」 |
+| `app/ToolRegistrations.kt` | 注册 `TimetableToolProvider`（`other.timetable`，通用学科） |
+
+### 界面要点
+
+- 一行 = 一个作息段：左边「节次 + 08:00–08:45」，右边课程名（带课程色带）；课间段是一条细行，不占课程格。
+- 当前时段：摘要卡换主色底并标「正在上课」，对应行加 1.5dp 主色描边 + 「现在」徽标 + 「还剩 N 分钟」；跨节时按服务端时间 + 本地流逝自动推进，不需要重新请求。
+- 换班级 / 换星期时列表回到顶部；断网时用上次同步的课表并给出可重试的提示。
+
+验证：`:app:assembleDebug` 通过并装到 `emulator-5554`；本班（高一 1 班）显示 `晚自习 20:00–21:30 数学`，切到「高二 2 班」显示英语、切到「全局默认课表」显示语文；周一显示第 1 节数学 / 第 2 节英语，与后台填的格子一致。

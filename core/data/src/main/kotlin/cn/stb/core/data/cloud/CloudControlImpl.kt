@@ -18,6 +18,7 @@ import cn.stb.core.model.FeedbackMessage
 import cn.stb.core.model.FeedbackThread
 import cn.stb.core.model.FeedbackTicket
 import cn.stb.core.model.SettingsRepository
+import cn.stb.core.model.TimetableSnapshot
 import cn.stb.core.model.ToolDescriptor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -125,6 +126,10 @@ class CloudControlImpl(
     private var nextConfigAt: Long = prefs.getLong(KEY_NEXT_CONFIG, 0L)
     private var feedbackFetchedAt = 0L
     private var feedbackCache: List<FeedbackThread> = emptyList()
+
+    /** 课程表缓存：进页面就请求一次，短时间内重复进入不再打网络。 */
+    private var timetableFetchedAt = 0L
+    private var timetableCache: TimetableSnapshot? = null
 
     private val dismissedAnnouncements: MutableSet<String> =
         prefs.getStringSet(KEY_DISMISSED, emptySet())?.toMutableSet() ?: mutableSetOf()
@@ -732,6 +737,43 @@ class CloudControlImpl(
         }
     }
 
+    override suspend fun loadTimetable(force: Boolean): Result<TimetableSnapshot> = withContext(Dispatchers.IO) {
+        val now = System.currentTimeMillis()
+        val cached = timetableCache
+        if (!force && cached != null && now - timetableFetchedAt in 0L..TIMETABLE_CACHE_MS) {
+            return@withContext Result.success(cached)
+        }
+        if (!NetworkState.isOnline(appContext)) {
+            return@withContext cached?.let { Result.success(it) }
+                ?: Result.failure(IllegalStateException("当前没有网络，连接网络后再查看课程表"))
+        }
+        val sn = URLEncoder.encode(deviceSn, "UTF-8")
+        val response = api.get("/v1/schedule/timetable?sn=$sn")
+        if (!response.ok) {
+            val message = runCatching {
+                JSONObject(response.body).optJSONObject("error")?.optString("message")
+            }.getOrNull()?.takeIf { it.isNotBlank() }
+            // 拿不到新的就退回上次的课表：断网 / 后台维护时学生仍然看得到课表
+            if (cached != null) return@withContext Result.success(cached)
+            return@withContext Result.failure(
+                IllegalStateException(
+                    message ?: if (response.status == 0) "网络异常，请稍后再试" else "获取失败（${response.status}）",
+                ),
+            )
+        }
+        runCatching { parseTimetable(JSONObject(response.body)) }.fold(
+            onSuccess = { snapshot ->
+                timetableCache = snapshot
+                timetableFetchedAt = System.currentTimeMillis()
+                Result.success(snapshot)
+            },
+            onFailure = { error ->
+                cached?.let { Result.success(it) }
+                    ?: Result.failure(IllegalStateException("课程表数据解析失败：${error.message ?: "未知错误"}"))
+            },
+        )
+    }
+
     override fun markFeedbackRead() {
         val latest = prefs.getLong(KEY_FEEDBACK_LATEST_REPLY, 0L)
         val editor = prefs.edit()
@@ -919,6 +961,9 @@ class CloudControlImpl(
         runCatching { Instant.parse(value).toEpochMilli() }.getOrNull()
 
     private companion object {
+        /** 课程表缓存有效期：进出页面 / 刷新时的抖动不再重复请求。 */
+        const val TIMETABLE_CACHE_MS = 15_000L
+
         const val KEY_CACHE = "config_cache"
         const val KEY_LAST_CONFIG = "last_config_at"
         const val KEY_LAST_FLUSH = "last_flush_at"

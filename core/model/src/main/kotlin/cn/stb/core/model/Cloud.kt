@@ -345,6 +345,14 @@ interface CloudControl {
     /** 按本机设备标识查询反馈与公开回复；30 秒内复用缓存，避免频繁请求。 */
     suspend fun listFeedback(force: Boolean = false): Result<List<FeedbackThread>>
 
+    /**
+     * 课程表：一次取回本班班课表、全部班级课表与作息段（供「课程表」工具展示）。
+     *
+     * 15 秒内复用上次结果；网络失败时回落到上一次成功的数据，
+     * 这样即使断网，学生也能看到最近一次同步的课表。
+     */
+    suspend fun loadTimetable(force: Boolean = false): Result<TimetableSnapshot>
+
     fun isOnline(): Boolean
 
     fun announcementDismissed(id: String): Boolean

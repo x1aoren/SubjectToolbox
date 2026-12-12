@@ -19,6 +19,7 @@ import cn.stb.feature.math.MathToolProvider
 import cn.stb.feature.periodic.PeriodicTableToolProvider
 import cn.stb.feature.poetry.PoetryToolProvider
 import cn.stb.feature.textbook.TextbookToolProvider
+import cn.stb.feature.timetable.TimetableToolProvider
 import cn.stb.feature.zhdict.ChineseDictionaryToolProvider
 
 /**
@@ -51,13 +52,14 @@ object ToolRegistrations {
         GeographyDiagramToolProvider(),
         TextbookToolProvider(),
         FormulaToolProvider(),
+        TimetableToolProvider(),
     )
 
     /**
      * 受后台单独管控、但不对应独立工具页的条目。
      *
      * id / kind / parentId 必须与《管控扩展-设计契约》第 1 节以及后台目录完全一致：
-     * 它们不进入主页工具卡片（[ToolCatalog.allTools] 仍是 11 个主工具），
+     * 它们不进入主页工具卡片（[ToolCatalog.allTools] 仍是 12 个主工具），
      * 只参与云端握手/上报（[ToolCatalog.everyEntry]），由对应页面按固定 id 取停用状态。
      */
     val managedEntries: List<ToolSpec> = listOf(
