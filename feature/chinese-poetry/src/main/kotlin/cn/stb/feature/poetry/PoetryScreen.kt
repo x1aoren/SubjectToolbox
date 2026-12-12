@@ -315,6 +315,28 @@ private fun PoemDetail(poem: Poem, modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
+        // 教材把词的小序、辞的序文排在正文之前，字号比正文小一档，
+        // 和正文分开，避免被当成要背的句子。
+        if (poem.preface.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(PoemAccent.copy(alpha = 0.05f))
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
+            ) {
+                poem.preface.forEach { para ->
+                    Text(
+                        text = para,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        lineHeight = 22.sp,
+                    )
+                }
+            }
+        }
+
         Spacer(Modifier.height(16.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("背诵模式", style = MaterialTheme.typography.bodyMedium)
@@ -335,6 +357,10 @@ private fun PoemDetail(poem: Poem, modifier: Modifier = Modifier) {
 
         Spacer(Modifier.height(10.dp))
         poem.lines.forEachIndexed { index, line ->
+            // 词的上片/下片、文言文的自然段之间留白，和教材的分段对上。
+            if (index in poem.breaks) {
+                Spacer(Modifier.height(14.dp))
+            }
             val hidden = memorize && index !in revealed
             Box(
                 modifier = Modifier

@@ -1,9 +1,9 @@
 {
   "schema": 2,
-  "contentVersion": 19,
+  "contentVersion": 17,
   "versionName": "2026.12.12",
   "minAppVersionCode": 3,
-  "builtAt": "2026-12-12T19:33:09+08:00",
+  "builtAt": "2026-12-12T23:10:04+08:00",
   "notes": "内置内容基线，云端发布新版本后会被覆盖层替换",
   "datasets": [
     {
@@ -65,8 +65,8 @@
     {
       "id": "chinese.poetry",
       "path": "content/chinese/poems.json",
-      "bytes": 142501,
-      "sha256": "97a2dde9b1c8d6e47ff89a9409a937bc12c9d2ce33ce06f60b10115311cc0428",
+      "bytes": 152789,
+      "sha256": "fb0dae329ef9c3520631708498357ac83c5c831c323d75659872f21b8f58cc0a",
       "kind": "json",
       "version": 1
     },

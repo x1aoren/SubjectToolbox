@@ -10,7 +10,11 @@ data class Poem(
     val title: String,
     val author: String,
     val dynasty: String,
+    /** 诗前小序/序文；教材把它排在正文之前，不算正文，背诵模式不遮。 */
+    val preface: List<String>,
     val lines: List<String>,
+    /** 每个分段（词的上片/下片、文言文的自然段）的起始行号；首段不必写。 */
+    val breaks: List<Int>,
     val notes: List<PoemNote>,
     val appreciation: String,
 ) {
@@ -56,6 +60,13 @@ private fun org.json.JSONObject.toPoem(): Poem {
     val rawLines = optJSONArray("lines") ?: JSONArray()
     val lines = buildList { for (i in 0 until rawLines.length()) add(rawLines.getString(i)) }
 
+    val rawPreface = optJSONArray("preface") ?: JSONArray()
+    val preface = buildList { for (i in 0 until rawPreface.length()) add(rawPreface.getString(i)) }
+
+    val rawBreaks = optJSONArray("breaks") ?: JSONArray()
+    val breaks = buildList { for (i in 0 until rawBreaks.length()) add(rawBreaks.getInt(i)) }
+        .filter { it in lines.indices }
+
     val rawNotes = optJSONArray("notes") ?: JSONArray()
     val notes = buildList {
         for (i in 0 until rawNotes.length()) {
@@ -69,7 +80,9 @@ private fun org.json.JSONObject.toPoem(): Poem {
         title = optString("title"),
         author = optString("author"),
         dynasty = optString("dynasty"),
+        preface = preface,
         lines = lines,
+        breaks = breaks,
         notes = notes,
         appreciation = optString("appreciation"),
     )
