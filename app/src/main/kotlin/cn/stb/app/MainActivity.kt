@@ -1,6 +1,8 @@
 package cn.stb.app
 
+import android.content.pm.ApplicationInfo
 import android.os.Bundle
+import android.webkit.WebView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -32,6 +34,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 交互图是 WebView 里的 WebGL 页面，出问题（黑屏、帧率低）时唯一的现场在页面里。
+        // debug 包默认放开 chrome://inspect，能直接看 renderer.info、跑一段脚本验证；
+        // release 包不放开：用户设备上没有调试入口。
+        val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+        if (debuggable) runCatching { WebView.setWebContentsDebuggingEnabled(true) }
         setContent {
             val settings by AppGraph.settings.settings
                 .collectAsStateWithLifecycle(initialValue = AppSettings())

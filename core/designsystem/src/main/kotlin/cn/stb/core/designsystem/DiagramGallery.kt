@@ -507,6 +507,12 @@ private fun injectedHead(quality: String): String {
   ::-webkit-scrollbar{width:0;height:0}
 </style>
 <script>
+  /* 当前档位先告诉页面：降载脚本要在第一帧之前就知道自己是 lite 还是 hd，
+     不能等 __stbQuality() 被点一次才发现。 */
+  window.__stbInitialQuality = "$mode";
+</script>
+<script src="/content/wedulab/assets/stb-lite.js"></script>
+<script>
 (function () {
   var B = window.$BRIDGE_NAME;
   var reported = 0;
@@ -550,8 +556,9 @@ private fun injectedHead(quality: String): String {
     t0: 0, acc: 0, n: 0, tick: 0, sent: 0,
     floor: 0.55
   };
-  // 流畅档开局按基准的 80% 渲染，再由 loop 按实测帧时上下调整；高清档就是原样
-  if (S.mode !== "hd") S.scale = 0.8;
+  // 流畅档从基准（1.0，等于 CSS 像素 1:1）起步，再由 loop 按实测帧时往下调；
+  // 合批与关透射之后每帧的活少了一大半，开局就再砍 20% 分辨率没有意义。
+  if (S.mode !== "hd") S.scale = 1.0;
 
   function rig() { return window.__stbRig || null; }
 
@@ -628,8 +635,10 @@ private fun injectedHead(quality: String): String {
 
   function applyPR(R) {
     var dpr = window.devicePixelRatio || 1;
-    // 基准就是页面原本的上限：平板 dpr 2~3，取 1.25 已经是「按 CSS 像素的 1.25 倍」
-    var cap = Math.min(dpr, 1.25);
+    // 基准就是页面原本的上限：平板 dpr 2~3，取 1.25 已经是「按 CSS 像素的 1.25 倍」。
+    // 流畅档再压到 1.0（等于 CSS 像素 1:1）：这三张图都是大块渐变色，1.0 和 1.25
+    // 在平板上看不出差别，像素数却少 36%，弱 GPU 上这是最直接的一笔。
+    var cap = Math.min(dpr, S.mode === "hd" ? 1.25 : 1.0);
     var target = Math.max(cap * S.floor, Math.min(cap, cap * S.scale));
     var now = 1;
     try { now = R.r.getPixelRatio(); } catch (e) {}
@@ -702,7 +711,7 @@ private fun injectedHead(quality: String): String {
 
   window.__stbQuality = function (mode) {
     S.mode = mode === "hd" ? "hd" : "lite";
-    S.scale = S.mode === "hd" ? 1 : 0.8;
+    S.scale = 1;
     S.acc = 0; S.n = 0;
     var R = rig();
     if (R) { if (S.mode === "lite") lite(R); else hd(R); applyPR(R); }

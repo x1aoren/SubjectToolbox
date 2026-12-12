@@ -134,7 +134,7 @@ PATCHES: list[tuple[str, str, str, int, str]] = [
     (
         "stage-BTHgC5mM.js",
         "s.addPass(h);",
-        "h.enabled=!1,s.addPass(h);",
+        "s.addPass(h),h.enabled=!1;",
         1,
         "关描边 pass：它的 depth/normal 来自 GTAO 预通道，GTAO 关了它必然 validate 失败",
     ),
@@ -218,6 +218,15 @@ PATCHES: list[tuple[str, str, str, int, str]] = [
         "antialias:!1,preserveDrawingBuffer:!1",
         1,
         "细胞关 MSAA、关 preserveDrawingBuffer（后者每帧多一份可回读缓冲）",
+    ),
+    # 核膜内外两层都是 IcosahedronGeometry(detail=72)：一个 10.7 万三角形、两个 21 万，
+    # 占整页三分之一。36 就已经看不出棱（球体细分按 20×detail² 涨），视觉上是同一个光球。
+    (
+        "Page-DyP6Ndsv.js",
+        "detail:72",
+        "detail:36",
+        1,
+        "细胞核膜细分 72 → 36（单层 10.4 万 → 2.6 万三角形）",
     ),
     # ---- ATP ----
     (
