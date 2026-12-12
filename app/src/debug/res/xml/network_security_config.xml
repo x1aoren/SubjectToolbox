@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  仅 debug 构建：允许明文 HTTP。
+  联调用本机后台（192.168.x.x:8787 / 127.0.0.1:8787），release 包仍然只放行
+  main 里那几条白名单，绝不全局放开。
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

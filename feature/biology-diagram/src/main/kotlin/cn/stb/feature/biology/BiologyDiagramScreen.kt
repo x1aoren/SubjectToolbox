@@ -2,6 +2,7 @@ package cn.stb.feature.biology
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +55,8 @@ private val BIOLOGY_DIAGRAMS = listOf(
         glyph = "裂",
         tag = "必修一",
         contentPath = "content/biology/cell-division.html",
+        // 2D canvas 画的，没有渲染档位可调
+        webgl = false,
         keywords = listOf(
             "细胞", "细胞分裂", "有丝分裂", "减数分裂", "染色体", "染色单体",
             "DNA", "配子", "交叉互换", "动物细胞", "植物细胞",
@@ -71,6 +74,7 @@ private val BIOLOGY_DIAGRAMS = listOf(
             "细胞", "细胞结构", "细胞器", "细胞核", "线粒体", "叶绿体", "内质网",
             "高尔基体", "核糖体", "液泡", "溶酶体", "动物细胞", "植物细胞", "细菌", "原核", "真核",
         ),
+        managedId = ManagedToolIds.BIOLOGY_CELL_3D,
     ),
     DiagramEntry(
         id = "atp",
@@ -83,6 +87,7 @@ private val BIOLOGY_DIAGRAMS = listOf(
             "ATP", "能量", "光合作用", "光反应", "暗反应", "卡尔文循环", "细胞呼吸",
             "糖酵解", "三羧酸循环", "氧化磷酸化", "ATP 合成酶", "类囊体", "线粒体",
         ),
+        managedId = ManagedToolIds.BIOLOGY_ATP,
     ),
     DiagramEntry(
         id = "dna",
@@ -95,6 +100,7 @@ private val BIOLOGY_DIAGRAMS = listOf(
             "DNA", "双螺旋", "基因", "基因表达", "中心法则", "复制", "转录", "翻译",
             "RNA", "密码子", "核糖体", "氨基酸", "基因突变", "多肽",
         ),
+        managedId = ManagedToolIds.BIOLOGY_DNA,
     ),
 )
 
@@ -114,10 +120,25 @@ fun BiologyDiagramScreen(onBack: () -> Unit) {
     val cloud by AppGraph.cloud.snapshot.collectAsState()
     // 云端追加的示意图；内容更新落地后 StateFlow 变化，列表自动刷新
     val cloudDiagrams by AppGraph.content.diagrams.collectAsState()
+    // 内容版本作为 WebView 的 cache-buster：版本变了必须重新拉一次，否则会继续用旧 HTML / JS
+    val contentVersion by AppGraph.content.version.collectAsState()
     val entries = remember(cloudDiagrams) {
         mergeDiagrams(BIOLOGY_DIAGRAMS, cloudDiagrams, PARENT_ID)
     }
     val opened = entries.firstOrNull { it.id == openedId }
+
+    // 打开某张图时上报一次：后台按 managedId 统计每张图的打开次数。
+    // 父工具 biology.diagram 的 tool_open 只说明「进了示意图列表」，看不到具体是哪张图。
+    LaunchedEffect(opened?.id) {
+        val entry = opened ?: return@LaunchedEffect
+        val managedId = entry.managedId.ifBlank { "content.diagram.${entry.id}" }
+        AppGraph.usage.recordOpen(managedId)
+        AppGraph.cloud.recordEvent(
+            "diagram_open",
+            managedId,
+            mapOf("parent" to PARENT_ID, "title" to entry.title),
+        )
+    }
 
     if (opened == null) {
         DiagramGalleryScreen(
@@ -152,6 +173,16 @@ fun BiologyDiagramScreen(onBack: () -> Unit) {
             pageBackground = if (dark) Color(0xFF07090A) else Color(0xFFF6F4EF),
             onBack = { openedId = null },
             dark = dark,
+            cacheKey = contentVersion.toString(),
+            showQuality = opened.webgl,
+            onIssue = { kind, message ->
+                // 页面自报的帧率/绘制次数单独成一条事件，别混进错误统计里
+                AppGraph.cloud.recordEvent(
+                    if (kind == "perf") "diagram_perf" else "diagram_error",
+                    opened.managedId.ifBlank { "content.diagram.${opened.id}" },
+                    mapOf("kind" to kind, "message" to message),
+                )
+            },
         )
     }
 }

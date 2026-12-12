@@ -28,6 +28,9 @@ dist/
 # 工具运行记录
 .workbuddy/
 
+# WeduLab 产物补丁前的原始文件（tools/content/patch_wedulab.py 生成，仅本地还原用）
+tools/content/.wedulab-orig/
+
 # 日志与临时文件
 *.log
 *.tmp

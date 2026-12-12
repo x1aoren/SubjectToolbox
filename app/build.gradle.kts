@@ -19,6 +19,9 @@ val hasReleaseKey = releaseStorePath != null && rootProject.file(releaseStorePat
 val debugApiBase = localProps.getProperty("stb.debugApiBase") ?: "http://127.0.0.1:8787"
 val releaseApiBase = localProps.getProperty("stb.releaseApiBase") ?: "https://stb.mcobs.cn"
 val apiKey = localProps.getProperty("stb.apiKey") ?: ""
+// 调试包用独立密钥：联调时 debug 指向本机后台，不该拿生产密钥去注册设备。
+// 没配就回落到 stb.apiKey，行为和以前一致。
+val debugApiKey = localProps.getProperty("stb.debugApiKey") ?: apiKey
 // 临时调试开关：IP 直连时服务端证书是自签的，需要跳过系统证书与主机名校验。
 // 只在 local.properties 里显式写 stb.allowInsecureTls=true 才生效；切回域名后务必删掉。
 val allowInsecureTls = localProps.getProperty("stb.allowInsecureTls")?.trim() == "true"
@@ -39,8 +42,8 @@ android {
         applicationId = "cn.stb.subjecttoolbox"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.2.1"
         buildConfigField("String", "STB_API_KEY", "\"$apiKey\"")
         // 是否跳过 HTTPS 证书校验（临时 IP 直连用），见上方 allowInsecureTls
         buildConfigField("boolean", "STB_ALLOW_INSECURE_TLS", allowInsecureTls.toString())
@@ -60,6 +63,7 @@ android {
     buildTypes {
         debug {
             buildConfigField("String", "STB_API_BASE", "\"$debugApiBase\"")
+            buildConfigField("String", "STB_API_KEY", "\"$debugApiKey\"")
         }
         release {
             buildConfigField("String", "STB_API_BASE", "\"$releaseApiBase\"")
@@ -80,6 +84,18 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    /*
+     * 交互示意图的 js / css / 字体不打进 APK 的 deflate 流。
+     *
+     * 默认压缩下，WebView 每取一个子资源都要在应用进程里边解压边喂（index 240 KB +
+     * OutputPass 698 KB + OrbitControls 611 KB + 二十几个 woff2），每次打开图都重来一遍，
+     * 首帧能慢一两秒。woff2 / webp 本身已是压缩格式，解压几乎不省体积；js / css 会多出
+     * 约 2 MB，换首帧更快，值。
+     */
+    androidResources {
+        noCompress += listOf("html", "htm", "js", "mjs", "css", "woff2", "woff", "ttf", "webp", "bin")
     }
 
     packaging {
