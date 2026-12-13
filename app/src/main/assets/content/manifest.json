@@ -1,9 +1,9 @@
 {
   "schema": 2,
-  "contentVersion": 19,
+  "contentVersion": 17,
   "versionName": "2026.12.13",
   "minAppVersionCode": 3,
-  "builtAt": "2026-12-13T11:29:27+08:00",
+  "builtAt": "2026-12-13T11:47:14+08:00",
   "notes": "内置内容基线，云端发布新版本后会被覆盖层替换",
   "datasets": [
     {

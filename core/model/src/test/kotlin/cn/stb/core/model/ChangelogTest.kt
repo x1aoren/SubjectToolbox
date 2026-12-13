@@ -54,7 +54,7 @@ class ChangelogTest {
         assertEquals(4, current.versionCode)
         assertEquals("2026-12-13", current.date)
         assertEquals(
-            "新增背单词；公式大全补上生物与地理两科；交互示意图在平板上全面提速。",
+            "新增背单词与课程表；公式大全补上生物与地理两科；交互示意图在平板上全面提速。",
             current.headline,
         )
         assertEquals("1.3.0", Changelog.currentVersionName())
@@ -101,6 +101,53 @@ class ChangelogTest {
             },
         )
         assertTrue(changes.all { it.text.isNotBlank() })
+    }
+
+    @Test
+    fun `1_3_0 覆盖课程表、对话式反馈与古诗文校对`() {
+        val changes = Changelog.releases.first { it.versionName == "1.3.0" }.changes
+        assertTrue(
+            "应说明课程表工具与当前课次高亮",
+            changes.any {
+                it.kind == ChangeKind.NEW && it.text.contains("课程表") && it.text.contains("剩余时间")
+            },
+        )
+        assertTrue(
+            "应说明未分班时的空态",
+            changes.any { it.text.contains("还没有归入班级") },
+        )
+        assertTrue(
+            "应说明反馈的对话式改版与补充说明",
+            changes.any {
+                it.kind == ChangeKind.NEW && it.text.contains("对话式") && it.text.contains("补充说明")
+            },
+        )
+        assertTrue(
+            "应说明古诗文按教材逐字校正",
+            changes.any {
+                it.kind == ChangeKind.IMPROVE && it.text.contains("统编版") && it.text.contains("126")
+            },
+        )
+        assertTrue(
+            "应说明序文不计入背诵遮挡",
+            changes.any { it.text.contains("序文") && it.text.contains("遮挡") },
+        )
+        assertTrue(
+            "应说明隐式曲线的精确取点",
+            changes.any {
+                it.kind == ChangeKind.IMPROVE && it.text.contains("精确取点") && it.text.contains("隐式")
+            },
+        )
+        assertTrue(
+            "应说明隐式曲线描点的修复",
+            changes.any {
+                it.kind == ChangeKind.FIX && it.text.contains("隐式曲线") && it.text.contains("描不了点")
+            },
+        )
+
+        // 条目一律按「新增 → 优化 → 修复」排列，读者先看多了什么
+        val order = changes.map { it.kind }
+        assertEquals(order.sortedBy { it.ordinal }, order)
     }
 
     @Test
