@@ -31,12 +31,13 @@ class BiologyDiagramToolProvider : ToolProvider {
         id = ToolId("biology.diagram"),
         subjectId = SubjectId("biology"),
         title = "交互示意图",
-        summary = "细胞结构 · ATP · 基因表达",
+        summary = "细胞结构 · 分化 · 胃 · ATP · 基因表达",
         glyph = "图",
         icon = ToolIcon.MICROSCOPE,
         keywords = listOf(
             "生物", "细胞", "细胞分裂", "有丝分裂", "减数分裂", "染色体",
             "细胞器", "ATP", "光合作用", "呼吸作用", "DNA", "转录", "翻译", "示意图",
+            "细胞分化", "基因的选择性表达", "全能性", "干细胞", "胃", "消化", "胃液",
         ),
     )
 
@@ -101,6 +102,34 @@ private val BIOLOGY_DIAGRAMS = listOf(
             "RNA", "密码子", "核糖体", "氨基酸", "基因突变", "多肽",
         ),
         managedId = ManagedToolIds.BIOLOGY_DNA,
+    ),
+    DiagramEntry(
+        id = "stem",
+        title = "细胞的分化",
+        summary = "分子杂交证明 DNA 相同、mRNA 不同；胡萝卜组织培养、体细胞核移植与干细胞命运",
+        glyph = "分",
+        tag = "必修一",
+        contentPath = "content/biology/stem/index.html",
+        keywords = listOf(
+            "细胞分化", "分化", "基因的选择性表达", "管家基因", "分子杂交", "DNA 探针",
+            "mRNA", "细胞的全能性", "脱分化", "愈伤组织", "再分化", "组织培养",
+            "体细胞核移植", "克隆羊", "多莉", "干细胞", "胚胎干细胞", "成体干细胞",
+            "iPS", "诱导多能干细胞", "沃丁顿",
+        ),
+        managedId = ManagedToolIds.BIOLOGY_STEM,
+    ),
+    DiagramEntry(
+        id = "stomach",
+        title = "胃的结构与功能",
+        summary = "胃壁分层与胃腺、胃液分泌、蠕动排空，以及胃在消化与防御中的作用",
+        glyph = "胃",
+        tag = "拓展",
+        contentPath = "content/biology/stomach/index.html",
+        keywords = listOf(
+            "胃", "胃壁", "黏膜", "胃腺", "胃液", "盐酸", "胃蛋白酶", "内因子",
+            "蠕动", "排空", "食糜", "幽门", "贲门", "消化", "吸收", "胃酸",
+        ),
+        managedId = ManagedToolIds.BIOLOGY_STOMACH,
     ),
 )
 

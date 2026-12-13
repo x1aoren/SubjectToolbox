@@ -3,8 +3,9 @@
 
 为什么不是改源码
 ----------------
-六张图（细胞三维、ATP、DNA、等高线、流水地貌、大气环流）来自第三方项目
-https://github.com/huangyingting/wedulab ，作者只发布构建产物（Vite 打包后的
+九张图（细胞三维、ATP、DNA、细胞分化、胃、等高线、流水地貌、大气环流、
+海陆变迁）来自第三方项目 https://github.com/huangyingting/wedulab ，
+新版实验室页只发布加密构建产物（Vite 打包后的
 `assets/*.js`），仓库里没有可读的 lab 源码；上游 `public/assets` 与
 `app/src/main/assets/content/wedulab/assets` 是同一批文件。所以要改就得改产物。
 
@@ -253,6 +254,100 @@ PATCHES: list[tuple[str, str, str, int, str]] = [
         1,
         "等高线：等高线管道 3×6 → 1×4（三角形约降到 22%）",
     ),
+    # ---- 1.4.0 新增三张图（细胞分化 / 胃 / 海陆变迁）----
+    (
+        "index-DQ7UPm4M.js",
+        'return"/"+_',
+        'return"/content/wedulab/"+_',
+        1,
+        "新版共用入口：模块预加载前缀改到 /content/wedulab/",
+    ),
+    # 新版入口会按 hostname 判定「是否本站」，离线 WebView 的 content.stb.local 不是
+    # wedulab.com，于是整页被一张「盗版副本」遮罩盖住，并每 3 秒回传一次来源。
+    # 本项目是校内非商业离线包，页面、贴图、密钥都随包内置，运行时不该再联网。
+    (
+        "index-DQ7UPm4M.js",
+        'function u0(_){if(a0())return!1;const{protocol:y,hostname:T}=window.location;if(y==="file:")return _;const r=Je(l0);return T===r||T.endsWith("."+r)}',
+        "function u0(_){return!0}",
+        1,
+        "离线包跳过 hostname 校验（否则整页被「盗版副本」遮罩盖住）",
+    ),
+    # 新版入口直接读 location.pathname；壳层页面在 content/<学科>/<图>/index.html，
+    # 路由对不上会渲染「页面不存在」。让 __WEDULAB_ROUTE__ 优先。
+    (
+        "index-DQ7UPm4M.js",
+        'Ke=window.location.pathname.replace(/\\/$/,"")||"/"',
+        'Ke=(window.__WEDULAB_ROUTE__||window.location.pathname).replace(/\\/$/,"")||"/"',
+        1,
+        "路由优先用壳层注入的 __WEDULAB_ROUTE__",
+    ),
+    (
+        "index-DQ7UPm4M.js",
+        'Ke.startsWith("/labs/")&&qy(U("作者：WY")),',
+        "",
+        1,
+        "去掉页面右下角的「作者：WY」浮标",
+    ),
+    # 页面在非 wedulab.com 主机上会在 30~90 秒后整页跳去 https://wedulab.com，
+    # 离线 WebView 会因此离开本地页面，表现为过一会儿突然「页面不存在」。
+    (
+        "index-DQ7UPm4M.js",
+        'if(typeof window<"u"&&B_){const _=String.fromCharCode(...[122,104,103,120,111,100,101,49,102,114,112].map(b=>b-3)),{hostname:y,pathname:T,search:r}=window.location;y!==_&&!y.endsWith("."+_)&&setTimeout(()=>window.location.replace("https://"+_+T+r),3e4+Math.random()*6e4)}',
+        "",
+        1,
+        "去掉非官方主机 30~90 秒后整页跳回 wedulab.com 的定时器",
+    ),
+    (
+        "stage-BSzJOEdy.js",
+        "let i=Math.min(window.devicePixelRatio,1.6)",
+        "let i=Math.min(window.devicePixelRatio,1.25)",
+        1,
+        "新版 stage 渲染分辨率 1.6 → 1.25",
+    ),
+    (
+        "stage-BSzJOEdy.js",
+        "v=new me(1,1,{type:pe,samples:4})",
+        "v=new me(1,1,{type:pe,samples:0})",
+        1,
+        "新版 stage composer 关 4×MSAA",
+    ),
+    (
+        "stage-BSzJOEdy.js",
+        "e.sun.shadow.mapSize.set(u>=4?1024:2048,u>=4?1024:2048)",
+        "e.sun.shadow.mapSize.set(1024,1024)",
+        1,
+        "新版 stage 阴影贴图封顶 1024",
+    ),
+    (
+        "Page-BVUtHNRd.js",
+        "P=new C.WebGLRenderer({canvas:u,antialias:!0,alpha:!0})",
+        "P=new C.WebGLRenderer({canvas:u,antialias:!1,alpha:!0})",
+        1,
+        "海陆变迁：关默认 framebuffer MSAA",
+    ),
+    (
+        "Page-BVUtHNRd.js",
+        "P.setPixelRatio(Math.min(devicePixelRatio,2))",
+        "P.setPixelRatio(Math.min(devicePixelRatio,1.25))",
+        1,
+        "海陆变迁渲染分辨率 2 → 1.25",
+    ),
+    # 三张新图右下角都有一块「WeduLab / wedulab.com」的金属铭牌（maker-plate）。
+    # 用户要求删除所有 WeduLab 字样与图标，连铭牌一起不画。
+    (
+        "stage-BSzJOEdy.js",
+        "c.render(e),s?.render(n),Q(e)",
+        "c.render(e),Q(e)",
+        1,
+        "细胞分化 / 胃：不画右下角 WeduLab 铭牌",
+    ),
+    (
+        "Page-BVUtHNRd.js",
+        "P.render(B,w),b.render(P),",
+        "P.render(B,w),",
+        1,
+        "海陆变迁：不画右下角 WeduLab 铭牌",
+    ),
 ]
 
 # (文件, 锚点, 插入内容, 说明)
@@ -290,6 +385,18 @@ HOOKS: list[tuple[str, str, str, str]] = [
         "X.position.set(0,3,27);",
         "X.position.set(0,3,27);window.__stbRig={r:pt,cam:X,scene:et};",
         "大气环流：同上",
+    ),
+    (
+        "stage-BSzJOEdy.js",
+        "function J(e){M=e,A.scene=e.scene,",
+        "function J(e){M=e,A.scene=e.scene,window.__stbRig={r:n,cam:a,comp:c,rp:A,scene:e.scene},",
+        "新版 stage：暴露 renderer / 相机 / composer / RenderPass",
+    ),
+    (
+        "Page-BVUtHNRd.js",
+        "const B=new C.Scene,",
+        "const B=new C.Scene;window.__stbRig={r:P,cam:w,scene:B};const ",
+        "海陆变迁：暴露 renderer / 场景 / 相机",
     ),
 ]
 

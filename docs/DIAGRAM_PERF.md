@@ -1,12 +1,12 @@
-# 交互示意图（WeduLab 六张 3D 图）在平板上的降载方案
+# 交互示意图（WeduLab 十张 3D 图）在平板上的降载方案
 
 > 目标设备是教室平板：GPU 远弱于开发机，CPU 只有几颗 A55/A53 核。
 > 本文记录**为什么**这么做、每一改动换来多少、以及怎么在真机上复测。
 
 ## 1. 问题定位：先量，再改
 
-六张图来自 <https://github.com/huangyingting/wedulab>，仓库只发布 Vite 构建产物
-（`assets/*.js`），没有 lab 源码。所以能动的只有两类东西：
+十张图来自 <https://github.com/huangyingting/wedulab>，新版实验室页以 AES-GCM 分发
+（`.enc` + 页面内解密），仓库里没有 lab 源码。所以能动的只有两类东西：
 
 1. 构建产物里的字面量（`tools/content/patch_wedulab.py`，改完必须重跑
    `gen_manifest.py --bump`）；
@@ -117,3 +117,16 @@ node tools/perf/cdp.mjs --file <一段返回字符串的 JS>
 
 顶栏「流畅 / 高清」开关仍然保留，切「高清」会把透射、合批、细分降档、分辨率全部还原，
 页面回到构建产物的原样，不重新加载。教学演示机上有余力时用它看原画质。
+
+## 8. 1.4.0 新增的细胞分化 / 胃 / 海陆变迁 / 洋流
+
+前三张仍走 WeduLab 的新版运行时：`stage-BSzJOEdy.js` 负责 composer / GTAO / bloom，
+页面在 `setWorld()` 时把 renderer、相机、composer 挂到 `window.__stbRig`；海陆变迁是
+单独的三维地球，自己在 `const B=new C.Scene` 后挂载。这样 `stb-lite.js` 不用认识具体页面，
+流畅档照旧跳过整条后处理、关阴影、静态合批、空闲降频。
+
+洋流页不是 WeduLab 的产物，而是从 <https://xfcy111.github.io/oceandata/> 抓取后离线内置：
+three.js 0.161、OrbitControls 与地球贴图都放进 `content/geography/ocean/`，删掉情境模式、
+联网 JSON、数据来源与顶部模式栏；页面在 renderer 创建后把 `window.__stbRig` 交给同一个
+`stb-lite.js`，所以「流畅 / 高清」、合批与动态分辨率对其他图完全一致。高清档下洋流页仍是
+本地贴图与教材洋流，不会发起网络请求。

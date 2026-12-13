@@ -31,13 +31,14 @@ class GeographyDiagramToolProvider : ToolProvider {
         id = ToolId("geography.diagram"),
         subjectId = SubjectId("geography"),
         title = "交互示意图",
-        summary = "地球运动 · 大气环流 · 等高线 · 流水地貌",
+        summary = "地球运动 · 大气环流 · 等高线 · 流水地貌 · 海陆变迁 · 洋流",
         glyph = "图",
         icon = ToolIcon.ORBIT,
         keywords = listOf(
             "地理", "地球", "自转", "公转", "地轴", "黄赤交角", "晨昏线",
             "昼夜交替", "昼夜长短", "太阳直射点", "正午太阳高度", "四季",
             "大气环流", "季风", "等高线", "流水地貌", "示意图",
+            "海陆变迁", "大陆漂移", "板块构造", "洋流", "寒流", "暖流", "季风洋流",
         ),
     )
 
@@ -101,6 +102,34 @@ private val GEOGRAPHY_DIAGRAMS = listOf(
             "曲流", "牛轭湖", "三角洲", "地表径流", "下渗", "流域", "海绵城市",
         ),
         managedId = ManagedToolIds.GEOGRAPHY_RIVER,
+    ),
+    DiagramEntry(
+        id = "drift",
+        title = "海陆的变迁",
+        summary = "大陆漂移、板块构造与海底扩张；化石、冰川与古地磁证据拼合大陆",
+        glyph = "陆",
+        tag = "必修一",
+        contentPath = "content/geography/drift/index.html",
+        keywords = listOf(
+            "海陆变迁", "大陆漂移", "魏格纳", "板块构造", "板块运动", "生长边界",
+            "消亡边界", "海底扩张", "洋中脊", "泛大陆", "冈瓦纳", "化石",
+            "冰川擦痕", "古地磁", "地震带", "火山带",
+        ),
+        managedId = ManagedToolIds.GEOGRAPHY_DRIFT,
+    ),
+    DiagramEntry(
+        id = "ocean",
+        title = "洋流",
+        summary = "教材主洋流与寒暖流、季风洋流；可切换 3D / 2D 教学视图",
+        glyph = "洋",
+        tag = "必修一",
+        contentPath = "content/geography/ocean/index.html",
+        keywords = listOf(
+            "洋流", "寒流", "暖流", "季风洋流", "表层洋流", "风海流", "补偿流",
+            "密度流", "墨西哥湾暖流", "北大西洋暖流", "秘鲁寒流", "西风漂流",
+            "日本暖流", "加利福尼亚寒流", "全球洋流", "地球",
+        ),
+        managedId = ManagedToolIds.GEOGRAPHY_OCEAN,
     ),
 )
 

@@ -66,6 +66,12 @@ object ManagedToolIds {
     const val GEOGRAPHY_RIVER = "geography.diagram.river"
     const val GEOGRAPHY_ATMOS = "geography.diagram.atmos"
 
+    // 1.4.0：细胞分化、胃、海陆变迁、洋流四张新图
+    const val BIOLOGY_STEM = "biology.diagram.stem"
+    const val BIOLOGY_STOMACH = "biology.diagram.stomach"
+    const val GEOGRAPHY_DRIFT = "geography.diagram.drift"
+    const val GEOGRAPHY_OCEAN = "geography.diagram.ocean"
+
     /** 字符串常量的强类型形式，供 [ToolSpec] 与本地路由使用。 */
     val biologyCellDivision = ToolId(BIOLOGY_CELL_DIVISION)
     val geographyEarthRotation = ToolId(GEOGRAPHY_EARTH_ROTATION)

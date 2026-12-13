@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>海陆的变迁</title>
+<script>
+  if (new URLSearchParams(location.search).get("theme") === "dark") {
+    document.documentElement.classList.add("dark");
+  }
+</script>
+<link rel="stylesheet" href="/content/wedulab/assets/index-BxV16zkM.css">
+<link rel="stylesheet" href="/content/wedulab/assets/LanguageSwitcher-G8ZoNuu-.css">
+<link rel="stylesheet" href="/content/wedulab/assets/Page-DdXQxhXw.css">
+<style>
+  /* 离线包：去掉站外返回、语言切换、课堂模式、全屏、反馈与品牌标识 */
+  #top .back,.topl .back,.brand .back,a.back{display:none!important}
+  #top .brand,.topl .brand,.brand{display:none!important}
+  #bClassroom,#bFull,.cbtn,.tlink#bClassroom{display:none!important}
+  .language-switcher,.language-menu{display:none!important}
+  .feedback-trigger,.feedback-dialog,.wl-status__link,.wl-dock,.wl-quality-notice{display:none!important}
+  .wl-status__link{display:none!important}
+  html,body{height:100%;margin:0}
+  #root{position:fixed;inset:0;width:auto;height:auto}
+  #app{height:100%!important;min-height:0}
+</style>
+</head>
+<body>
+<div id="root" class="min-h-screen w-full"></div>
+<div id="wl-fallback" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:32px;font:15px/1.8 sans-serif;color:#9fb3c8;background:#070b12;text-align:center">
+  页面没有正常启动，请更新系统的 Android System WebView 后重试。
+</div>
+<script>
+  window.__WEDULAB_ROUTE__ = "/labs/drift";
+  try {
+    Object.defineProperty(navigator, "language", { get: function () { return "zh-CN"; } });
+    Object.defineProperty(navigator, "languages", { get: function () { return ["zh-CN"]; } });
+  } catch (e) {}
+  (function () {
+    try { localStorage.removeItem("wedulab:classroom"); } catch (e) {}
+    document.addEventListener("DOMContentLoaded", function () {
+      document.body.classList.remove("classroom");
+    });
+    function tidy() {
+      document.body.classList.remove("classroom");
+      var drop = document.querySelectorAll(".back,.brand,#bClassroom,#bFull,.language-switcher,.language-menu");
+      for (var i = 0; i < drop.length; i++) drop[i].style.display = "none";
+      var links = document.querySelectorAll("a[href^='http'],a[href='/']");
+      for (var j = 0; j < links.length; j++) links[j].style.display = "none";
+    }
+    tidy();
+    new MutationObserver(tidy).observe(document.documentElement, { childList: true, subtree: true });
+  })();
+  setTimeout(function () {
+    var root = document.getElementById("root");
+    if (root && root.children.length === 0) {
+      document.getElementById("wl-fallback").style.display = "flex";
+    }
+  }, 8000);
+</script>
+<script type="module" src="/content/wedulab/assets/index-DQ7UPm4M.js"></script>
+</body>
+</html>

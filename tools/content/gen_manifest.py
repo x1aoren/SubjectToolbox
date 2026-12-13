@@ -53,14 +53,18 @@ DATASETS: list[tuple[str, str, str]] = [
 HTML_DIRS: list[tuple[str, str]] = [
     ("formula.page", "formula"),
     ("geography.page", "geography/earth-motion"),
-    # 六张 WeduLab 交互图共用一套运行时，入口页留在各自学科目录下
+    # WeduLab 交互图共用一套运行时，入口页留在各自学科目录下
     ("wedulab.page", "wedulab"),
     ("biology.page", "biology/cell"),
     ("biology.page", "biology/atp"),
     ("biology.page", "biology/dna"),
+    ("biology.page", "biology/stem"),
+    ("biology.page", "biology/stomach"),
     ("geography.page", "geography/atmos"),
     ("geography.page", "geography/contour"),
     ("geography.page", "geography/river"),
+    ("geography.page", "geography/drift"),
+    ("geography.page", "geography/ocean"),
 ]
 
 

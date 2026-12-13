@@ -83,17 +83,20 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ## 交互示意图：WeduLab（作者 WY，未声明许可）
 
 `app/src/main/assets/content/` 下的地球运动、大气环流、等高线、流水地貌、细胞结构、
-ATP 与基因表达页面来自 WeduLab，源仓库为
+细胞分化、胃、ATP、基因表达与海陆变迁页面来自 WeduLab，源仓库为
 [huangyingting/wedulab](https://github.com/huangyingting/wedulab)，作者在页面内署名 WY。
-六张新图共用 `content/wedulab/assets/` 里的构建产物，入口页放在各自学科目录下；
-地球运动页仍是独立的 `content/geography/earth-motion/`。
+九张新图共用 `content/wedulab/assets/` 里的构建产物，入口页放在各自学科目录下；
+地球运动页仍是独立的 `content/geography/earth-motion/`。新版实验室页以 AES-GCM
+加密分发（`Page-*.enc` + 页面向 `/api/v1/lab-key/...` 取密钥后解密），本项目在构建期
+用同一套公开解密流程取回页面并离线内置，不在运行时联网取密钥。
 
 页面为适配离线平板做了这些改动：
 去掉中文字体子集、纹理沿用原站压缩版本、把脚本与样式的根路径改到本地目录、
-固定路由，并隐藏原站的返回首页、语言切换、全屏按钮、反馈浮层与键盘按键提示。
-新加页面同时去掉了页面内的作者浮层；署名保留在本文件中。
+固定路由，并隐藏原站的返回首页、语言切换、课堂模式、全屏按钮、反馈浮层与键盘按键提示。
+页面内的 WEDULAB 字样与图标、作者浮层、右下角「WeduLab / wedulab.com」铭牌，
+以及「非官网主机 30~90 秒后跳回 wedulab.com」的定时器也一并去掉；署名保留在本文件中。
 
-1.2.1 起，为了让这六张图在平板上跑得动，构建产物还做了一轮降载（补丁表与理由见
+1.2.1 起，为了让这九张图在平板上跑得动，构建产物还做了一轮降载（补丁表与理由见
 `tools/content/patch_wedulab.py`）：渲染分辨率上限降到 1.25 倍、关掉默认 MSAA 与
 composer 的 4×半浮点 MSAA、默认关闭 GTAO、阴影贴图上限降到 1024、关掉
 `preserveDrawingBuffer`、自动降级阈值提到 50fps。另有一段运行时注入（`DiagramGallery.kt`
@@ -104,3 +107,13 @@ composer 的 4×半浮点 MSAA、默认关闭 GTAO、阴影贴图上限降到 10
 该仓库未声明开源许可，本项目仅在非商业校园场景随包使用；
 公开上架或对外分发前需取得作者授权，或替换为教研组自行制作的示意图。
 三维地球使用 NASA Blue Marble 地表影像与夜间灯光，NASA 影像本身属于公有领域。
+
+## 洋流：双模式实时洋流地球（xfcy111/oceandata）
+
+`app/src/main/assets/content/geography/ocean/` 抓取自
+<https://xfcy111.github.io/oceandata/>，原页是单文件 HTML + 在线 three.js。
+本项目把 three.js 0.161、OrbitControls 与地球贴图（three-globe 示例的
+`earth-blue-marble.jpg`）下载到本地目录，页面不再请求 unpkg / GitHub / 实时 JSON；
+同时删除情境模式、顶部模式切换栏、数据来源面板与左上说明文字，只保留教学模式。
+three.js 为 MIT License，OrbitControls 随 three.js 分发；地球贴图来自 three-globe
+示例，仅作教学示意。原页未声明独立许可，本项目仅在非商业校园场景随包使用。

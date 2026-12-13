@@ -505,11 +505,40 @@ private fun injectedHead(quality: String): String {
   *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   /* 平板没有悬浮滚动条，省掉它的合成层 */
   ::-webkit-scrollbar{width:0;height:0}
+  /* 离线课堂版统一去掉第三方站点的品牌、返回跳转、语言切换、课堂模式与反馈入口。
+     图本身的标题在 App 顶栏，页内不再重复。 */
+  #top .back,.topl .back,.brand .back,a.back{display:none!important}
+  #top .brand,.topl .brand,.brand{display:none!important}
+  #bClassroom,#bFull,.cbtn,.tlink#bClassroom{display:none!important}
+  .language-switcher,.language-menu{display:none!important}
+  .feedback-trigger,.feedback-dialog,.wl-status__link,.wl-dock,.wl-quality-notice{display:none!important}
 </style>
 <script>
   /* 当前档位先告诉页面：降载脚本要在第一帧之前就知道自己是 lite 还是 hd，
      不能等 __stbQuality() 被点一次才发现。 */
   window.__stbInitialQuality = "$mode";
+</script>
+<script>
+(function () {
+  // 默认中文：页面里的语言切换已隐藏，导航器语言也固定成简体中文。
+  try {
+    Object.defineProperty(navigator, "language", { get: function () { return "zh-CN"; } });
+    Object.defineProperty(navigator, "languages", { get: function () { return ["zh-CN"]; } });
+  } catch (e) {}
+  // 旧的课堂模式偏好可能还留在 localStorage 里，先清掉，避免页面一进来就被放大。
+  try { localStorage.removeItem("wedulab:classroom"); } catch (e) {}
+  function tidy() {
+    try { document.body.classList.remove("classroom"); } catch (e) {}
+    var drop = document.querySelectorAll(".back,.brand,#bClassroom,#bFull,.language-switcher,.language-menu");
+    for (var i = 0; i < drop.length; i++) {
+      if (drop[i].style) drop[i].style.display = "none";
+    }
+  }
+  document.addEventListener("DOMContentLoaded", tidy);
+  try {
+    new MutationObserver(tidy).observe(document.documentElement, { childList: true, subtree: true });
+  } catch (e) {}
+})();
 </script>
 <script src="/content/wedulab/assets/stb-lite.js"></script>
 <script>
