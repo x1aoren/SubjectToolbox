@@ -197,6 +197,124 @@ internal fun projectOntoImplicit(
     return if (residual.isFinite() && abs(residual) <= max(tolerance, 1e-5)) x to y else null
 }
 
+/** 隐式曲线在某个 x 处的竖直截线：要么得到若干 y，要么整列都在曲线上。 */
+internal data class ImplicitColumnResult(
+    /** 整列都是解（例如 sin(x)=0 的竖线），只靠 x 定不出唯一的点。 */
+    val wholeColumn: Boolean = false,
+    /** 求得的 y，从大到小；[wholeColumn] 为 true 时为空。 */
+    val ys: List<Double> = emptyList(),
+)
+
+/**
+ * 求 F(x, y)=0 在固定 x 处的所有 y。
+ *
+ * 沿这条竖线扫描符号变化再二分；像 x=y² 这样在端点相切、符号不翻转的位置
+ * 另外找 |F| 的局部极小值补上，否则切点会被漏掉。
+ *
+ * [yMin] / [yMax] 一般传当前视野的纵轴范围：视野外的解标出来也看不见。
+ */
+internal fun implicitYRootsAtX(
+    def: CurveDef.Implicit,
+    params: Map<String, Double>,
+    x: Double,
+    yMin: Double,
+    yMax: Double,
+    samples: Int = 640,
+): ImplicitColumnResult {
+    if (!x.isFinite() || !yMin.isFinite() || !yMax.isFinite() || yMax <= yMin) {
+        return ImplicitColumnResult()
+    }
+    val count = samples.coerceIn(16, 4096)
+    val step = (yMax - yMin) / count
+    val grid = DoubleArray(count + 1) { yMin + it * step }
+    val values = DoubleArray(count + 1) { index -> def.f.eval(x, params, grid[index]) }
+
+    var scale = 0.0
+    var hasFinite = false
+    values.forEach { value ->
+        if (value.isFinite()) {
+            hasFinite = true
+            scale = max(scale, abs(value))
+        }
+    }
+    if (!hasFinite) return ImplicitColumnResult()
+    // 整列都等于 0：竖直线，x 单独定不出点
+    if (scale <= 1e-10) return ImplicitColumnResult(wholeColumn = true)
+
+    val roots = ArrayList<Double>()
+    fun addRoot(y: Double) {
+        if (!y.isFinite()) return
+        // 相邻两次采样算出的同一个点只留一个
+        if (roots.any { abs(it - y) <= step * 0.5 }) return
+        roots += y
+    }
+
+    fun bisect(lo: Double, hi: Double, valueLo: Double, valueHi: Double): Double? {
+        var left = lo
+        var right = hi
+        var leftValue = valueLo
+        repeat(48) {
+            val mid = (left + right) / 2
+            val value = def.f.eval(x, params, mid)
+            if (!value.isFinite()) return null
+            if ((leftValue < 0) == (value < 0)) {
+                left = mid
+                leftValue = value
+            } else {
+                right = mid
+            }
+        }
+        val root = (left + right) / 2
+        val residual = def.f.eval(x, params, root)
+        // 分母上出现极点时符号也会翻转，残差仍然很大，据此剔掉假根
+        val tolerance = max(max(abs(valueLo), abs(valueHi)) * 1e-3, 1e-12)
+        return if (residual.isFinite() && abs(residual) <= tolerance) root else null
+    }
+
+    values.forEachIndexed { index, value ->
+        if (value == 0.0) addRoot(grid[index])
+    }
+    for (index in 0 until count) {
+        val valueLo = values[index]
+        val valueHi = values[index + 1]
+        if (!valueLo.isFinite() || !valueHi.isFinite()) continue
+        if (valueLo * valueHi < 0.0) {
+            bisect(grid[index], grid[index + 1], valueLo, valueHi)?.let(::addRoot)
+        }
+    }
+
+    // 相切处符号不翻转，靠 |F| 的局部极小值补一个根
+    for (index in 1 until count) {
+        val value = values[index]
+        val previous = values[index - 1]
+        val next = values[index + 1]
+        if (!value.isFinite() || !previous.isFinite() || !next.isFinite()) continue
+        if (abs(value) > scale * 1e-3) continue
+        if (abs(value) > abs(previous) || abs(value) > abs(next)) continue
+        var left = grid[index - 1]
+        var right = grid[index + 1]
+        var refineOk = true
+        for (round in 0 until 64) {
+            val third = (right - left) / 3
+            val leftProbe = left + third
+            val rightProbe = right - third
+            val leftValue = def.f.eval(x, params, leftProbe)
+            val rightValue = def.f.eval(x, params, rightProbe)
+            if (!leftValue.isFinite() || !rightValue.isFinite()) {
+                refineOk = false
+                break
+            }
+            if (abs(leftValue) <= abs(rightValue)) right = rightProbe else left = leftProbe
+        }
+        if (!refineOk) continue
+        val y = (left + right) / 2
+        val residual = def.f.eval(x, params, y)
+        if (residual.isFinite() && abs(residual) <= scale * 1e-9 + 1e-12) addRoot(y)
+    }
+
+    return ImplicitColumnResult(ys = roots.sortedDescending())
+}
+
 /**
  * 从种子坐标出发，用二维牛顿迭代求两条曲线的新交点。
  *

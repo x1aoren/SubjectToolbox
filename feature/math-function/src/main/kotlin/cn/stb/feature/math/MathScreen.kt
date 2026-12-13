@@ -547,15 +547,19 @@ fun MathScreen(onBack: () -> Unit) {
         points = points.map { if (it.id == id) it.copy(showTangent = !it.showTangent) else it }
     }
 
-    fun addPrecisePoint(curveId: Int, x: Double) {
+    fun addPrecisePoint(curveId: Int, x: Double, y: Double) {
         val fn = functions.firstOrNull { it.id == curveId } ?: return
-        val def = runCatching { parseCurve(fn.mode, fn.expr) }.getOrNull() as? CurveDef.Explicit ?: return
-        val y = def.f.eval(x, paramsMap)
-        if (!y.isFinite()) {
+        val def = runCatching { parseCurve(fn.mode, fn.expr) }.getOrNull() ?: return
+        // 显式函数的 y 以当前参数重新算一遍；隐式用对话框里选中的那个 y
+        val pointY = when (def) {
+            is CurveDef.Explicit -> def.f.eval(x, paramsMap)
+            is CurveDef.Implicit -> y
+        }
+        if (!pointY.isFinite()) {
             toolHint = "这个 x 处没有定义"
             return
         }
-        addGraphPoint(SnapResult(x, y, PointKind.ON_CURVE, curveId = curveId))
+        addGraphPoint(SnapResult(x, pointY, PointKind.ON_CURVE, curveId = curveId))
     }
 
     // 动点演示：在滑块范围里来回走。每帧从 rememberUpdatedState 拿当前值，
@@ -772,6 +776,9 @@ fun MathScreen(onBack: () -> Unit) {
                     selectedId = selectedPointId,
                     playingId = playingPointId,
                     coordinateSpan = minOf(xSpan, xSpan * aspect),
+                    params = paramsMap,
+                    yMin = yCenter - xSpan * aspect / 2,
+                    yMax = yCenter + xSpan * aspect / 2,
                     hint = toolHint,
                     onSelect = { selectedPointId = it },
                     onToggleVisible = { id ->

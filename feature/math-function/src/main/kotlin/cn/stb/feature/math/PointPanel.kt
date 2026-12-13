@@ -85,6 +85,9 @@ internal fun PointPanel(
     selectedId: Int,
     playingId: Int,
     coordinateSpan: Double,
+    params: Map<String, Double>,
+    yMin: Double,
+    yMax: Double,
     hint: String?,
     onSelect: (Int) -> Unit,
     onToggleVisible: (Int) -> Unit,
@@ -93,7 +96,7 @@ internal fun PointPanel(
     onRange: (Int, Double, Double, Double) -> Unit,
     onToggleTangent: (Int) -> Unit,
     onTogglePlay: (Int) -> Unit,
-    onPrecisePoint: (Int, Double) -> Unit,
+    onPrecisePoint: (Int, Double, Double) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var rangePointId by rememberSaveable { mutableIntStateOf(0) }
@@ -217,7 +220,7 @@ internal fun PointPanel(
 
         OutlinedButton(
             onClick = { preciseOpen = true },
-            enabled = curves.any { it.fn.mode == FnMode.EXPLICIT },
+            enabled = curves.isNotEmpty(),
             modifier = Modifier.fillMaxWidth().height(34.dp),
             shape = RoundedCornerShape(10.dp),
         ) {
@@ -241,11 +244,14 @@ internal fun PointPanel(
 
     if (preciseOpen) {
         PrecisePointDialog(
-            curves = curves.filter { it.fn.mode == FnMode.EXPLICIT },
+            curves = curves,
+            params = params,
+            yMin = yMin,
+            yMax = yMax,
             onDismiss = { preciseOpen = false },
-            onConfirm = { curveId, x ->
+            onConfirm = { curveId, x, y ->
                 preciseOpen = false
-                onPrecisePoint(curveId, x)
+                onPrecisePoint(curveId, x, y)
             },
         )
     }
@@ -724,25 +730,71 @@ private fun PointRangeDialog(
     )
 }
 
-/** 精确取点：选一条显式函数，输入 x，点落在这条曲线上。 */
+/**
+ * 精确取点：选一条曲线输入 x。
+ *
+ * 显式函数直接算出 f(x)；隐式方程列出这个 x 处所有对应的 y 让用户挑，
+ * 如果整个 y 范围都是解（竖直线），改为再填一个 y。
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PrecisePointDialog(
     curves: List<PointCurve>,
+    params: Map<String, Double>,
+    yMin: Double,
+    yMax: Double,
     onDismiss: () -> Unit,
-    onConfirm: (Int, Double) -> Unit,
+    onConfirm: (Int, Double, Double) -> Unit,
 ) {
     var selectedId by rememberSaveable { mutableIntStateOf(curves.firstOrNull()?.fn?.id ?: 0) }
     var xText by rememberSaveable { mutableStateOf("0") }
+    var yText by rememberSaveable { mutableStateOf("0") }
 
     val curve = curves.firstOrNull { it.fn.id == selectedId } ?: curves.firstOrNull()
-    val parsed = parseDomainBound(xText)
-    val value = parsed.getOrNull()
+    val def = remember(curve) {
+        curve?.let { runCatching { parseCurve(it.fn.mode, it.fn.expr) }.getOrNull() }
+    }
+    val parsedX = parseDomainBound(xText)
+    val x = parsedX.getOrNull()
+    val explicitY = if (def is CurveDef.Explicit && x != null) def.f.eval(x, params) else null
+    val column = remember(def, x, params, yMin, yMax) {
+        if (def is CurveDef.Implicit && x != null) {
+            implicitYRootsAtX(def, params, x, yMin, yMax)
+        } else {
+            null
+        }
+    }
+    // x 或曲线一换就回到第一个候选
+    var selectedRoot by remember(curve?.fn?.id, x) { mutableIntStateOf(0) }
+    val roots = column?.ys.orEmpty()
+    val wholeColumn = column?.wholeColumn == true
+    val chosenY = roots.getOrNull(selectedRoot) ?: roots.firstOrNull()
+    val parsedY = parseDomainBound(yText)
+    val typedY = parsedY.getOrNull()
+
+    val finalY: Double? = when (def) {
+        is CurveDef.Explicit -> explicitY
+        is CurveDef.Implicit -> if (wholeColumn) typedY else chosenY
+        null -> null
+    }
+
     val error = when {
-        curve == null -> "没有可用的显式函数"
-        parsed.isFailure -> parsed.exceptionOrNull()?.message ?: "看不懂这个数字"
-        value == null -> "请输入 x 的值"
-        !curve.fn.effectiveDomain().contains(value) -> "超出这条函数的定义域"
+        curve == null -> "没有可用的函数"
+        parsedX.isFailure -> parsedX.exceptionOrNull()?.message ?: "看不懂这个数字"
+        x == null -> "请输入 x 的值"
+        !curve.fn.effectiveDomain().contains(x) -> "超出这条函数的定义域"
+        def == null -> "这条表达式解析失败"
+        def is CurveDef.Explicit && (explicitY == null || !explicitY.isFinite()) ->
+            "这个 x 处没有定义"
+
+        def is CurveDef.Implicit && column == null -> "请输入有效的 x"
+        def is CurveDef.Implicit && wholeColumn -> when {
+            parsedY.isFailure -> parsedY.exceptionOrNull()?.message ?: "看不懂这个数字"
+            typedY == null -> "这个 x 处的整列都是曲线，请再填一个 y"
+            else -> null
+        }
+
+        def is CurveDef.Implicit && roots.isEmpty() -> "这条曲线在当前视野的这个 x 处没有点"
         else -> null
     }
 
@@ -752,7 +804,8 @@ private fun PrecisePointDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "选一条函数，输入 x 的值（支持 pi、1/2 这样的写法），点会落在曲线上。",
+                    text = "选一条函数，输入 x 的值（支持 pi、1/2 这样的写法）。" +
+                        "显式函数直接落点；隐式方程会列出这个 x 处所有对应的 y，挑一个。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -789,16 +842,52 @@ private fun PrecisePointDialog(
                     textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                     shape = RoundedCornerShape(12.dp),
                 )
+                if (roots.isNotEmpty() && !wholeColumn) {
+                    Text(
+                        text = "对应的 y",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        roots.take(8).forEachIndexed { index, y ->
+                            FilterChip(
+                                selected = index == selectedRoot,
+                                onClick = { selectedRoot = index },
+                                label = {
+                                    Text(
+                                        text = "y = ${formatMathNumber(y)}",
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFamily = FontFamily.Monospace,
+                                        ),
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
+                if (wholeColumn) {
+                    OutlinedTextField(
+                        value = yText,
+                        onValueChange = { yText = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("y =") },
+                        singleLine = true,
+                        isError = parsedY.isFailure || typedY == null,
+                        supportingText = { Text("这个 x 处的整列都在曲线上，请再指定 y") },
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                        shape = RoundedCornerShape(12.dp),
+                    )
+                }
             }
         },
         confirmButton = {
             TextButton(
                 onClick = {
-                    if (curve != null && value != null && error == null) {
-                        onConfirm(curve.fn.id, value)
+                    if (curve != null && x != null && finalY != null && error == null) {
+                        onConfirm(curve.fn.id, x, finalY)
                     }
                 },
-                enabled = error == null,
+                enabled = error == null && finalY?.isFinite() == true,
             ) { Text("添加") }
         },
         dismissButton = {

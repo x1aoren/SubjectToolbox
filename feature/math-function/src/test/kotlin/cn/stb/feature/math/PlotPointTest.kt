@@ -362,6 +362,72 @@ class PlotPointTest {
         assertNull(result)
     }
 
+    /* ---------------- 精确取点（隐式） ---------------- */
+
+    private fun implicitDef(expr: String): CurveDef.Implicit =
+        parseCurve(FnMode.IMPLICIT, expr) as CurveDef.Implicit
+
+    @Test
+    fun `隐式曲线在给定 x 处列出上下两个 y`() {
+        val result = implicitYRootsAtX(
+            def = implicitDef("x^2+y^2=25"),
+            params = emptyMap(),
+            x = 3.0,
+            yMin = -10.0,
+            yMax = 10.0,
+        )
+
+        assertEquals(false, result.wholeColumn)
+        assertEquals(2, result.ys.size)
+        assertEquals(4.0, result.ys[0], 1e-6)
+        assertEquals(-4.0, result.ys[1], 1e-6)
+    }
+
+    @Test
+    fun `隐式曲线在切点处也能给出唯一的 y`() {
+        // x = y² 在原点相切，符号不翻转，不能漏掉
+        val result = implicitYRootsAtX(
+            def = implicitDef("x=y^2"),
+            params = emptyMap(),
+            x = 0.0,
+            yMin = -5.0,
+            yMax = 5.0,
+        )
+
+        assertEquals(false, result.wholeColumn)
+        assertEquals(1, result.ys.size)
+        assertEquals(0.0, result.ys[0], 1e-6)
+    }
+
+    @Test
+    fun `隐式曲线在给定 x 处没有点时返回空`() {
+        val result = implicitYRootsAtX(
+            def = implicitDef("x^2+y^2=25"),
+            params = emptyMap(),
+            x = 6.0,
+            yMin = -10.0,
+            yMax = 10.0,
+        )
+
+        assertEquals(false, result.wholeColumn)
+        assertTrue(result.ys.isEmpty())
+    }
+
+    @Test
+    fun `整列都是解的竖线会被识别出来`() {
+        // sin(x)=0 在 x=0 是一条竖直直线，光靠 x 定不出唯一的点
+        val result = implicitYRootsAtX(
+            def = implicitDef("sin(x)"),
+            params = emptyMap(),
+            x = 0.0,
+            yMin = -5.0,
+            yMax = 5.0,
+        )
+
+        assertTrue(result.wholeColumn)
+        assertTrue(result.ys.isEmpty())
+    }
+
     /* ---------------- 标签与保存 ---------------- */
 
     @Test
