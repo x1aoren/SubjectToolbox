@@ -45,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -65,6 +66,7 @@ import cn.stb.core.model.TimetableSnapshot
 import cn.stb.core.model.ToolIcon
 import cn.stb.core.model.ToolId
 import cn.stb.core.model.ToolSpec
+import cn.stb.core.model.WeekParity
 import cn.stb.core.model.clockText
 import cn.stb.core.model.weekdayLabelOf
 import cn.stb.core.model.weekdayShortOf
@@ -108,10 +110,12 @@ fun TimetableScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf<TimetableUiState>(TimetableUiState.Loading) }
     var refreshing by remember { mutableStateOf(false) }
-    // null = 还没选过，跟本班走；空串是合法的选择（全局默认课表），不能用空串表示「未选择」
+    // null = 还没选过，跟本班走
     var selectedGroupId by rememberSaveable { mutableStateOf<String?>(null) }
     // 0 = 跟随今天，1–7 = 用户选的星期
     var weekdayOverride by rememberSaveable { mutableStateOf(0) }
+    // null = 跟随本周；否则是用户手动切到的单 / 双周
+    var parityOverride by rememberSaveable { mutableStateOf<String?>(null) }
 
     // 服务端时间 + 本地流逝：不额外请求，也能在跨节时自动换高亮
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -156,17 +160,17 @@ fun TimetableScreen(onBack: () -> Unit) {
                 title = {
                     Column {
                         Text("课程表")
-                        Text(
-                            text = when {
-                                snapshot == null -> "正在获取云端作息表…"
-                                else -> "${snapshot.weekdayLabel} ${clockText(nowMinute)} · " +
-                                    snapshot.myGroupName.ifBlank { "未分组" }
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+Text(
+                    text = when {
+                        snapshot == null -> "正在获取云端作息表…"
+                        else -> "${snapshot.weekLabel} · ${snapshot.weekdayLabel} " +
+                            "${clockText(nowMinute)} · " + snapshot.myGroupName.ifBlank { "未分组" }
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                     }
                 },
                 navigationIcon = {
@@ -203,6 +207,8 @@ fun TimetableScreen(onBack: () -> Unit) {
                     todayWeekday = today,
                     weekdayOverride = weekdayOverride,
                     onSelectWeekday = { weekdayOverride = it },
+                    parityOverride = parityOverride?.let { WeekParity.of(it) },
+                    onSelectParity = { parityOverride = it.key },
                     nowMinute = nowMinute,
                 )
             }
@@ -244,6 +250,8 @@ private fun TimetableBody(
     todayWeekday: Int,
     weekdayOverride: Int,
     onSelectWeekday: (Int) -> Unit,
+    parityOverride: WeekParity?,
+    onSelectParity: (WeekParity) -> Unit,
     nowMinute: Int,
 ) {
     val sheet = snapshot.sheets.firstOrNull { it.groupId == selectedGroupId }
@@ -255,6 +263,11 @@ private fun TimetableBody(
         return
     }
 
+    // 默认看「本周那一套」；某一套一格都没排时服务端会让它回退到另一套，
+    // resolvedParity 就是这个结果，界面上会说明「本周实际沿用 xx」。
+    val shownParity = parityOverride ?: sheet?.resolvedParity ?: snapshot.weekParity
+    val isShownThisWeek = sheet != null && shownParity == snapshot.weekParity
+
     Column(modifier = Modifier.fillMaxSize()) {
         if (sheet != null) {
             SummaryCard(
@@ -262,7 +275,7 @@ private fun TimetableBody(
                 sheet = sheet,
                 weekday = todayWeekday,
                 nowMinute = nowMinute,
-                modifier = Modifier.padding(horizontal = gutter, vertical = Spacing.Sm),
+                modifier = Modifier.padding(horizontal = gutter, vertical = Spacing.Xs),
             )
         }
 
@@ -270,6 +283,9 @@ private fun TimetableBody(
             snapshot = snapshot,
             selectedGroupId = sheet?.groupId.orEmpty(),
             onSelect = onSelectGroup,
+            sheet = sheet,
+            shownParity = shownParity,
+            onSelectParity = onSelectParity,
         )
 
         if (sheet == null) {
@@ -286,9 +302,9 @@ private fun TimetableBody(
         )
 
         val periods = snapshot.periods.filter { it.appliesTo(viewingWeekday) }
-        // 换星期 / 换班级时回到顶部，否则列表会停在上一次的位置
+        // 换星期 / 换班级 / 换周次时回到顶部，否则列表会停在上一次的位置
         val listState = rememberLazyListState()
-        LaunchedEffect(viewingWeekday, sheet.groupId) { listState.scrollToItem(0) }
+        LaunchedEffect(viewingWeekday, sheet.groupId, shownParity) { listState.scrollToItem(0) }
         if (periods.isEmpty()) {
             EmptyDay(weekday = viewingWeekday)
         } else {
@@ -298,15 +314,17 @@ private fun TimetableBody(
                 contentPadding = PaddingValues(
                     start = gutter,
                     end = gutter,
-                    top = Spacing.Sm,
-                    bottom = Spacing.Xl,
+                    top = Spacing.Xs,
+                    bottom = Spacing.Md,
                 ),
-                verticalArrangement = Arrangement.spacedBy(Spacing.Sm),
+                verticalArrangement = Arrangement.spacedBy(Spacing.Xs),
             ) {
                 items(periods, key = { it.id }) { period ->
-                    val isNow = viewingWeekday == todayWeekday && period.startsAt(nowMinute)
+                    val isNow = isShownThisWeek &&
+                        viewingWeekday == todayWeekday &&
+                        period.startsAt(nowMinute)
                     val course = if (period.isClass) {
-                        snapshot.course(sheet.courseIdAt(viewingWeekday, period.id))
+                        snapshot.course(sheet.courseIdAt(viewingWeekday, period.id, shownParity))
                     } else {
                         null
                     }
@@ -327,6 +345,70 @@ private fun TimetableBody(
     }
 }
 
+/**
+ * 单 / 双周切换：塞在班级那一行的最右边，做成一段小小的文字切换。
+ *
+ * 学校每周轮换课表，两套都是完整课表；但绝大多数时候用户只想看本周，
+ * 所以这里不做成显眼的按钮：当前值用主色、另一档用次级文字，没排过的那一档后面加个点。
+ */
+@Composable
+private fun ParitySwitch(
+    weekParity: WeekParity,
+    shown: WeekParity,
+    sheet: TimetableSheet,
+    onSelect: (WeekParity) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        WeekParity.entries.forEachIndexed { index, parity ->
+            if (index > 0) {
+                Text(
+                    text = "/",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    modifier = Modifier.padding(horizontal = 2.dp),
+                )
+            }
+            val selected = parity == shown
+            val isThisWeek = parity == weekParity
+            val empty = !sheet.hasEntries(parity)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { onSelect(parity) }
+                    .padding(horizontal = Spacing.Xs, vertical = 2.dp),
+            ) {
+                Text(
+                    text = parity.label,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                    color = when {
+                        selected -> MaterialTheme.colorScheme.primary
+                        empty -> MaterialTheme.colorScheme.outline
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+                // 本周那一档挂个小圆点；没排过的那一档用空心点，一眼能分辨但不抢眼
+                if (isThisWeek) {
+                    Spacer(Modifier.width(3.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(4.dp)
+                            .background(MaterialTheme.colorScheme.primary, CircleShape),
+                    )
+                } else if (empty) {
+                    Spacer(Modifier.width(3.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(4.dp)
+                            .border(0.8.dp, MaterialTheme.colorScheme.outline, CircleShape),
+                    )
+                }
+            }
+        }
+    }
+}
+
 /** 顶部摘要：正在上什么课，剩多久；课间 / 没课时给出相同时段的信息。 */
 @Composable
 private fun SummaryCard(
@@ -336,8 +418,10 @@ private fun SummaryCard(
     nowMinute: Int,
     modifier: Modifier = Modifier,
 ) {
+    // 摘要永远讲「此刻」：用本周实际生效的那一套（含回退），不跟手动切换的预览走
+    val effectiveParity = sheet.resolvedParity
     val period = snapshot.periods.firstOrNull { it.appliesTo(weekday) && it.startsAt(nowMinute) }
-    val course = period?.let { snapshot.course(sheet.courseIdAt(weekday, it.id)) }
+    val course = period?.let { snapshot.course(sheet.courseIdAt(weekday, it.id, effectiveParity)) }
     val next = snapshot.periods.firstOrNull { it.appliesTo(weekday) && it.startMinute > nowMinute }
 
     val accent = MaterialTheme.colorScheme.primary
@@ -364,7 +448,7 @@ private fun SummaryCard(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         color = if (period?.isClass == true && course != null) {
             MaterialTheme.colorScheme.primaryContainer
         } else {
@@ -374,18 +458,14 @@ private fun SummaryCard(
         shadowElevation = cardElevation(),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = Spacing.Lg, vertical = Spacing.Md),
+            modifier = Modifier.padding(horizontal = Spacing.Lg, vertical = Spacing.Sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "${weekdayLabelOf(weekday)} · ${clockText(nowMinute)}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                // 周次 / 时间已经在顶栏副标题里，这里不再重复，省一行高度
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = if (period?.isClass == true && course != null) {
                         MaterialTheme.colorScheme.onPrimaryContainer
@@ -397,8 +477,10 @@ private fun SummaryCard(
                 )
                 Text(
                     text = detail,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             if (period?.isClass == true) {
@@ -406,24 +488,24 @@ private fun SummaryCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .background(accent.copy(alpha = 0.12f), CircleShape)
-                        .padding(horizontal = Spacing.Md, vertical = Spacing.Xs),
+                        .padding(horizontal = Spacing.Sm, vertical = 2.dp),
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(6.dp)
+                            .size(5.dp)
                             .background(accent, CircleShape),
                     )
                     Spacer(Modifier.width(Spacing.Xs))
                     Text(
                         text = "正在上课",
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelSmall,
                         color = accent,
                     )
                 }
             } else if (period != null) {
                 Text(
                     text = "课间",
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -431,12 +513,15 @@ private fun SummaryCard(
     }
 }
 
-/** 班级选择：本班在最前，其余班级按名称排列。 */
+/** 班级选择：本班在最前，其余班级按名称排列；单双周切换放在这一行的最右边。 */
 @Composable
 private fun GroupPicker(
     snapshot: TimetableSnapshot,
     selectedGroupId: String,
     onSelect: (String) -> Unit,
+    sheet: TimetableSheet?,
+    shownParity: WeekParity,
+    onSelectParity: (WeekParity) -> Unit,
 ) {
     val mine = snapshot.sheets.firstOrNull { it.groupId == snapshot.myGroupId }
     val others = snapshot.sheets.filter { it.groupId != snapshot.myGroupId }
@@ -453,7 +538,11 @@ private fun GroupPicker(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.width(Spacing.Sm))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(Spacing.Sm)) {
+        // 班级 chip 占满剩下的宽度，单双周切换固定在右端
+        LazyRow(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.Sm),
+        ) {
             if (mine != null) {
                 item(key = mine.groupId) {
                     GroupChip(
@@ -464,14 +553,23 @@ private fun GroupPicker(
                     )
                 }
             }
-            items(others, key = { it.groupId }) { sheet ->
+            items(others, key = { it.groupId }) { sheetItem ->
                 GroupChip(
-                    label = sheet.name.ifBlank { "未命名班级" },
+                    label = sheetItem.name.ifBlank { "未命名班级" },
                     badge = null,
-                    selected = selectedGroupId == sheet.groupId,
-                    onClick = { onSelect(sheet.groupId) },
+                    selected = selectedGroupId == sheetItem.groupId,
+                    onClick = { onSelect(sheetItem.groupId) },
                 )
             }
+        }
+        if (sheet != null) {
+            Spacer(Modifier.width(Spacing.Sm))
+            ParitySwitch(
+                weekParity = snapshot.weekParity,
+                shown = shownParity,
+                sheet = sheet,
+                onSelect = onSelectParity,
+            )
         }
     }
 }
@@ -525,29 +623,29 @@ private fun WeekdayPicker(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = pageGutter(), vertical = Spacing.Xs),
+            .padding(horizontal = pageGutter(), vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         (1..7).forEach { day ->
             val isSelected = day == selected
             val isToday = day == todayWeekday
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
                 color = when {
                     isSelected -> MaterialTheme.colorScheme.primaryContainer
                     else -> Color.Transparent
                 },
                 modifier = Modifier
-                    .padding(end = Spacing.Xs)
+                    .padding(end = 2.dp)
                     .clickable { onSelect(day) },
             ) {
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.padding(horizontal = Spacing.Md, vertical = 6.dp),
+                    modifier = Modifier.padding(horizontal = Spacing.Sm, vertical = 2.dp),
                 ) {
                     Text(
                         text = weekdayShortOf(day),
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                         color = if (isSelected) {
                             MaterialTheme.colorScheme.onPrimaryContainer
@@ -557,8 +655,8 @@ private fun WeekdayPicker(
                     )
                     Box(
                         modifier = Modifier
-                            .padding(top = 2.dp)
-                            .size(4.dp)
+                            .padding(top = 1.dp)
+                            .size(3.dp)
                             .background(
                                 if (isToday) MaterialTheme.colorScheme.primary else Color.Transparent,
                                 CircleShape,
@@ -569,7 +667,12 @@ private fun WeekdayPicker(
         }
         Spacer(Modifier.weight(1f))
         if (!followingToday) {
-            TextButton(onClick = onBackToToday) { Text("回到今天") }
+            TextButton(
+                onClick = onBackToToday,
+                contentPadding = PaddingValues(horizontal = Spacing.Sm, vertical = 0.dp),
+            ) {
+                Text("回到今天", style = MaterialTheme.typography.labelMedium)
+            }
         }
     }
 }
@@ -590,7 +693,7 @@ private fun CourseRow(
         cardContainerColor()
     }
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = RoundedCornerShape(12.dp),
         color = container,
         border = androidx.compose.foundation.BorderStroke(if (active) 1.5.dp else 1.dp, border),
         shadowElevation = if (active) 0.dp else cardElevation(),
@@ -598,19 +701,19 @@ private fun CourseRow(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = Spacing.Lg, vertical = Spacing.Md),
+                .padding(horizontal = Spacing.Lg, vertical = Spacing.Sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(modifier = Modifier.widthIn(min = 104.dp)) {
+            Column(modifier = Modifier.widthIn(min = 96.dp)) {
                 Text(
                     text = period.name,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Medium,
                     color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = period.rangeLabel,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -619,7 +722,7 @@ private fun CourseRow(
                 modifier = Modifier
                     .padding(horizontal = Spacing.Md)
                     .width(3.dp)
-                    .height(30.dp)
+                    .height(24.dp)
                     .background(
                         course?.let { toneColor(it.tone) } ?: MaterialTheme.colorScheme.outlineVariant,
                         RoundedCornerShape(2.dp),
@@ -629,7 +732,7 @@ private fun CourseRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = course?.name ?: "未安排",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = if (course != null) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (course != null) {
                         MaterialTheme.colorScheme.onSurface
@@ -642,7 +745,7 @@ private fun CourseRow(
                 if (active && showRemaining) {
                     Text(
                         text = "还剩 $remainingMinutes 分钟",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
@@ -651,11 +754,11 @@ private fun CourseRow(
             if (active) {
                 Text(
                     text = "现在",
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier
                         .background(MaterialTheme.colorScheme.primary, CircleShape)
-                        .padding(horizontal = Spacing.Sm, vertical = 2.dp),
+                        .padding(horizontal = Spacing.Sm, vertical = 1.dp),
                 )
             }
         }
@@ -668,24 +771,24 @@ private fun BreakRow(period: SchedulePeriod, active: Boolean) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = Spacing.Sm, vertical = 2.dp)
+            .padding(horizontal = Spacing.Md, vertical = 0.dp)
             .border(
                 width = if (active) 1.dp else 0.dp,
                 color = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) else Color.Transparent,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(8.dp),
             )
-            .padding(horizontal = Spacing.Md, vertical = 6.dp),
+            .padding(horizontal = Spacing.Sm, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = period.name,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelSmall,
             color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.width(Spacing.Sm))
         Text(
             text = period.rangeLabel,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.weight(1f))
