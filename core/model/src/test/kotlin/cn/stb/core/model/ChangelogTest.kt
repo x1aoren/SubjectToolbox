@@ -54,7 +54,7 @@ class ChangelogTest {
         assertEquals(4, current.versionCode)
         assertEquals("2026-12-13", current.date)
         assertEquals(
-            "新增背单词与课程表；公式大全补上生物与地理两科；交互示意图在平板上全面提速。",
+            "新增背单词与课程表；公式大全补上生物与地理两科；函数编辑器能用点连线、让函数跟着点动；交互示意图在平板上全面提速。",
             current.headline,
         )
         assertEquals("1.3.0", Changelog.currentVersionName())
@@ -183,6 +183,62 @@ class ChangelogTest {
             "应说明字母连写等于相乘，并给出 2ab 这个例子",
             changes.any { it.kind == ChangeKind.IMPROVE && it.text.contains("连乘") && it.text.contains("2ab") },
         )
+    }
+
+    @Test
+    fun `1_3_0 记录作图里的连线与由点定函数`() {
+        val changes = Changelog.releases.first { it.versionName == "1.3.0" }.changes
+        assertTrue(
+            "应说明连线工具做成折线，且不足两点不留痕",
+            changes.any {
+                it.kind == ChangeKind.NEW && it.text.contains("连线") && it.text.contains("折线")
+            },
+        )
+        assertTrue(
+            "应说明两点定直线、三点定抛物线",
+            changes.any {
+                it.kind == ChangeKind.NEW &&
+                    it.text.contains("由点定函数") &&
+                    it.text.contains("直线") &&
+                    it.text.contains("抛物线")
+            },
+        )
+        assertTrue(
+            "应说明拖点时系数与曲线一起重算",
+            changes.any { it.kind == ChangeKind.NEW && it.text.contains("拖点") && it.text.contains("重算") },
+        )
+        assertTrue(
+            "应说明退化情形如实提示而不是画假曲线",
+            changes.any { it.text.contains("共线") },
+        )
+        assertTrue(
+            "应说明跟随型曲线的只读卡片与解除跟随",
+            changes.any {
+                it.kind == ChangeKind.IMPROVE && it.text.contains("解除跟随") && it.text.contains("只读")
+            },
+        )
+        assertTrue(
+            "应说明删点后自动解绑",
+            changes.any { it.kind == ChangeKind.IMPROVE && it.text.contains("解绑") },
+        )
+
+        assertTrue(
+            "应说明由点决定的曲线在函数列表里带标记",
+            changes.any {
+                it.kind == ChangeKind.IMPROVE &&
+                    it.text.contains("函数列表") &&
+                    it.text.contains("直线") &&
+                    it.text.contains("抛物线")
+            },
+        )
+        assertTrue(
+            "应说明面板按工具收窄",
+            changes.any { it.kind == ChangeKind.IMPROVE && it.text.contains("作图面板按工具收窄") },
+        )
+
+        // 新增的条目同样要落在「新增 → 优化 → 修复」的分段里
+        val order = changes.map { it.kind }
+        assertEquals(order.sortedBy { it.ordinal }, order)
     }
 
     @Test
