@@ -38,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import cn.stb.core.data.VocabStore
 import cn.stb.core.designsystem.EmptyState
 import cn.stb.core.designsystem.SearchField
 import cn.stb.core.model.SubjectId
@@ -59,6 +61,7 @@ import cn.stb.core.registry.ToolHost
 import cn.stb.core.registry.ToolProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class DictionaryToolProvider : ToolProvider {
@@ -88,17 +91,39 @@ private const val PAGE_SIZE = 60
 fun DictionaryScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val repository = remember { DictionaryRepository(context) }
+    // 待背队列在 core:data 的独立库里，词典只负责往里写，背单词从那里读——
+    // 两个 feature 之间不直接依赖。
+    val vocabStore = remember { VocabStore(context) }
+    val scope = rememberCoroutineScope()
 
     var query by rememberSaveable { mutableStateOf("") }
     var savedOnly by rememberSaveable { mutableStateOf(false) }
     var entries by remember { mutableStateOf<List<DictEntry>>(emptyList()) }
     var selected by remember { mutableStateOf<DictEntry?>(null) }
     var savedWords by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var queuedWords by remember { mutableStateOf<Set<String>>(emptySet()) }
     var total by remember { mutableStateOf(0) }
     var loading by remember { mutableStateOf(true) }
     var hasMore by remember { mutableStateOf(false) }
     // 换关键词或切换生词本时重置回第一页。
     var limit by remember(query, savedOnly) { mutableStateOf(PAGE_SIZE) }
+
+    LaunchedEffect(Unit) {
+        queuedWords = withContext(Dispatchers.IO) { vocabStore.queue().toSet() }
+    }
+
+    fun toggleQueue(headword: String) {
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                if (headword.lowercase() in queuedWords) {
+                    vocabStore.dequeue(headword)
+                } else {
+                    vocabStore.enqueue(headword)
+                }
+            }
+            queuedWords = withContext(Dispatchers.IO) { vocabStore.queue().toSet() }
+        }
+    }
 
     LaunchedEffect(query, savedOnly, limit) {
         loading = true
@@ -219,10 +244,12 @@ fun DictionaryScreen(onBack: () -> Unit) {
                                 EntryDetail(
                                     entry = it,
                                     saved = it.headword in savedWords,
+                                    queued = it.headword.lowercase() in queuedWords,
                                     onToggleSave = {
                                         val now = repository.toggleSaved(it.headword)
                                         savedWords = if (now) savedWords + it.headword else savedWords - it.headword
                                     },
+                                    onToggleQueue = { toggleQueue(it.headword) },
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }
@@ -248,11 +275,13 @@ fun DictionaryScreen(onBack: () -> Unit) {
                             EntryDetail(
                                 entry = selected!!,
                                 saved = selected!!.headword in savedWords,
+                                queued = selected!!.headword.lowercase() in queuedWords,
                                 onToggleSave = {
                                     val e = selected!!
                                     val now = repository.toggleSaved(e.headword)
                                     savedWords = if (now) savedWords + e.headword else savedWords - e.headword
                                 },
+                                onToggleQueue = { toggleQueue(selected!!.headword) },
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
@@ -331,7 +360,9 @@ private fun EntryList(
 private fun EntryDetail(
     entry: DictEntry,
     saved: Boolean,
+    queued: Boolean,
     onToggleSave: () -> Unit,
+    onToggleQueue: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -344,6 +375,13 @@ private fun EntryDetail(
                 color = MaterialTheme.colorScheme.onBackground,
             )
             Spacer(Modifier.weight(1f))
+            androidx.compose.material3.TextButton(onClick = onToggleQueue) {
+                Text(
+                    text = if (queued) "已在待背" else "加入背诵计划",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (queued) DictAccent else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             IconButton(onClick = onToggleSave) {
                 Icon(
                     Icons.Filled.Star,

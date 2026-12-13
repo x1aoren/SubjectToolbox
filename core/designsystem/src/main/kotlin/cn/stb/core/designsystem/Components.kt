@@ -176,6 +176,7 @@ private fun ToolIcon.resId(): Int = when (this) {
     ToolIcon.SIGMA -> R.drawable.ic_tool_formula
     ToolIcon.GRAMMAR -> R.drawable.ic_tool_grammar
     ToolIcon.CALENDAR -> R.drawable.ic_tool_timetable
+    ToolIcon.VOCAB -> R.drawable.ic_tool_vocab
 }
 
 /**

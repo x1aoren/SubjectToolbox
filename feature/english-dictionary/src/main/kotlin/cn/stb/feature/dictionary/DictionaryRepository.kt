@@ -4,9 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
-import android.util.Log
-import cn.stb.core.data.AssetReader
-import java.io.File
+import cn.stb.core.data.DictDatabase
 
 /** 一个词条。字段对应 ECDICT 的 word / phonetic / translation / definition / tag / exchange。 */
 data class DictEntry(
@@ -74,103 +72,13 @@ data class DictEntry(
  * `word` 列带 COLLATE NOCASE，精确 / 前缀查询走 `idx_entry_word` 索引；
  * 中文反查只能走 LIKE 全表扫描，放在 IO 线程 + 输入防抖，避免阻塞输入。
  */
-class DictionaryRepository(private val context: Context) {
+class DictionaryRepository(context: Context) {
 
-    private val reader = AssetReader(context)
+    // 词库的复制、版本标记与生词本迁移都在 core:data 的 DictDatabase 里，
+    // 背单词读生词本时走的是同一个实例，不会出现两处各复制一遍 90 MB 词库。
+    private val dict = DictDatabase.get(context)
 
-    private val db: SQLiteDatabase? by lazy { openPrebuilt() }
-
-    /**
-     * 词库版本标记：内置常量 + 覆盖层文件大小。
-     *
-     * 词库不进日常更新通道（约 110 MB），但万一通过内容包替换了，
-     * 文件大小变化会触发重新复制；生词本照旧先读出再写回。
-     */
-    private fun assetStamp(): String {
-        val overlaySize = reader.overlayFile("content/english/$DB_NAME")?.length() ?: 0L
-        return "$ASSET_VERSION:$overlaySize"
-    }
-
-    private fun openPrebuilt(): SQLiteDatabase? {
-        val target = context.getDatabasePath(DB_NAME)
-        return runCatching {
-            target.parentFile?.mkdirs()
-            val stamp = File(target.parentFile, "$DB_NAME.version")
-            val cached = if (stamp.exists()) stamp.readText().trim() else ""
-            if (!target.exists() || cached != assetStamp()) {
-                // 生词本与预置库同库，覆盖前先捞出旧数据，复制完再写回，否则升级词库会清空生词本。
-                val saved = readWordbook(target)
-                copyAsset(target)
-                if (saved.isNotEmpty()) restoreWordbook(target, saved)
-                stamp.writeText(assetStamp())
-            }
-            SQLiteDatabase.openDatabase(target.path, null, SQLiteDatabase.OPEN_READWRITE)
-        }.onFailure {
-            Log.e(TAG, "预置词库打开失败", it)
-        }.getOrNull()
-    }
-
-    private fun copyAsset(target: File) {
-        val tmp = File(target.parentFile, "$DB_NAME.tmp")
-        // 覆盖层里有新词库就用它，否则回落到 APK 内置
-        reader.open("content/english/$DB_NAME").use { input ->
-            tmp.outputStream().use { output -> input.copyTo(output, 64 * 1024) }
-        }
-        if (target.exists()) target.delete()
-        if (!tmp.renameTo(target)) {
-            tmp.inputStream().use { input ->
-                target.outputStream().use { output -> input.copyTo(output, 64 * 1024) }
-            }
-            tmp.delete()
-        }
-    }
-
-    private fun readWordbook(target: File): List<Pair<String, Long>> {
-        if (!target.exists()) return emptyList()
-        return runCatching {
-            val out = mutableListOf<Pair<String, Long>>()
-            val old = SQLiteDatabase.openDatabase(target.path, null, SQLiteDatabase.OPEN_READONLY)
-            try {
-                old.rawQuery("SELECT headword, added_at FROM wordbook", null).use { c ->
-                    while (c.moveToNext()) out += c.getString(0) to c.getLong(1)
-                }
-            } finally {
-                old.close()
-            }
-            out
-        }.onFailure {
-            Log.w(TAG, "旧版生词本读取失败，跳过迁移", it)
-        }.getOrDefault(emptyList())
-    }
-
-    private fun restoreWordbook(target: File, saved: List<Pair<String, Long>>) {
-        runCatching {
-            val database = SQLiteDatabase.openDatabase(target.path, null, SQLiteDatabase.OPEN_READWRITE)
-            try {
-                database.beginTransaction()
-                try {
-                    for ((headword, addedAt) in saved) {
-                        database.insertWithOnConflict(
-                            "wordbook",
-                            null,
-                            ContentValues().apply {
-                                put("headword", headword)
-                                put("added_at", addedAt)
-                            },
-                            SQLiteDatabase.CONFLICT_IGNORE,
-                        )
-                    }
-                    database.setTransactionSuccessful()
-                } finally {
-                    database.endTransaction()
-                }
-            } finally {
-                database.close()
-            }
-        }.onFailure {
-            Log.w(TAG, "生词本迁移失败", it)
-        }
-    }
+    private val db: SQLiteDatabase? get() = dict.writable()
 
     fun search(rawQuery: String, savedOnly: Boolean = false, limit: Int = 60): List<DictEntry> {
         val database = db ?: return emptyList()
@@ -320,9 +228,6 @@ class DictionaryRepository(private val context: Context) {
     )
 
     private companion object {
-        const val TAG = "DictionaryRepository"
-        const val DB_NAME = "dict.db"
-        const val ASSET_VERSION = "4"
         const val COLUMNS = "SELECT word, phonetic, translation, definition, tag, exchange"
         /** 有词频/考试标签的词优先，其余（短语、专业术语）按词长排，避免长尾条目淹没常用词。 */
         const val RANK = ("CASE WHEN bnc > 0 THEN bnc WHEN frq > 0 THEN frq + 100000 " +

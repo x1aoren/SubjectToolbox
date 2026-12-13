@@ -1,9 +1,9 @@
 {
   "schema": 2,
-  "contentVersion": 17,
+  "contentVersion": 19,
   "versionName": "2026.12.13",
   "minAppVersionCode": 3,
-  "builtAt": "2026-12-13T09:01:00+08:00",
+  "builtAt": "2026-12-13T11:29:27+08:00",
   "notes": "内置内容基线，云端发布新版本后会被覆盖层替换",
   "datasets": [
     {
@@ -93,6 +93,14 @@
       "sha256": "ee34d1c1c5531c9d76eee5fc60b08635ad9d1a94437b2ac36b24b5cbee943d51",
       "kind": "json",
       "version": 2
+    },
+    {
+      "id": "english.vocab",
+      "path": "content/english/vocab.json",
+      "bytes": 364425,
+      "sha256": "5c921f246ff35c16b392be2d20c574f0206d8bc3baae8697fc016d44f5bb3e34",
+      "kind": "json",
+      "version": 1
     },
     {
       "id": "formula.page.formula.fonts.KaTeX_AMS-Regular.woff2",
@@ -257,16 +265,16 @@
     {
       "id": "formula.standard",
       "path": "content/formula/formulas.json",
-      "bytes": 200059,
-      "sha256": "1fa90d1e3f98726326016c97d2376410932cac1e36a3617f6b53814d4dd8a69a",
+      "bytes": 262428,
+      "sha256": "7a4cc7f7b322540a88529ae287c6ac9da9286be91f0acdb28e9dafa6109dcb06",
       "kind": "json",
       "version": 1
     },
     {
       "id": "formula.page.formula.index.html",
       "path": "content/formula/index.html",
-      "bytes": 14689,
-      "sha256": "d4ab52cab06edcb7ce0a613b878ecd56e87e68390af80773d887261ea4779bff",
+      "bytes": 15104,
+      "sha256": "978a08cedc1f3895e15f79d73e4633bddb64a7dcbbe775f37a01f39bbcfd5860",
       "kind": "html",
       "version": 1
     },

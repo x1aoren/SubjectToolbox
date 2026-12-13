@@ -20,6 +20,7 @@ import cn.stb.feature.periodic.PeriodicTableToolProvider
 import cn.stb.feature.poetry.PoetryToolProvider
 import cn.stb.feature.textbook.TextbookToolProvider
 import cn.stb.feature.timetable.TimetableToolProvider
+import cn.stb.feature.vocab.VocabToolProvider
 import cn.stb.feature.zhdict.ChineseDictionaryToolProvider
 
 /**
@@ -46,6 +47,7 @@ object ToolRegistrations {
         MathToolProvider(),
         DictionaryToolProvider(),
         GrammarToolProvider(),
+        VocabToolProvider(),
         ChemistryToolProvider(),
         PeriodicTableToolProvider(),
         BiologyDiagramToolProvider(),

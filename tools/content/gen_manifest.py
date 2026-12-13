@@ -41,6 +41,7 @@ DATASETS: list[tuple[str, str, str]] = [
     ("chinese.classical-dict", "chinese/gudict.db", "sqlite"),
     ("english.dict", "english/dict.db", "sqlite"),
     ("english.grammar", "english/grammar.json", "json"),
+    ("english.vocab", "english/vocab.json", "json"),
     ("chemistry.equation", "chemistry/equations.json", "json"),
     ("chemistry.elements", "chemistry/elements.json", "json"),
     ("formula.standard", "formula/formulas.json", "json"),
