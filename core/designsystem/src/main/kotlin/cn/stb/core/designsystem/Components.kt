@@ -162,6 +162,7 @@ private fun SubjectIcon.resId(): Int = when (this) {
     SubjectIcon.FLASK -> R.drawable.ic_subject_chemistry
     SubjectIcon.DNA -> R.drawable.ic_subject_biology
     SubjectIcon.EARTH -> R.drawable.ic_subject_geography
+    SubjectIcon.LANDMARK -> R.drawable.ic_subject_history
     SubjectIcon.GRID -> R.drawable.ic_subject_other
 }
 

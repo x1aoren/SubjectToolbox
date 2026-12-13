@@ -23,7 +23,7 @@ value class ToolId(val value: String)
  * 具体映射到哪张图由 core:designsystem 决定（见 IconBadge）。
  */
 enum class SubjectIcon {
-    BOOK_OPEN, CHART_SPLINE, LANGUAGES, FLASK, DNA, EARTH, GRID,
+    BOOK_OPEN, CHART_SPLINE, LANGUAGES, FLASK, DNA, EARTH, LANDMARK, GRID,
 }
 
 /** 工具图标的语义标识，理由同 [SubjectIcon]。 */

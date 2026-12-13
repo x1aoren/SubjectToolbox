@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />  <script>
+    // Deep links (?year=, ?place=, …) hide the Warring States placeholder text until js/app.js
+    // jumps and loads the target dynasty's snapshot chunk. The relief image waits too (see the
+    // script after #atlas-svg), so the borders arrive first.
+    (function () {      if (/[?&](?:person|event|journey)=/.test(location.search)) {
+        var ps = document.createElement('link');
+        ps.rel = 'preload';
+        ps.as = 'script';
+        ps.href = 'js/atlas_person.js?v=c3ae3a50';
+        document.head.appendChild(ps);
+      }
+      if (/[?&](?:place|lng|trace|quiz)=/.test(location.search)) {
+        var gs = document.createElement('link');
+        gs.rel = 'preload';
+        gs.as = 'script';
+        gs.href = 'js/atlas_genealogy.js?v=0182d9eb';
+        document.head.appendChild(gs);
+      }
+      if (/[?&](?:place|lng|hover|route)=/.test(location.search)) {
+        var api = document.createElement('link');
+        api.rel = 'preload';
+        api.as = 'script';
+        api.href = 'js/atlas_api.js?v=76b75cfa';
+        document.head.appendChild(api);
+      }
+      if (!/[?&](year|place|lng|person|event|journey|trace|q)=/.test(location.search)) {
+        // Not a deep link: start the relief image now, as early as a plain <image href> would.
+        var relief = document.createElement('link');
+        relief.rel = 'preload';
+        relief.as = 'image';
+        relief.href = 'assets/terrain_relief.webp';
+        if (window.innerWidth > 0 && window.innerWidth <= 900) {
+          relief.href = 'assets/terrain_relief_mobile.webp';
+        }
+        document.head.appendChild(relief);
+        return;
+      }
+      var root = document.documentElement;
+      root.classList.add('deeplink-boot');
+      setTimeout(function () { root.classList.remove('deeplink-boot'); }, 8000);
+    })();
+  </script>
+  <title>江山时序 · 中国历史地图</title>
+  <meta name="color-scheme" content="light dark" />
+  <script id="stb-theme-boot">
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var dark = q.get('theme') === 'dark';
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    })();
+  </script>
+  <link rel="stylesheet" href="css/style.css?v=5eafdd23" />
+  <link rel="stylesheet" href="css/stb-theme.css" />
+  <script defer src="js/stb-host.js"></script>
+  <script defer src="js/china_geo_data.js?v=aa50363b"></script>
+  <script defer src="js/atlas_boot.js?v=cc9334f7"></script>
+  <script defer src="js/map_data.js?v=e7acce1d"></script>
+  <script defer src="js/lore_core.js?v=7bb811a8"></script>
+  <script defer id="atlas-app-script"
+    src="js/app.js?v=31fc0fab"
+    data-v-snapshots="c546f4ff"
+    data-v-lore="af4c884e"
+    data-v-genealogy="0182d9eb"
+    data-v-sources="19195fe7"
+    data-v-narrator="539f2fc8"
+    data-v-person="c3ae3a50"
+    data-v-pinyin="c25c6300"
+    data-v-quiz="e568c35e"
+    data-v-quiz-era="78bf516b"
+    data-v-api="76b75cfa"
+  ></script>
+  <script defer src="js/atlas_search.js?v=aea4767d"></script>
+  <meta name="description" id="meta-description" content="江山时序 · 中国历史地图：战国至现代 18 个朝代、200+ 疆域与州郡政区快照、古今地名沿革、重大事件与人物行迹，离线可用。" />  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="江山时序" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+</head>
+<body>
+  <div id="atlas-shell">
+    <header id="nav-bar">
+      <div class="brand-group">
+        <h1 id="site-heading">
+          <a class="home-link" id="act-home" href="#" title="回到首页"><span class="seal-mark" id="txt-seal">江山时序</span></a>
+          <span class="subtitle-mark" id="txt-subtitle">中国历史地图 · 战国 → 今</span>
+        </h1>
+      </div>
+      <div class="control-strip" role="toolbar" aria-label="地图图层与交互模式">
+        <button id="act-challenge" class="action-btn subtle challenge-trigger-btn" type="button" aria-pressed="false" aria-expanded="false" aria-controls="quiz-popover" aria-haspopup="menu" title="舆图小试 · 古地名寻址 / 看图断代">
+          <svg class="btn-svg" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+            <circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" stroke-width="1.35"/>
+            <circle cx="8" cy="8" r="1.5" fill="currentColor"/>
+            <line x1="8" y1="1.3" x2="8" y2="3.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+            <line x1="8" y1="12.5" x2="8" y2="14.7" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+            <line x1="1.3" y1="8" x2="3.5" y2="8" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+            <line x1="12.5" y1="8" x2="14.7" y2="8" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+          </svg>
+          <span id="lbl-challenge"><span id="lbl-challenge-full" class="chal-full">舆图小试</span><span id="lbl-challenge-short" class="chal-short">小试</span></span>
+          <span class="caret-mark" aria-hidden="true">▾</span>
+        </button>
+        <button id="act-layers-menu" class="action-btn subtle layers-trigger-btn" type="button" aria-expanded="false" aria-controls="layers-popover" title="展开或收起地图图层开关">
+          <svg class="btn-svg" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M8 1.8L1.5 5.2 8 8.6l6.5-3.4L8 1.8zM1.5 8.2L8 11.6l6.5-3.4M1.5 11.2L8 14.6l6.5-3.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span id="lbl-layers-btn">图层</span>
+          <span class="caret-mark" aria-hidden="true">▾</span>
+        </button>
+      </div>
+
+      <div id="layers-popover" class="layers-popover is-hidden" role="dialog" aria-label="地图图层开关">
+        <div class="layers-pop-section">
+          <div class="layers-pop-heading" id="txt-layer-grp-hist">历史舆图要素</div>
+          <div class="layers-pop-grid">
+            <label class="layer-chip"><input type="checkbox" id="chk-polities" checked /><span id="lbl-polities">历史疆域</span></label>
+            <label class="layer-chip"><input type="checkbox" id="chk-prefectures" checked /><span id="lbl-prefectures">州道政区</span></label>
+            <label class="layer-chip"><input type="checkbox" id="chk-settlements" checked /><span id="lbl-settlements">古地名</span></label>
+            <label class="layer-chip" title="名关雄隘 · 长城 · 大运河 · 丝绸之路"><input type="checkbox" id="chk-corridors" checked /><span id="lbl-corridors">关河丝路</span></label>
+            <label class="layer-chip" title="关闭后，时间轴步进与播放仅停靠疆域变化节点"><input type="checkbox" id="chk-milestones" checked /><span id="lbl-milestones">重大事件</span></label>
+          </div>
+        </div>
+        <div class="layers-pop-section">
+          <div class="layers-pop-heading" id="txt-layer-grp-mod">山川与现代参照</div>
+          <div class="layers-pop-grid">
+            <label class="layer-chip"><input type="checkbox" id="chk-terrain" checked /><span id="lbl-terrain-chk">山川水系</span></label>
+            <label class="layer-chip"><input type="checkbox" id="chk-provinces" checked /><span id="lbl-provinces">现代省界</span></label>
+            <label class="layer-chip"><input type="checkbox" id="chk-prov-names" /><span id="lbl-prov-names">现代省名</span></label>
+          </div>
+        </div>
+      </div>
+
+      <div id="quiz-popover" class="quiz-popover is-hidden" role="menu" aria-label="选择小试模式">
+        <button id="act-quiz-locate" class="more-pop-link" type="button" role="menuitem">
+          <svg class="btn-svg" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" stroke-width="1.35"/>
+            <circle cx="8" cy="8" r="1.5" fill="currentColor"/>
+            <line x1="8" y1="1.3" x2="8" y2="3.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+            <line x1="8" y1="12.5" x2="8" y2="14.7" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+            <line x1="1.3" y1="8" x2="3.5" y2="8" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+            <line x1="12.5" y1="8" x2="14.7" y2="8" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"/>
+          </svg>
+          <span class="more-link-text">
+            <span id="lbl-quiz-locate" class="more-link-title">舆图寻址</span>
+            <span id="sub-quiz-locate" class="more-link-sub">点图辨古地名</span>
+          </span>
+        </button>
+        <button id="act-quiz-era" class="more-pop-link" type="button" role="menuitem">
+          <svg class="btn-svg" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+            <circle cx="8" cy="8" r="5.6" fill="none" stroke="currentColor" stroke-width="1.35"/>
+            <path d="M8 4.4V8l2.5 1.8" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span class="more-link-text">
+            <span id="lbl-quiz-era" class="more-link-title">看图断代</span>
+            <span id="sub-quiz-era" class="more-link-sub">盲图猜朝代年份</span>
+          </span>
+        </button>
+      </div>
+    </header>
+
+    <main id="workspace-body">
+      <div id="viewport-frame">
+        <div id="svg-stage-wrap">
+          <svg id="atlas-svg" class="terrain-active" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="中国历史地图">
+            <defs>
+              <filter id="label-halo" x="-20%" y="-20%" width="140%" height="140%">
+                <feMorphology operator="dilate" radius="1.4" in="SourceAlpha" result="dilated" />
+                <feFlood flood-color="#f6f1e6" flood-opacity="0.92" result="bg" />
+                <feComposite in="bg" in2="dilated" operator="in" result="outline" />
+                <feMerge>
+                  <feMergeNode in="outline" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+              <linearGradient id="terrain-fade-h" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" class="terrain-edge-stop" />
+                <stop offset="4.5%" class="terrain-edge-stop" stop-opacity="0" />
+                <stop offset="94.5%" class="terrain-edge-stop" stop-opacity="0" />
+                <stop offset="100%" class="terrain-edge-stop" />
+              </linearGradient>
+              <linearGradient id="terrain-fade-v" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" class="terrain-edge-stop" />
+                <stop offset="4.5%" class="terrain-edge-stop" stop-opacity="0" />
+                <stop offset="94.5%" class="terrain-edge-stop" stop-opacity="0" />
+                <stop offset="100%" class="terrain-edge-stop" />
+              </linearGradient>
+              <!-- The snapshot's own polities; prefecture and first-level region lines are clipped to them. -->
+              <clipPath id="prefecture-clip" clipPathUnits="userSpaceOnUse"><path id="prefecture-clip-path" /></clipPath>
+            </defs>
+            <rect id="ocean-bg" x="-2000" y="-2000" width="6000" height="6000" />
+            <g id="camera-rig">
+              <g id="grp-terrain">
+                <!-- Opacity lives on the wrapper so opaque detail tiles cover the base relief instead of double-blending with it. -->
+                <g id="terrain-relief-layer">
+                  <image id="terrain-relief-img" data-href="assets/terrain_relief.webp" data-href-mobile="assets/terrain_relief_mobile.webp" decoding="async" x="-80" y="-40" width="1160" height="780" preserveAspectRatio="none" />
+                  <g id="grp-terrain-tiles"></g>
+                  <g id="grp-paleo-sea"></g>
+                </g>
+                <!-- Match the solid ocean background without an expensive SVG mask during zoom. -->
+                <rect x="-80" y="-40" width="1160" height="780" fill="url(#terrain-fade-h)" />
+                <rect x="-80" y="-40" width="1160" height="780" fill="url(#terrain-fade-v)" />
+              </g>
+              <g id="grp-neighbors"></g>
+              <g id="grp-provinces"></g>
+              <g id="grp-polities"></g>
+              <g id="grp-prefectures"></g>
+              <g id="grp-rivers"></g>
+              <g id="grp-ghost-diff"></g>
+              <g id="grp-corridors"></g>
+              <g id="grp-prov-names" class="is-hidden"></g>
+              <g id="grp-region-labels"></g>
+              <g id="grp-polity-labels"></g>
+              <g id="grp-settlements"></g>
+              <g id="grp-milestones"></g>
+              <g id="grp-corridor-nodes"></g>
+              <g id="grp-journey"></g>
+              <g id="grp-challenge"></g>
+              <g id="grp-genealogy"></g>
+              <g id="grp-annotations"></g>
+            </g>
+          </svg>
+          <script>
+            // Deep links load the borders before the 546 KB relief; js/app.js sets this href later
+            // (_releaseDeferredLoads). Everywhere else the relief starts loading right here.
+            (function (img) {
+              if (!document.documentElement.classList.contains('deeplink-boot') && !window.__ATLAS_GUARD_BLOCKED) {
+                img.onload = img.onerror = function () { img.dataset.loaded = '1'; };
+                var mob = window.innerWidth > 0 && window.innerWidth <= 900 && img.getAttribute('data-href-mobile');
+                img.setAttribute('href', mob || img.getAttribute('data-href'));
+              }
+            })(document.getElementById('terrain-relief-img'));
+          </script>
+        </div>
+
+        <div id="map-search-box" role="search" aria-label="快速检索历史人物、古今地名、州府、帝王年号与舆图寻址挑战">
+          <div class="search-input-wrap">
+            <svg class="search-ico" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M10.6 10.6L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+            <input id="inp-map-search" type="search" autocomplete="off" placeholder="搜人物 / 地名 / 史事 / 年号" aria-label="搜历史人物（支持双人同框如：李白 杜甫）、古今地名、历史事件始末、州府或帝王年号" />
+            <button id="act-clear-search" class="search-clear-btn is-hidden" type="button" title="清空或关闭搜索" aria-label="清空或关闭搜索">×</button>
+          </div>
+          <ul id="map-search-results" class="search-results-list is-hidden" role="listbox"></ul>
+        </div>
+
+        <div id="map-key" aria-live="polite"></div>
+
+        <div id="canvas-br-dock">
+          <button id="act-reset-camera" class="canvas-reset-btn" type="button" title="复位视图">
+            <svg class="btn-svg" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.6" fill="currentColor"/></svg>
+            <span id="lbl-reset-camera">复位视图</span>
+          </button>
+          <div id="scale-bar-box" aria-hidden="true">
+            <div class="scale-label" id="scale-label-text">500 km</div>
+            <div class="scale-ruler" id="scale-ruler-bar"></div>
+          </div>
+        </div>
+
+        <button id="act-toggle-pane" type="button" title="收起编年侧栏（全屏看图）" aria-label="收起或展开编年侧栏"><span class="tp-arrow" aria-hidden="true">›</span><span class="tp-label" id="lbl-toggle-pane">全图</span></button>
+
+        <div id="challenge-card" class="is-hidden" role="region" aria-label="古地名挑战">
+          <div class="challenge-top">
+            <span id="challenge-mode-title" class="challenge-mode-title">舆图寻址</span>
+            <span id="challenge-step" class="pill-badge">第 1 / 5 题</span>
+            <span id="challenge-points" class="score-readout">得分 0</span>
+            <button id="act-close-challenge" class="icon-close" title="退出挑战" aria-label="退出挑战">
+              <svg class="ico-svg" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+          <div id="challenge-question" class="challenge-prompt"></div>
+          <div id="challenge-era-hint-row" class="challenge-era-hint-row is-hidden">
+            <button id="act-era-hint" class="era-hint-btn" type="button">史事锦囊（-5 分）</button>
+            <div id="challenge-era-hint-box" class="challenge-clue-box is-hidden"></div>
+          </div>
+          <div id="challenge-result" class="challenge-feedback is-hidden">
+            <span id="challenge-verdict"></span>
+            <div class="challenge-actions">
+              <button id="act-next-round" class="action-btn accent sm" type="button"></button>
+            </div>
+          </div>
+          <div id="challenge-era-recap" class="challenge-era-recap is-hidden"></div>
+        </div>
+
+        <div id="challenge-mobile-dock" class="is-hidden" role="region" aria-label="舆图小试操作栏">
+          <span id="challenge-mobile-hint" class="challenge-mobile-hint"></span>
+          <button id="act-quiz-mobile-cta" class="action-btn accent challenge-mobile-cta is-hidden" type="button"></button>
+          <div id="challenge-mobile-finish-actions" class="challenge-mobile-finish-actions is-hidden">
+            <button id="act-quiz-mobile-again" class="action-btn challenge-mobile-again" type="button"></button>
+          </div>
+        </div>
+
+        <div id="era-quiz-dock" class="is-hidden" role="region" aria-label="看图断代年份尺"></div>
+
+        <div id="genealogy-card" class="is-hidden" role="dialog" aria-label="古今地名沿革">
+          <div class="genealogy-header">
+            <div class="genealogy-heading-group">
+              <div class="genealogy-tag" id="txt-genealogy-kicker">点地溯源 · 古今政区沿革</div>
+              <div id="genealogy-heading" class="genealogy-title"></div>
+            </div>
+            <div class="genealogy-header-actions">
+              <button id="act-expand-genealogy" class="icon-close gen-expand-btn" type="button" title="展开/收起沿革面板" aria-expanded="false" aria-label="展开或收起沿革面板">
+                <svg class="ico-svg" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5L8.8 7.2M6.5 13.5h-4v-4M2.5 13.5l4.7-4.7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+              <button id="act-close-genealogy" class="icon-close" type="button" title="关闭" aria-label="关闭">
+                <svg class="ico-svg" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+          </div>
+          <div id="genealogy-sub" class="genealogy-sub"></div>
+          <div id="genealogy-body" class="genealogy-body">
+            <div id="genealogy-lore" class="pass-lore-banner is-hidden"></div>
+            <ol id="genealogy-timeline" class="genealogy-list"></ol>
+          </div>
+          <div id="genealogy-foot" class="genealogy-foot is-hidden"></div>
+        </div>
+
+        <div id="journey-card" class="is-hidden" role="region" aria-label="多站路线控制栏"></div>
+
+        <div id="milestone-balloon" class="is-hidden" role="dialog" aria-live="polite"></div>
+
+        <div id="hover-tip" class="is-hidden" role="tooltip"></div>
+
+        <div id="gesture-guide">滚轮缩放地图或时间轴 · 拖拽平移 · 点击城名或双击查沿革 · ← → 逐事件（Shift ±10年） · 空格播放</div>
+      </div>
+
+      <aside id="chronicle-pane" aria-label="历史时期详情">
+        <button id="polity-backbar" class="polity-backbar is-hidden" type="button"></button>
+        <div class="dynasty-banner" id="dynasty-banner-bar">
+          <div class="dynasty-title-row">
+            <h2 id="dynasty-title">战国</h2>
+            <span id="dynasty-span" class="span-label">前403 — 前221</span>
+          </div>
+          <div class="seat-row">
+            <span class="seat-tag" id="txt-seat-label">都城</span>
+            <span id="dynasty-seat">咸阳（秦）· 洛阳（周）· 七雄都城</span>
+          </div>
+          <span id="mobile-peek-pills" class="mobile-peek-pills" aria-label="当前事件地点与入口"></span>
+          <button id="act-mobile-chronicle" class="mobile-chronicle-btn" type="button" aria-expanded="false">史志 · 事件 ▲</button>
+        </div>
+        <div id="mobile-peek-text" class="mobile-peek-text" role="button" tabindex="0"></div>
+
+        <p id="dynasty-summary" class="dynasty-desc">公元前403年周威烈王册命韩、赵、魏为诸侯（《资治通鉴》开篇），前386年田氏代齐，战国七雄（秦、楚、齐、燕、赵、魏、韩）并立争雄。各国推行变法、修筑长城、兴修水利，百家争鸣；秦经商鞅变法与并巴蜀后崛起，秦王嬴政自前230年至前221年十年间次第攻灭韩、赵、魏、楚、燕、齐，终结列国纷争。</p>
+
+        <div id="polity-extra" class="polity-extra is-hidden"></div>
+
+        <div id="dynasty-monarchs" class="dynasty-monarchs is-hidden">
+          <button id="btn-monarchs-toggle" class="monarchs-toggle" type="button" aria-expanded="false">
+            <span id="txt-monarchs-label">历代帝王</span>
+            <span class="monarchs-toggle-right">
+              <span id="txt-monarchs-meta" class="monarchs-meta"></span>
+              <span class="monarchs-chevron" aria-hidden="true"></span>
+            </span>
+          </button>
+          <ul id="dynasty-monarchs-list" class="monarchs-list is-hidden"></ul>
+        </div>
+
+        <div class="milestone-section">
+          <h3 id="txt-milestones-heading">重大事件</h3>
+          <ul id="milestone-list">
+            <li><span class="ev-yr">前403 年</span><span>周威烈王命韩、赵、魏为诸侯（三家分晋）</span></li>
+            <li><span class="ev-yr">前400 年</span><span>魏文侯任李悝变法、吴起守西河，魏国率先称霸中原</span></li>
+            <li><span class="ev-yr">前386 年</span><span>周安王册命田和为齐侯，田氏代齐，七雄形成</span></li>
+            <li><span class="ev-yr">前381 年</span><span>吴起奔楚助楚悼王变法强兵，南平百越、北并陈蔡却三晋、西伐秦</span></li>
+            <li><span class="ev-yr">前375 年</span><span>韩哀侯攻灭郑国并迁都新郑；前376年三家废晋静公尽分晋地</span></li>
+            <li><span class="ev-yr">前364 年</span><span>魏惠王自安邑迁都大梁，开凿鸿沟连接黄河与淮泗水系</span></li>
+            <li><span class="ev-yr">前356 年</span><span>秦孝公任商鞅变法强秦；前350年迁都咸阳</span></li>
+            <li><span class="ev-yr">前353 年</span><span>桂陵之战：齐孙膑、田忌“围魏救赵”，大破庞涓</span></li>
+            <li><span class="ev-yr">前341 年</span><span>马陵之战孙膑破庞涓；前340年商鞅俘公子卬，收河西部分失地</span></li>
+            <li><span class="ev-yr">前330 年</span><span>雕阴之战公孙衍破魏，魏尽献河西；前328年再纳上郡十五县</span></li>
+            <li><span class="ev-yr">前323 年</span><span>公孙衍发起“五国相王”，并促成五国合纵攻秦函谷关（前318年）</span></li>
+            <li><span class="ev-yr">前316 年</span><span>秦司马错灭巴、蜀；前312年丹阳之战破楚取汉中</span></li>
+            <li><span class="ev-yr">前307 年</span><span>赵武灵王推行“胡服骑射”强兵，连年略中山，北破林胡楼烦辟云中九原</span></li>
+            <li><span class="ev-yr">前306 年</span><span>楚怀王发兵灭越，尽取旧吴之地，东扩至海</span></li>
+            <li><span class="ev-yr">前300 年</span><span>燕将秦开大破东胡却地千里，筑北长城置燕北五郡</span></li>
+            <li><span class="ev-yr">前296 年</span><span>赵惠文王彻底攻灭中山国；齐、韩、魏三国合纵攻秦，败秦军于函谷关</span></li>
+            <li><span class="ev-yr">前293 年</span><span>伊阙之战：秦将白起避实击虚，斩首韩魏联军二十四万，拔五城</span></li>
+            <li><span class="ev-yr">前286 年</span><span>齐湣王灭宋，齐楚魏三分宋地（魏得商丘、楚得彭城、齐得定陶）</span></li>
+            <li><span class="ev-yr">前284 年</span><span>齐灭宋骄横招忌，燕昭王拜乐毅统五国联军破齐，连下七十余城</span></li>
+            <li><span class="ev-yr">前279 年</span><span>即墨之战：齐将田单摆“火牛阵”大破燕军，收复七十余城</span></li>
+            <li><span class="ev-yr">前278 年</span><span>秦白起拔楚都郢置南郡，楚迁都于陈，屈原自沉汨罗江</span></li>
+            <li><span class="ev-yr">前272 年</span><span>秦宣太后诱杀义渠戎王于甘泉宫，起兵灭义渠，置陇西、北地、上郡</span></li>
+            <li><span class="ev-yr">前260 年</span><span>长平之战：赵纳韩上党、易将赵括“纸上谈兵”，白起坑杀赵卒四十万</span></li>
+            <li><span class="ev-yr">前257 年</span><span>邯郸之战：魏信陵君“窃符救赵”合楚春申君大破秦军</span></li>
+            <li><span class="ev-yr">前256 年</span><span>秦灭西周国迁九鼎；蜀守李冰修筑都江堰</span></li>
+            <li><span class="ev-yr">前249 年</span><span>楚考烈王废鲁顷公为家人，鲁国绝祀；秦吕不韦灭东周置三川郡</span></li>
+            <li><span class="ev-yr">前247 年</span><span>蒙骜攻赵取晋阳等三十七城，秦置太原郡</span></li>
+            <li><span class="ev-yr">前246 年</span><span>韩水工郑国入秦开凿三百里“郑国渠”，关中自此成沃野</span></li>
+            <li><span class="ev-yr">前242 年</span><span>蒙骜攻魏取二十城初置东郡，秦地东接齐境</span></li>
+            <li><span class="ev-yr">前241 年</span><span>五国最后合纵攻秦败于蕞；楚畏秦自陈东迁寿春</span></li>
+            <li><span class="ev-yr">前238 年</span><span>秦王政亲政平嫪毐之乱，次年罢吕不韦，部署灭六国方略</span></li>
+            <li><span class="ev-yr">前236 年</span><span>王翦、桓齮攻赵邺城取九城，拉开秦灭六国序幕</span></li>
+            <li><span class="ev-yr">前230 年</span><span>秦灭韩：内史腾急袭新郑俘韩王安，置颍川郡</span></li>
+            <li><span class="ev-yr">前228 年</span><span>秦灭赵：王翦克邯郸俘赵王迁，公子嘉奔代自立</span></li>
+            <li><span class="ev-yr">前226 年</span><span>荆轲上年刺秦不中；王翦破燕拔蓟城，燕王喜走辽东</span></li>
+            <li><span class="ev-yr">前225 年</span><span>秦灭魏：王贲引河沟水灌大梁，魏王假降，魏亡</span></li>
+            <li><span class="ev-yr">前223 年</span><span>秦灭楚：前224王翦俘负刍、项燕立昌平君；是年并败死楚亡</span></li>
+            <li><span class="ev-yr">前222 年</span><span>王贲灭燕与代，王翦定江南置会稽郡，唯余齐国</span></li>
+          </ul>
+        </div>
+
+        <div class="disclaimer-box">
+          <span id="txt-disclaimer">历史疆域与政区为示意性近似，非精确测绘边界。地形晕渲据 SRTM、GMTED2010 公开高程数据。</span>
+        </div>
+      </aside>
+    </main>
+
+    <footer id="scrubber-dock" aria-label="历史年份时间轴">
+      <div class="playback-controls-group">
+        <button id="act-autoplay" class="round-btn" type="button" title="自动播放 / 暂停（空格）" aria-label="播放" aria-pressed="false">
+          <svg class="ico-svg" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><polygon points="4.5,2.8 13.2,8 4.5,13.2" fill="currentColor"/></svg>
+        </button>
+        <button id="act-play-speed" class="play-speed-btn" type="button" title="播放倍速 1×（点击切换 0.5× / 1× / 2× / 4×）" aria-label="播放倍速 1×">
+          <span id="lbl-play-speed">1×</span>
+        </button>
+        <button id="act-narrator" class="play-speed-btn narrator-btn" type="button" title="语音讲解（随自动播放朗读时间轴事件）" aria-label="语音讲解（随自动播放朗读时间轴事件）" aria-pressed="false">
+          <svg class="ico-svg" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M2.2 6.2h2.3L7.8 3.4v9.2L4.5 9.8H2.2V6.2z" fill="currentColor"/><path d="M10.1 5.4a3.5 3.5 0 0 1 0 5.2M12.1 3.6a6.1 6.1 0 0 1 0 8.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <div id="scrubber-rail-wrap">
+        <div id="scrubber-Bubble" aria-live="polite">
+          <span id="bubble-text">公元前403年 · 周威烈王二十三年</span>
+          <svg class="bubble-edit-ico" viewBox="0 0 12 12" width="9.5" height="9.5" aria-hidden="true"><path d="M7.8 2.1l2.1 2.1L4.2 9.9H2.1V7.8l5.7-5.7z" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/></svg>
+        </div>
+        <div id="scrubber-viewport">
+          <div id="scrubber-content">
+            <div id="scrubber-track" role="slider" tabindex="0" aria-valuemin="-403" aria-valuemax="2026" aria-valuenow="-403" aria-label="年份滑块" title="滚轮缩放，双击复原">
+              <div id="dynasty-bands"></div>
+              <div id="scrubber-motion"><div id="scrubber-handle"></div></div>
+            </div>
+            <div id="scrubber-ticks"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="year-stepper">
+        <button id="act-step-prev" class="step-nav-btn" type="button" title="上一历史阶段 / 事件节点（←）· Shift+← 退十年" aria-label="上一历史节点">‹</button>
+        <input id="inp-year" type="number" min="-403" max="2026" step="1" value="-403" aria-label="输入年份（负数为公元前）" />
+        <span class="unit-label" id="txt-year-suffix">年</span>
+        <button id="act-step-next" class="step-nav-btn" type="button" title="下一历史阶段 / 事件节点（→）· Shift+→ 进十年" aria-label="下一历史节点">›</button>
+      </div>
+      <form id="mobile-year-editor" class="mobile-year-editor is-hidden" novalidate>
+        <button id="act-mobile-era" class="mye-era-toggle" type="button" aria-label="切换公元前或公元">公元</button>
+        <div class="mye-input-wrap">
+          <input id="inp-mobile-year" class="mye-input" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" aria-label="输入年份" />
+          <span id="txt-mobile-year-suffix" class="mye-unit">年</span>
+        </div>
+        <button id="act-mobile-year-go" class="mye-go" type="submit">跳转</button>
+        <button id="act-mobile-year-close" class="mye-close" type="button" aria-label="关闭">×</button>
+      </form>
+    </footer>
+  </div></body>
+</html>

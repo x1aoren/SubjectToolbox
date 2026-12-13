@@ -15,6 +15,7 @@ import cn.stb.feature.dictionary.DictionaryToolProvider
 import cn.stb.feature.formula.FormulaToolProvider
 import cn.stb.feature.geography.GeographyDiagramToolProvider
 import cn.stb.feature.grammar.GrammarToolProvider
+import cn.stb.feature.jiangshan.JiangshanToolProvider
 import cn.stb.feature.math.MathToolProvider
 import cn.stb.feature.periodic.PeriodicTableToolProvider
 import cn.stb.feature.poetry.PoetryToolProvider
@@ -38,7 +39,8 @@ object ToolRegistrations {
         Subject(SubjectId("chemistry"), "化学", "化", 0xFF6B4A8F, 3, SubjectIcon.FLASK),
         Subject(SubjectId("biology"), "生物", "生", 0xFF2E7D32, 4, SubjectIcon.DNA),
         Subject(SubjectId("geography"), "地理", "地", 0xFF9A6B1F, 5, SubjectIcon.EARTH),
-        Subject(SubjectId("other"), "通用", "通", 0xFF546E7A, 6, SubjectIcon.GRID),
+        Subject(SubjectId("history"), "历史", "史", 0xFF8A5A2B, 6, SubjectIcon.LANDMARK),
+        Subject(SubjectId("other"), "通用", "通", 0xFF546E7A, 7, SubjectIcon.GRID),
     )
 
     val tools: List<ToolProvider> = listOf(
@@ -52,6 +54,7 @@ object ToolRegistrations {
         PeriodicTableToolProvider(),
         BiologyDiagramToolProvider(),
         GeographyDiagramToolProvider(),
+        JiangshanToolProvider(),
         TextbookToolProvider(),
         FormulaToolProvider(),
         TimetableToolProvider(),
@@ -61,7 +64,7 @@ object ToolRegistrations {
      * 受后台单独管控、但不对应独立工具页的条目。
      *
      * id / kind / parentId 必须与《管控扩展-设计契约》第 1 节以及后台目录完全一致：
-     * 它们不进入主页工具卡片（[ToolCatalog.allTools] 仍是 12 个主工具），
+     * 它们不进入主页工具卡片（[ToolCatalog.allTools] 仍是 14 个主工具），
      * 只参与云端握手/上报（[ToolCatalog.everyEntry]），由对应页面按固定 id 取停用状态。
      */
     val managedEntries: List<ToolSpec> = listOf(
@@ -149,6 +152,50 @@ object ToolRegistrations {
             summary = "三圈环流、气压带风带季节移动与东亚南亚季风",
             glyph = "环",
             keywords = listOf("地理", "大气环流", "季风", "气压带", "风带"),
+            kind = ToolKind.DIAGRAM,
+            parentId = ToolId("geography.diagram"),
+        ),
+        /*
+         * 1.4.0 新增的四张图同样要在握手清单里出现，否则后台看不到、也管不了；
+         * id 就是 DiagramEntry.managedId，三端逐字一致。
+         */
+        ToolSpec(
+            id = ToolId(ManagedToolIds.BIOLOGY_STEM),
+            subjectId = SubjectId("biology"),
+            title = "细胞的分化",
+            summary = "分子杂交、植物组织培养、体细胞核移植与干细胞命运",
+            glyph = "分",
+            keywords = listOf("生物", "细胞分化", "全能性", "干细胞", "iPS", "组织培养"),
+            kind = ToolKind.DIAGRAM,
+            parentId = ToolId("biology.diagram"),
+        ),
+        ToolSpec(
+            id = ToolId(ManagedToolIds.BIOLOGY_STOMACH),
+            subjectId = SubjectId("biology"),
+            title = "胃的结构与功能",
+            summary = "胃壁分层、胃腺与胃液、蠕动排空与消化防御",
+            glyph = "胃",
+            keywords = listOf("生物", "胃", "胃壁", "胃腺", "胃液", "消化"),
+            kind = ToolKind.DIAGRAM,
+            parentId = ToolId("biology.diagram"),
+        ),
+        ToolSpec(
+            id = ToolId(ManagedToolIds.GEOGRAPHY_DRIFT),
+            subjectId = SubjectId("geography"),
+            title = "海陆的变迁",
+            summary = "大陆漂移、板块构造与海陆变迁的证据",
+            glyph = "陆",
+            keywords = listOf("地理", "海陆变迁", "大陆漂移", "板块构造", "化石"),
+            kind = ToolKind.DIAGRAM,
+            parentId = ToolId("geography.diagram"),
+        ),
+        ToolSpec(
+            id = ToolId(ManagedToolIds.GEOGRAPHY_OCEAN),
+            subjectId = SubjectId("geography"),
+            title = "洋流",
+            summary = "教材主洋流、寒暖流与季风洋流，3D / 2D 教学视图",
+            glyph = "洋",
+            keywords = listOf("地理", "洋流", "寒流", "暖流", "季风洋流"),
             kind = ToolKind.DIAGRAM,
             parentId = ToolId("geography.diagram"),
         ),

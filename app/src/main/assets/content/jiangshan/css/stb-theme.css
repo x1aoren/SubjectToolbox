@@ -1,0 +1,630 @@
+/*
+ * 学科工具箱 · 江山时序深色外围界面
+ *
+ * 只给「外围」上暗色：顶栏、侧栏、时间轴、弹层、卡片、搜索框。
+ * 地图本身（#atlas-svg / #viewport-frame / 地形 / 政区）保持原来的浅色羊皮纸，
+ * 这样历史舆图的配色和地形晕渲不会被破坏，暗色只负责夜间不刺眼。
+ *
+ * 变量优先：原样式大量使用 --text-main / --text-secondary / --hairline，
+ * 在容器上局部重声明比逐条覆盖颜色更稳，也不会泄漏到地图。
+ */
+
+/* 校园版顶栏只剩「图层」一个右侧按钮：弹层在原版里为 GitHub / 语言 / 更多
+   三枚按钮预留了 180px，这里改回贴着右边缘。宽屏下 app.js 会按按钮位置再精确定位。 */
+.layers-popover {
+  right: 12px;
+}
+
+/* 1098 CSS 像素的平板横屏上，原站的滚轮/拖拽提示会横穿搜索框；
+   收起提示，把顶部让给搜索与图层按钮。 */
+@media (max-width: 1280px) {
+  #gesture-guide {
+    display: none !important;
+  }
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] #nav-bar,
+html[data-theme="dark"] #chronicle-pane,
+html[data-theme="dark"] #scrubber-dock,
+html[data-theme="dark"] .quiz-popover,
+html[data-theme="dark"] .layers-popover,
+html[data-theme="dark"] #map-search-box,
+html[data-theme="dark"] #map-key,
+html[data-theme="dark"] #gesture-guide,
+html[data-theme="dark"] #challenge-card,
+html[data-theme="dark"] #challenge-mobile-dock,
+html[data-theme="dark"] #genealogy-card,
+html[data-theme="dark"] #journey-card,
+html[data-theme="dark"] #milestone-balloon,
+html[data-theme="dark"] #mobile-year-editor {
+  --text-main: #ece5d5;
+  --text-secondary: #c7bdaa;
+  --text-muted: #b6ac99;
+  --hairline: rgba(236, 229, 213, 0.16);
+  --vermilion: #e29176;
+  --dynasty-accent: #d8ae72;
+  --card-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------------- 顶栏 ---------------- */
+html[data-theme="dark"] #nav-bar {
+  background: rgba(18, 20, 15, 0.94);
+  border-bottom-color: rgba(236, 229, 213, 0.14);
+  color: var(--text-main);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="dark"] #nav-bar .seal-mark {
+  color: #e58b6d;
+}
+
+html[data-theme="dark"] #nav-bar .subtitle-mark {
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .action-btn.subtle {
+  background: rgba(236, 229, 213, 0.07);
+  border-color: rgba(236, 229, 213, 0.15);
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .action-btn.subtle:hover {
+  background: rgba(236, 229, 213, 0.13);
+}
+
+html[data-theme="dark"] .action-btn.subtle.is-active {
+  background: #d8ae72;
+  border-color: #d8ae72;
+  color: #1a1b16;
+}
+
+html[data-theme="dark"] .toolbar-divider {
+  background: rgba(236, 229, 213, 0.16);
+}
+
+/* ---------------- 图层 / 小试弹层 ---------------- */
+html[data-theme="dark"] .quiz-popover,
+html[data-theme="dark"] .layers-popover {
+  background: rgba(24, 26, 20, 0.98);
+  border-color: rgba(226, 145, 118, 0.28);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .layers-pop-section + .layers-pop-section {
+  border-top-color: var(--hairline);
+}
+
+html[data-theme="dark"] .layers-pop-heading {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .layer-chip {
+  background: rgba(236, 229, 213, 0.06);
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .layer-chip:hover {
+  background: rgba(236, 229, 213, 0.12);
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .layer-chip:has(input:checked) {
+  background: rgba(226, 145, 118, 0.16);
+  border-color: rgba(226, 145, 118, 0.38);
+  color: #e9a58e;
+}
+
+html[data-theme="dark"] .more-pop-link:hover,
+html[data-theme="dark"] .quiz-popover .more-pop-link:hover {
+  background: rgba(236, 229, 213, 0.09);
+}
+
+/* ---------------- 搜索 ---------------- */
+html[data-theme="dark"] .search-input-wrap {
+  background: rgba(24, 26, 20, 0.94);
+  border-color: rgba(236, 229, 213, 0.18);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="dark"] #map-search-box:focus-within .search-input-wrap,
+html[data-theme="dark"] #map-search-box.is-person-compare .search-input-wrap {
+  background: rgba(30, 32, 25, 0.98);
+  border-color: rgba(226, 145, 118, 0.65);
+}
+
+html[data-theme="dark"] #inp-map-search {
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] #inp-map-search::placeholder {
+  color: #b6ac99;
+}
+
+html[data-theme="dark"] .search-clear-btn {
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .search-results-list {
+  background: rgba(24, 26, 20, 0.98);
+  border-color: rgba(236, 229, 213, 0.16);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .search-results-list li:hover,
+html[data-theme="dark"] .search-results-list li.is-active {
+  background: rgba(226, 145, 118, 0.14);
+}
+
+html[data-theme="dark"] .search-results-list li.is-group-start {
+  border-top-color: var(--hairline);
+}
+
+/* ---------------- 右下角提示 / 复位 / 收起侧栏 ---------------- */
+html[data-theme="dark"] #gesture-guide {
+  background: rgba(24, 26, 20, 0.86);
+  border-color: rgba(236, 229, 213, 0.14);
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .canvas-reset-btn {
+  background: rgba(24, 26, 20, 0.9);
+  border-color: rgba(236, 229, 213, 0.16);
+  color: var(--text-main);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+
+html[data-theme="dark"] .canvas-reset-btn:hover {
+  background: #26281f;
+  border-color: rgba(226, 145, 118, 0.6);
+  color: #e9a58e;
+}
+
+html[data-theme="dark"] #act-toggle-pane {
+  background: rgba(24, 26, 20, 0.94);
+  border-color: rgba(226, 145, 118, 0.3);
+  color: var(--text-secondary);
+  box-shadow: -3px 0 14px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="dark"] #act-toggle-pane:hover {
+  background: #26281f;
+  color: #e9a58e;
+}
+
+html[data-theme="dark"] .scale-label {
+  color: var(--text-secondary);
+  text-shadow: 0 0 3px rgba(12, 13, 10, 0.95), 0 1px 2px rgba(12, 13, 10, 0.9);
+}
+
+/* ---------------- 图例 ---------------- */
+html[data-theme="dark"] #map-key {
+  background: rgba(24, 26, 20, 0.94);
+  border-color: rgba(236, 229, 213, 0.15);
+  box-shadow: var(--card-shadow);
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .key-phase-bar,
+html[data-theme="dark"] .key-heading {
+  border-color: var(--hairline);
+}
+
+html[data-theme="dark"] .key-heading {
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .key-phase-badge {
+  color: #e9a58e;
+}
+
+html[data-theme="dark"] .phase-dot {
+  background: rgba(236, 229, 213, 0.3);
+}
+
+html[data-theme="dark"] .phase-dot:hover,
+html[data-theme="dark"] .phase-dot.is-active {
+  background: #e29176;
+}
+
+/* ---------------- 右侧编年侧栏 ---------------- */
+html[data-theme="dark"] #chronicle-pane {
+  background: linear-gradient(180deg, #1c1e18 0%, #141610 100%);
+  border-left: 1px solid rgba(236, 229, 213, 0.1);
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] #chronicle-pane .dynasty-title-row {
+  border-bottom-color: rgba(216, 174, 114, 0.55);
+}
+
+html[data-theme="dark"] #dynasty-title {
+  color: #e3c08f;
+}
+
+html[data-theme="dark"] .seat-tag {
+  background: rgba(236, 229, 213, 0.08);
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .dynasty-desc {
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .dynasty-monarchs,
+html[data-theme="dark"] .monarchs-list li {
+  border-color: var(--hairline);
+}
+
+html[data-theme="dark"] .monarchs-toggle,
+html[data-theme="dark"] .monarchs-toggle-right,
+html[data-theme="dark"] .span-label,
+html[data-theme="dark"] .seat-row {
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .monarchs-toggle:hover,
+html[data-theme="dark"] .monarchs-toggle[aria-expanded="true"] {
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .milestone-section h3 {
+  color: var(--text-muted);
+  border-bottom-color: var(--hairline);
+}
+
+html[data-theme="dark"] #milestone-list li {
+  border-bottom-color: var(--hairline);
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] #milestone-list li:hover,
+html[data-theme="dark"] #milestone-list li.is-active {
+  background: rgba(226, 145, 118, 0.1);
+}
+
+html[data-theme="dark"] #milestone-list .ev-yr {
+  color: #e9a58e;
+}
+
+html[data-theme="dark"] .disclaimer-box {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] #polity-backbar {
+  background: rgba(236, 229, 213, 0.08);
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .polity-backbar:hover {
+  background: rgba(226, 145, 118, 0.14);
+  color: var(--text-main);
+}
+
+/* ---------------- 底部时间轴 ---------------- */
+html[data-theme="dark"] #scrubber-dock {
+  --scrubber-surface: rgba(18, 20, 15, 0.94);
+  border-top-color: rgba(236, 229, 213, 0.12);
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .round-btn {
+  background: #26281f;
+  border-color: rgba(236, 229, 213, 0.18);
+  color: var(--text-main);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="dark"] .round-btn:hover {
+  border-color: rgba(226, 145, 118, 0.7);
+  color: #e9a58e;
+}
+
+html[data-theme="dark"] .round-btn.is-playing {
+  background: #b5563f;
+  border-color: #b5563f;
+  color: #fff7ec;
+}
+
+html[data-theme="dark"] .play-speed-btn {
+  background: rgba(236, 229, 213, 0.08);
+  border-color: rgba(236, 229, 213, 0.16);
+  color: var(--text-secondary);
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .play-speed-btn:hover:not(:disabled) {
+  background: rgba(236, 229, 213, 0.14);
+  border-color: rgba(226, 145, 118, 0.6);
+  color: #e9a58e;
+}
+
+html[data-theme="dark"] .play-speed-btn.is-custom-speed {
+  background: rgba(226, 145, 118, 0.16);
+  border-color: rgba(226, 145, 118, 0.5);
+  color: #e9a58e;
+}
+
+html[data-theme="dark"] #scrubber-Bubble {
+  background: #2b2d24;
+  color: #efe7d6;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+html[data-theme="dark"] #scrubber-Bubble::after {
+  border-top-color: #2b2d24;
+}
+
+html[data-theme="dark"] #scrubber-track {
+  background: #2a2c23;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+html[data-theme="dark"] #scrubber-handle {
+  background: #e8dfca;
+  box-shadow: 0 0 0 2px rgba(18, 20, 15, 0.9);
+}
+
+html[data-theme="dark"] #scrubber-viewport.is-zoomed #scrubber-ticks span.is-zoom-tick {
+  color: #b8ae9b;
+}
+
+html[data-theme="dark"] #scrubber-ticks span {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .band-cell {
+  color: #fffaf0;
+  border-right-color: rgba(18, 20, 15, 0.35);
+}
+
+html[data-theme="dark"] .year-stepper {
+  background: #26281f;
+  border-color: rgba(236, 229, 213, 0.16);
+}
+
+html[data-theme="dark"] .step-nav-btn {
+  background: rgba(236, 229, 213, 0.08);
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .step-nav-btn:hover {
+  background: rgba(226, 145, 118, 0.16);
+  border-color: rgba(226, 145, 118, 0.4);
+  color: #e9a58e;
+}
+
+html[data-theme="dark"] #inp-year {
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] #text-year-suffix,
+html[data-theme="dark"] .year-stepper .unit-label {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] #mobile-year-editor {
+  background: #1c1e18;
+  border-color: rgba(236, 229, 213, 0.18);
+}
+
+html[data-theme="dark"] .mye-input,
+html[data-theme="dark"] .mye-era-toggle,
+html[data-theme="dark"] .mye-go,
+html[data-theme="dark"] .mye-close {
+  background: rgba(236, 229, 213, 0.08);
+  color: var(--text-main);
+  border-color: rgba(236, 229, 213, 0.16);
+}
+
+/* ---------------- 舆图小试卡片 ---------------- */
+html[data-theme="dark"] #challenge-card,
+html[data-theme="dark"] #challenge-mobile-dock {
+  background: rgba(24, 26, 20, 0.97);
+  border-color: rgba(226, 145, 118, 0.3);
+  box-shadow: var(--card-shadow);
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .challenge-mode-title,
+html[data-theme="dark"] .score-readout {
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .pill-badge {
+  background: rgba(226, 145, 118, 0.16);
+  color: #e9a58e;
+}
+
+html[data-theme="dark"] .challenge-prompt b {
+  color: #e9a58e;
+}
+
+html[data-theme="dark"] .challenge-clue-box {
+  background: rgba(226, 145, 118, 0.08);
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .challenge-era-hint-row .era-hint-btn {
+  background: rgba(236, 229, 213, 0.08);
+  border-color: rgba(236, 229, 213, 0.16);
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .challenge-era-recap,
+html[data-theme="dark"] .challenge-feedback {
+  border-color: var(--hairline);
+}
+
+html[data-theme="dark"] .challenge-actions .action-btn.accent {
+  background: #b5563f;
+  color: #fff7ec;
+}
+
+html[data-theme="dark"] .icon-close {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .icon-close:hover {
+  background: rgba(236, 229, 213, 0.1);
+  color: var(--text-main);
+}
+
+/* ---------------- 点地溯源 / 人物卡片 ---------------- */
+html[data-theme="dark"] #genealogy-card {
+  background: rgba(24, 26, 20, 0.97);
+  border-color: rgba(236, 229, 213, 0.16);
+  color: var(--text-main);
+  box-shadow: var(--card-shadow);
+}
+
+html[data-theme="dark"] .genealogy-tag {
+  color: #e9a58e;
+}
+
+html[data-theme="dark"] .genealogy-sub {
+  color: var(--text-muted);
+  border-bottom-color: var(--hairline);
+}
+
+html[data-theme="dark"] .genealogy-list li {
+  border-bottom-color: var(--hairline);
+}
+
+html[data-theme="dark"] .genealogy-list li:hover {
+  background: rgba(226, 145, 118, 0.09);
+}
+
+html[data-theme="dark"] .genealogy-list .t-era {
+  color: #e9a58e;
+}
+
+html[data-theme="dark"] .genealogy-list .t-val {
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .genealogy-list .t-sub {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] #genealogy-lore,
+html[data-theme="dark"] .genealogy-list li.pass-lore-banner {
+  background: rgba(226, 145, 118, 0.1);
+  border-color: rgba(226, 145, 118, 0.24);
+}
+
+html[data-theme="dark"] .gen-filter-pill,
+html[data-theme="dark"] #genealogy-foot .action-btn {
+  background: rgba(236, 229, 213, 0.08);
+  border-color: rgba(236, 229, 213, 0.16);
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .gen-filter-pill:hover,
+html[data-theme="dark"] #genealogy-foot .action-btn:hover {
+  background: rgba(236, 229, 213, 0.14);
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .gen-filter-pill.is-active {
+  background: rgba(226, 145, 118, 0.2);
+  border-color: rgba(226, 145, 118, 0.45);
+  color: #e9a58e;
+}
+
+/* ---------------- 路线卡 ---------------- */
+html[data-theme="dark"] #journey-card {
+  background: rgba(24, 26, 20, 0.97);
+  border-color: rgba(226, 145, 118, 0.3);
+  box-shadow: var(--card-shadow);
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] .jc-top-bar {
+  border-bottom-color: rgba(236, 229, 213, 0.14);
+}
+
+html[data-theme="dark"] .jc-close-btn {
+  background: rgba(236, 229, 213, 0.08);
+  border-color: rgba(236, 229, 213, 0.16);
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .jc-close-btn:hover {
+  border-color: rgba(226, 145, 118, 0.55);
+  color: #e9a58e;
+}
+
+html[data-theme="dark"] .cr-stop-pill {
+  background: rgba(236, 229, 213, 0.08);
+  border-color: rgba(236, 229, 213, 0.15);
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] .cr-stop-pill.is-active {
+  background: rgba(226, 145, 118, 0.18);
+  color: #e9a58e;
+}
+
+/* ---------------- 事件气泡 ---------------- */
+html[data-theme="dark"] #milestone-balloon {
+  background: rgba(24, 26, 20, 0.97);
+  border-color: rgba(226, 145, 118, 0.36);
+  box-shadow: var(--card-shadow);
+  color: var(--text-main);
+}
+
+html[data-theme="dark"] #milestone-balloon::before {
+  background: rgba(24, 26, 20, 0.98);
+  border-color: rgba(226, 145, 118, 0.36);
+}
+
+html[data-theme="dark"] #milestone-balloon .ep-year {
+  color: #e9a58e;
+}
+
+html[data-theme="dark"] #milestone-balloon .ep-place,
+html[data-theme="dark"] #milestone-balloon .ep-text {
+  color: var(--text-secondary);
+}
+
+html[data-theme="dark"] #milestone-balloon .ep-close {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] #milestone-balloon .ep-close:hover {
+  background: rgba(236, 229, 213, 0.1);
+  color: var(--text-main);
+}
+
+/* ---------------- 悬浮提示 ---------------- */
+html[data-theme="dark"] #hover-tip {
+  background: rgba(12, 13, 10, 0.96);
+  color: #f2ead9;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5);
+}
+
+html[data-theme="dark"] #hover-tip .tt-sub {
+  color: #cfc4b0;
+}
+
+/* ---------------- 滚动条 ---------------- */
+html[data-theme="dark"] #chronicle-pane::-webkit-scrollbar,
+html[data-theme="dark"] .search-results-list::-webkit-scrollbar,
+html[data-theme="dark"] .genealogy-body::-webkit-scrollbar,
+html[data-theme="dark"] .more-popover::-webkit-scrollbar {
+  width: 8px;
+}
+
+html[data-theme="dark"] #chronicle-pane::-webkit-scrollbar-thumb,
+html[data-theme="dark"] .search-results-list::-webkit-scrollbar-thumb,
+html[data-theme="dark"] .genealogy-body::-webkit-scrollbar-thumb,
+html[data-theme="dark"] .more-popover::-webkit-scrollbar-thumb {
+  background: rgba(236, 229, 213, 0.18);
+  border-radius: 8px;
+}

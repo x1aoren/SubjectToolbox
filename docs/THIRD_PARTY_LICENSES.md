@@ -4,7 +4,7 @@
 
 ## Lucide 图标（ISC License）
 
-学科与工具图标取自 [Lucide](https://lucide.dev)，共 15 枚，全部位于
+学科与工具图标取自 [Lucide](https://lucide.dev)，共 19 枚，全部位于
 `core/designsystem/src/main/res/drawable/`，只做了 SVG → Android vector drawable 的等价转换
 （`<circle>`/`<rect>` 改写为等效 `pathData`），未改动图形本身。
 
@@ -16,6 +16,7 @@
 | `ic_subject_chemistry.xml` | `flask-conical` | 学科：化学 |
 | `ic_subject_biology.xml` | `dna` | 学科：生物 |
 | `ic_subject_geography.xml` | `earth` | 学科：地理 |
+| `ic_subject_history.xml` | `landmark` | 学科：历史 |
 | `ic_subject_other.xml` | `layout-grid` | 学科：通用 |
 | `ic_tool_poetry.xml` | `scroll-text` | 工具：古诗词 |
 | `ic_tool_math_function.xml` | `square-function` | 工具：函数编辑器 |
@@ -25,6 +26,9 @@
 | `ic_tool_geography.xml` | `orbit` | 工具：地理·交互示意图 |
 | `ic_tool_textbook.xml` | `library` | 工具：电子教材 |
 | `ic_tool_formula.xml` | `sigma` | 工具：公式大全 |
+| `ic_tool_grammar.xml` | `book-open-text` | 工具：语法 |
+| `ic_tool_timetable.xml` | `calendar-days` | 工具：课程表 |
+| `ic_tool_vocab.xml` | `brain` | 工具：背单词 |
 
 ```
 ISC License
@@ -117,3 +121,30 @@ composer 的 4×半浮点 MSAA、默认关闭 GTAO、阴影贴图上限降到 10
 同时删除情境模式、顶部模式切换栏、数据来源面板与左上说明文字，只保留教学模式。
 three.js 为 MIT License，OrbitControls 随 three.js 分发；地球贴图来自 three-globe
 示例，仅作教学示意。原页未声明独立许可，本项目仅在非商业校园场景随包使用。
+
+## 历史地图：江山时序 Jiangshan Atlas（GPL-3.0，郡州府边界有额外限制）
+
+`app/src/main/assets/content/jiangshan/` 是 [DeanChensj/jiangshan-map](https://github.com/DeanChensj/jiangshan-map)
+（官方站 `https://deanchen.me/jiangshan-map/`）的离线裁剪版，作者 DeanChensj。
+上游代码与自行整理的数据采用 **GPL-3.0**，许可证原文随包放在
+`content/jiangshan/LICENSE`；源仓库的 `LICENSE` 与 `README_ZH.md` 是完整条款。
+
+**郡 / 州 / 府级边界**（`prefecture` 图层，含战国与秦的郡）源自 CHGIS V6 与
+Robert M. Hartwell China Historical GIS，**不适用 GPL-3.0**，上游注明
+「仅限学术、非商业用途，不得再分发」。本项目按「校园内非商业使用」随 APK 内嵌，
+未获作者书面授权；若公开上架、对外分发或商用，必须先取得作者与 CHGIS 条款允许的授权，
+或移除该图层后重新打包。引用格式：*CHGIS, Version: 6. © Fairbank Center for Chinese
+Studies of Harvard University and the Center for Historical Geographical Studies at
+Fudan University, 2016.*
+
+本仓库对上游页面做的改动：
+
+- 只保留地图主页面与运行所需资源（文化专题长文、图志源数据、古琴音频、宣传图未打包）；
+- 删除顶部「标注」「雅乐」「语言切换」「GitHub Star」「更多 / 关于 / 创作手记 / 留言勘误」入口；
+- 删除统计脚本、反馈服务、分享海报与所有站外链接，WebView 只放行 `content.stb.local`；
+- 默认简体中文；左上角「江山时序」改为重置地图初始视图；
+- 外围界面跟随 App 深浅色切换，地图本体保持浅色羊皮纸；
+- 新增 `css/stb-theme.css` 与 `js/stb-host.js` 两个本地补丁文件，上游主体只做定点删改。
+
+如公开分发，请保留本署名与上游仓库地址，并遵守 GPL-3.0 的源码提供义务；
+页面内不再展示 GitHub 链接是校园离线场景的特例，不代表许可证义务消失。

@@ -22,3 +22,4 @@
 
 # 桥本身也保留：类名/方法名都不能改，字段也不能优化掉
 -keep class cn.stb.core.designsystem.DiagramBridge { *; }
+-keep class cn.stb.feature.jiangshan.JiangshanBridge { *; }
