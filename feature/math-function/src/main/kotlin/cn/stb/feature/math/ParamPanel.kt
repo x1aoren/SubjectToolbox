@@ -33,6 +33,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -61,6 +63,8 @@ internal fun ParamPanel(
     onAdd: (ParamDef) -> Unit,
     onUpdate: (ParamDef) -> Unit,
     onDelete: (ParamDef) -> Unit,
+    playingNames: Set<String> = emptySet(),
+    onTogglePlay: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     // 对话框状态自己管：Boolean 能直接 rememberSaveable，旋转后对话框不会莫名消失；
@@ -122,7 +126,9 @@ internal fun ParamPanel(
                 params.forEach { param ->
                     ParamSliderCard(
                         param = param,
+                        playing = param.name in playingNames,
                         onValueChange = { value -> onUpdate(param.copy(value = value)) },
+                        onTogglePlay = { onTogglePlay(param.name) },
                         onEdit = { editingName = param.name },
                         onDelete = { onDelete(param) },
                     )
@@ -167,7 +173,9 @@ internal fun ParamPanel(
 @Composable
 private fun ParamSliderCard(
     param: ParamDef,
+    playing: Boolean,
     onValueChange: (Double) -> Unit,
+    onTogglePlay: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -194,7 +202,8 @@ private fun ParamSliderCard(
                     modifier = Modifier.weight(1f),
                 )
                 if (param.auto) {
-                    AutoBadge()
+                    // 自动发现的滑块和手动添加的用起来一样，不在卡片上再挂「自动」标记：
+                    // 学生分不清「自动」是指滑块自己生成还是自己会动，反而会去点它。
                     Spacer(Modifier.width(4.dp))
                 }
                 Text(
@@ -205,6 +214,23 @@ private fun ParamSliderCard(
                         .clickable(onClickLabel = "设置滑块 ${param.name}") { onEdit() }
                         .padding(horizontal = 6.dp, vertical = 6.dp),
                 )
+                // 自动滚动：点一下就在 [min, max] 里往返匀速走，和动点演示同一套手感。
+                // 多个滑块可以同时开着，各自互不干扰。
+                IconButton(
+                    onClick = onTogglePlay,
+                    modifier = Modifier.size(32.dp),
+                ) {
+                    PlayPauseGlyph(
+                        playing = playing,
+                        modifier = Modifier.semantics {
+                            contentDescription = if (playing) {
+                                "暂停自动滚动 ${param.name}"
+                            } else {
+                                "自动滚动 ${param.name}"
+                            }
+                        },
+                    )
+                }
                 IconButton(
                     onClick = onEdit,
                     modifier = Modifier.size(32.dp),
@@ -259,22 +285,6 @@ private fun ParamSliderCard(
                 )
             }
         }
-    }
-}
-
-/** 「自动」小标签：说明这个滑块是表达式里的自由变量自动变出来的，不是手动添加的。 */
-@Composable
-private fun AutoBadge() {
-    Surface(
-        shape = RoundedCornerShape(4.dp),
-        color = MaterialTheme.colorScheme.secondaryContainer,
-    ) {
-        Text(
-            text = "自动",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
-        )
     }
 }
 
@@ -492,10 +502,6 @@ private fun EditParamDialog(
                             style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                             color = MaterialTheme.colorScheme.onSurface,
                         )
-                        if (param.auto) {
-                            Spacer(Modifier.width(6.dp))
-                            AutoBadge()
-                        }
                     }
                 }
 

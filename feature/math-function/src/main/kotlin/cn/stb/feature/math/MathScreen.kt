@@ -65,6 +65,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -75,6 +76,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -104,6 +106,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
@@ -119,6 +122,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -162,37 +166,58 @@ private enum class MathTab { FUNCTIONS, DRAWING }
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MathScreen(onBack: () -> Unit) {
+    val context = LocalContext.current
+    // 持久化：退出工具后函数、点、滑块、视图与开关都还要在，所以初值取自上次退出时存的快照。
+    // store 整个组合期只建一次；快照只在首帧读一次，之后由下面各个 LaunchedEffect 负责写回。
+    val store = remember(context) { MathStateStore(context) }
+    val saved = remember(store) { store.load() ?: MathSavedState() }
+
     var functions by rememberSaveable(stateSaver = FnListSaver) {
-        mutableStateOf(listOf(PlotFn(1, "sin(x)", curvePalette[0])))
+        mutableStateOf(saved.functions)
     }
-    var selectedId by rememberSaveable { mutableIntStateOf(1) }
+    var selectedId by rememberSaveable { mutableIntStateOf(saved.selectedId) }
 
     // 输入框此刻是否持有焦点；切换曲线时据此决定要不要把焦点交给新曲线的输入框，
     // 否则一切换光标就「消失」，得再点一下才能继续拖。
     var editorFocused by remember { mutableStateOf(false) }
     var focusOnSwitch by remember { mutableStateOf(false) }
 
-    var xCenter by rememberSaveable { mutableStateOf(0.0) }
-    var xSpan by rememberSaveable { mutableStateOf(20.0) }
-    var yCenter by rememberSaveable { mutableStateOf(0.0) }
-    var aspect by rememberSaveable { mutableStateOf(0.62f) }
+    var xCenter by rememberSaveable { mutableStateOf(saved.xCenter) }
+    var xSpan by rememberSaveable { mutableStateOf(saved.xSpan) }
+    var yCenter by rememberSaveable { mutableStateOf(saved.yCenter) }
+    var aspect by rememberSaveable { mutableStateOf(saved.aspect) }
 
     // 绘图设置：网格、曲线交点与坐标轴交点都能单独关掉，和缩放一样跟着屏幕旋转保留
-    var showGrid by rememberSaveable { mutableStateOf(true) }
-    var showIntersections by rememberSaveable { mutableStateOf(true) }
-    var showAxisIntersections by rememberSaveable { mutableStateOf(false) }
+    var showGrid by rememberSaveable { mutableStateOf(saved.showGrid) }
+    var showIntersections by rememberSaveable { mutableStateOf(saved.showIntersections) }
+    var showAxisIntersections by rememberSaveable { mutableStateOf(saved.showAxisIntersections) }
     var showPlotSettings by remember { mutableStateOf(false) }
 
     // 顶部子页签与作图工具：点、当前工具都跨旋转保存
-    var activeTab by rememberSaveable { mutableStateOf(MathTab.FUNCTIONS) }
-    var pointTool by rememberSaveable { mutableStateOf(PointTool.SELECT) }
-    var points by rememberSaveable(stateSaver = PointListSaver) {
-        mutableStateOf(emptyList<GraphPoint>())
+    var activeTab by rememberSaveable {
+        mutableStateOf(if (saved.drawingTab) MathTab.DRAWING else MathTab.FUNCTIONS)
     }
-    var selectedPointId by rememberSaveable { mutableIntStateOf(0) }
-    var playingPointId by rememberSaveable { mutableIntStateOf(0) }
-    var showPointCoords by rememberSaveable { mutableStateOf(true) }
-    var enableSnap by rememberSaveable { mutableStateOf(true) }
+    var pointTool by rememberSaveable {
+        mutableStateOf(
+            runCatching { PointTool.valueOf(saved.pointToolName) }.getOrDefault(PointTool.SELECT),
+        )
+    }
+    var points by rememberSaveable(stateSaver = PointListSaver) {
+        mutableStateOf(saved.points)
+    }
+    // 点之间的连线：只存端点 id，坐标永远跟着点走
+    var segments by rememberSaveable(stateSaver = SegmentListSaver) {
+        mutableStateOf(saved.segments)
+    }
+    var selectedSegmentId by rememberSaveable { mutableIntStateOf(0) }
+    // 正在连的那条线的端点（按点击顺序）：连着的时候画一条跟随手指的虚线
+    var linkingIds by remember { mutableStateOf(emptyList<Int>()) }
+    var selectedPointId by rememberSaveable { mutableIntStateOf(saved.selectedPointId) }
+    // 正在演示的点：允许多个点同时动，所以是一组 id 而不是单个。
+    // 「谁在动」是瞬时状态，不持久化——否则下次进来点会莫名其妙自己跑。
+    var playingPointIds by remember { mutableStateOf(emptySet<Int>()) }
+    var showPointCoords by rememberSaveable { mutableStateOf(saved.showPointCoords) }
+    var enableSnap by rememberSaveable { mutableStateOf(saved.enableSnap) }
     var toolHint by remember { mutableStateOf<String?>(null) }
     val density = LocalDensity.current
 
@@ -215,14 +240,57 @@ fun MathScreen(onBack: () -> Unit) {
     }
 
     // 滑块与「用户主动删掉的变量」都跨旋转保存
-    var params by rememberSaveable(stateSaver = ParamListSaver) { mutableStateOf(emptyList<ParamDef>()) }
-    var dismissedVarsRaw by rememberSaveable { mutableStateOf("") }
+    var params by rememberSaveable(stateSaver = ParamListSaver) { mutableStateOf(saved.params) }
+    var dismissedVarsRaw by rememberSaveable { mutableStateOf(saved.dismissedVarsRaw) }
+    // 正在自动滚动的滑块（一组，可多个同时滚）；瞬时状态，不持久化
+    var playingParams by remember { mutableStateOf(emptySet<String>()) }
     val dismissedVars = remember(dismissedVarsRaw) {
         dismissedVarsRaw.split(',').filter { it.isNotBlank() }.toSet()
     }
 
     var domainDialogFor by remember { mutableStateOf<Int?>(null) }
     var pendingParamDelete by remember { mutableStateOf<ParamDef?>(null) }
+
+    /**
+     * 把当前状态打包成可落盘的快照。
+     *
+     * 只在值变化后延迟一点再写：动点演示与滑块自动滚动每帧都在改 points / params，
+     * 逐帧落盘既白费 IO，也会让 SharedPreferences 一直在排队。
+     */
+    fun snapshotOf() = MathSavedState(
+        functions = functions,
+        selectedId = selectedId,
+        points = points,
+        segments = segments,
+        selectedPointId = selectedPointId,
+        params = params,
+        dismissedVarsRaw = dismissedVarsRaw,
+        xCenter = xCenter,
+        xSpan = xSpan,
+        yCenter = yCenter,
+        aspect = aspect,
+        showGrid = showGrid,
+        showIntersections = showIntersections,
+        showAxisIntersections = showAxisIntersections,
+        showPointCoords = showPointCoords,
+        enableSnap = enableSnap,
+        drawingTab = activeTab == MathTab.DRAWING,
+        pointToolName = pointTool.name,
+    )
+    // onDispose 里读的必须是最新那份
+    val latestSnapshot by rememberUpdatedState(snapshotOf())
+    LaunchedEffect(Unit) {
+        // collectLatest 自带「新值来了就打断上一次」的语义，等价于防抖：
+        // 连续拖动、逐帧动画只会写停手之后的那一份
+        snapshotFlow { snapshotOf() }.collectLatest { state ->
+            delay(400)
+            store.save(state)
+        }
+    }
+    // 退出工具时组合直接销毁，在 onDispose 里补最后一份
+    DisposableEffect(Unit) {
+        onDispose { store.save(latestSnapshot) }
+    }
 
     val selected = functions.firstOrNull { it.id == selectedId } ?: functions.first()
     val selectedIndex = functions.indexOfFirst { it.id == selected.id }
@@ -275,6 +343,7 @@ fun MathScreen(onBack: () -> Unit) {
 
     fun deleteParam(def: ParamDef) {
         params = params.filterNot { it.name == def.name }
+        if (def.name in playingParams) playingParams = playingParams - def.name
         dismissedVarsRaw = (dismissedVars + def.name).joinToString(",")
     }
 
@@ -301,16 +370,48 @@ fun MathScreen(onBack: () -> Unit) {
     // 判断用原始文本而不是解析结果：输入到一半的「a*」解析会失败，但字母 a 还在，
     // 这时不能把滑块删掉，否则重新输入完整表达式后滑块的取值和范围全丢了。
     // 手动添加的滑块不动，它们可能是为还没输完的表达式预留的。
-    val activeCurves = remember(functions) {
-        functions.filter { it.visible }.mapNotNull { fn ->
+    val paramsMap = remember(params) { params.associate { it.name to it.value } }
+
+    /**
+     * 点与函数一起解析。
+     *
+     * 由点决定的曲线要读点的坐标，点又可能描在这条曲线上，两者互相依赖；
+     * 所以在一趟后台任务里解两遍（见 [resolvePointState]），
+     * 结果同时给出「本次真正要画的函数」和「解析后的点」。
+     */
+    val pointScene by produceState<ResolvedScene?>(
+        initialValue = null,
+        points, functions, paramsMap, xCenter, xSpan, yCenter, aspect,
+    ) {
+        val xMin = xCenter - xSpan / 2
+        val xMax = xCenter + xSpan / 2
+        val yHalf = (xSpan * aspect / 2).coerceAtLeast(1e-6)
+        value = withContext(Dispatchers.Default) {
+            resolvePointState(
+                functions = functions,
+                points = points,
+                params = paramsMap,
+                xMin = xMin,
+                xMax = xMax,
+                yMin = yCenter - yHalf,
+                yMax = yCenter + yHalf,
+            )
+        }
+    }
+    // 由点决定的曲线：表达式已经按当前的点坐标算好了，下面所有采样、吸附都拿这份
+    val liveFunctions = pointScene?.functions ?: functions
+    val resolvedPoints = pointScene?.points ?: emptyList()
+
+    val activeCurves = remember(liveFunctions) {
+        liveFunctions.filter { it.visible }.mapNotNull { fn ->
             runCatching { parseCurve(fn.mode, fn.expr) }.getOrNull()?.let { fn to it }
         }
     }
     val freeVars = remember(activeCurves) {
         activeCurves.flatMap { it.second.variables() }.filter { it != "x" && it != "y" }.distinct()
     }
-    val visibleExprs = remember(functions) {
-        functions.filter { it.visible }.map { DomainSuffix.strip(it.expr) }
+    val visibleExprs = remember(liveFunctions) {
+        liveFunctions.filter { it.visible }.map { DomainSuffix.strip(it.expr) }
     }
     LaunchedEffect(freeVars, visibleExprs, dismissedVars, params.size) {
         val kept = params.filterNot { param ->
@@ -329,13 +430,18 @@ fun MathScreen(onBack: () -> Unit) {
         if (next != params) params = next
     }
 
-    val paramsMap = remember(params) { params.associate { it.name to it.value } }
-
-    val legend = remember(functions) {
-        functions.mapIndexedNotNull { index, fn ->
+    val legend = remember(liveFunctions) {
+        liveFunctions.mapIndexedNotNull { index, fn ->
             if (!fn.visible) return@mapIndexedNotNull null
             if (runCatching { parseCurve(fn.mode, fn.expr) }.isFailure) return@mapIndexedNotNull null
-            LegendItem(fn.colorArgb, DomainSuffix.strip(fn.expr), index + 1, fn.mode, fn.effectiveDomain())
+            LegendItem(
+                colorArgb = fn.colorArgb,
+                expr = DomainSuffix.strip(fn.expr),
+                number = index + 1,
+                mode = fn.mode,
+                domain = fn.effectiveDomain(),
+                linkNote = fn.link?.let { link -> "过 ${link.pointIds.size} 点" },
+            )
         }
     }
 
@@ -343,7 +449,7 @@ fun MathScreen(onBack: () -> Unit) {
     // 留在组合里会把每帧的主线程占满。手势变化时旧计算会被取消，画布继续显示上一帧结果。
     val scene by produceState<PlotScene?>(
         initialValue = null,
-        functions, xCenter, xSpan, yCenter, paramsMap, aspect, canvasSize, interacting,
+        liveFunctions, xCenter, xSpan, yCenter, paramsMap, aspect, canvasSize, interacting,
         showIntersections, showAxisIntersections, activeTab,
     ) {
         val options = PlotOptions(
@@ -356,9 +462,11 @@ fun MathScreen(onBack: () -> Unit) {
             showAxisIntersections = showAxisIntersections,
             isActive = { isActive },
         )
+        // 手指底下正在动的那条曲线，先按低密度算一帧：拖动点时曲线要跟手，不能等停手才动
+        val curvesNow = liveFunctions
         value = withContext(Dispatchers.Default) {
             composePlot(
-                curves = functions,
+                curves = curvesNow,
                 xCenter = xCenter,
                 xSpan = xSpan,
                 yCenter = yCenter,
@@ -378,30 +486,14 @@ fun MathScreen(onBack: () -> Unit) {
         }
     }
 
-    // 点解析单独一个后台任务：拖点不会重启整张图的采样，只重算这几十个点
-    val resolvedPoints by produceState<List<ResolvedPoint>>(
-        initialValue = emptyList(),
-        points, functions, paramsMap, xCenter, xSpan, yCenter, aspect,
-    ) {
-        val xMin = xCenter - xSpan / 2
-        val xMax = xCenter + xSpan / 2
-        val yHalf = (xSpan * aspect / 2).coerceAtLeast(1e-6)
-        value = withContext(Dispatchers.Default) {
-            resolveGraphPoints(
-                points = points,
-                curves = functions,
-                params = paramsMap,
-                xMin = xMin,
-                xMax = xMax,
-                yMin = yCenter - yHalf,
-                yMax = yCenter + yHalf,
-            )
-        }
+    // 折线解析：端点坐标取上面已经解析好的点，所以拖点时线跟着走
+    val resolvedSegments = remember(segments, resolvedPoints) {
+        resolveSegments(segments, resolvedPoints)
     }
 
     // 作图面板里的曲线选项：看得见、能解析的曲线，编号跟函数列表一致
-    val pointCurveOptions = remember(functions, activeCurves) {
-        functions.mapIndexedNotNull { index, fn ->
+    val pointCurveOptions = remember(liveFunctions, activeCurves) {
+        liveFunctions.mapIndexedNotNull { index, fn ->
             if (activeCurves.none { it.first.id == fn.id }) return@mapIndexedNotNull null
             PointCurve(fn, fnLabel(index, fn.mode).substringBefore("("))
         }
@@ -409,11 +501,44 @@ fun MathScreen(onBack: () -> Unit) {
     val pointCurveLabels = remember(pointCurveOptions) {
         pointCurveOptions.associate { it.fn.id to it.label }
     }
+    // 由点决定的函数当前的状态（正常 / 为什么画不出），面板与函数行都用这份
+    val linkProblems = remember(functions, resolvedPoints, points) {
+        functions.mapNotNull { fn ->
+            val link = fn.link ?: return@mapNotNull null
+            val curve = resolveLinkedCurve(link, resolvedPoints, points)
+            (fn.id to curve).takeIf { curve.problem != null }
+        }.toMap()
+    }
+    val linkedCurveInfo = remember(functions, resolvedPoints, points) {
+        functions.mapNotNull { fn ->
+            val link = fn.link ?: return@mapNotNull null
+            fn.id to resolveLinkedCurve(link, resolvedPoints, points)
+        }.toMap()
+    }
 
     fun deletePoint(id: Int) {
         points = points.filterNot { it.id == id }
         if (selectedPointId == id) selectedPointId = 0
-        if (playingPointId == id) playingPointId = 0
+        if (id in playingPointIds) playingPointIds = playingPointIds - id
+        // 端点被删的折线一并收拾：剩不到两个点就整条去掉
+        segments = pruneSegments(segments, setOf(id))
+        if (segments.none { it.id == selectedSegmentId }) selectedSegmentId = 0
+        // 依赖这个点的函数点不动了：直接解除跟随，留一个正常函数，学生还能自己改。
+        // 定格的是 liveFunctions 里的当下表达式——模型里的 expr 还是上一次拖点之前的值，
+        // 拿它定格会让曲线在删点瞬间跳回去。
+        val unlinked = mutableListOf<Int>()
+        functions = functions.map { fn ->
+            val link = fn.link ?: return@map fn
+            if (id !in link.pointIds) return@map fn
+            val frozen = liveFunctions.firstOrNull { it.id == fn.id }?.expr ?: fn.expr
+            unlinked += fn.id
+            fn.copy(expr = frozen, link = null)
+        }
+        if (unlinked.isNotEmpty()) {
+            // 说清楚它没有消失，只是不再跟着点了，免得学生以为连点带线一起被删了
+            val names = unlinked.joinToString("、") { "f$it" }
+            toolHint = "已删除该点，$names 不再跟着点动，保留为普通函数"
+        }
     }
 
     fun addGraphPoint(result: SnapResult) {
@@ -464,7 +589,8 @@ fun MathScreen(onBack: () -> Unit) {
         val yHalf = ySpanView / 2
         // 这里现算曲线列表与参数：手势回调可能还留在旧组合里，读外面缓存好的
         // activeCurves 会拿到已删掉的曲线，点就会被吸到不存在的曲线上。
-        val curves = functions
+        // 用 liveFunctions 而不是 functions：由点决定的曲线按当前点坐标解出的表达式才算得对。
+        val curves = liveFunctions
             .filter { it.visible }
             .mapNotNull { fn ->
                 runCatching { parseCurve(fn.mode, fn.expr) }.getOrNull()?.let { fn to it }
@@ -548,7 +674,7 @@ fun MathScreen(onBack: () -> Unit) {
     }
 
     fun addPrecisePoint(curveId: Int, x: Double, y: Double) {
-        val fn = functions.firstOrNull { it.id == curveId } ?: return
+        val fn = liveFunctions.firstOrNull { it.id == curveId } ?: return
         val def = runCatching { parseCurve(fn.mode, fn.expr) }.getOrNull() ?: return
         // 显式函数的 y 以当前参数重新算一遍；隐式用对话框里选中的那个 y
         val pointY = when (def) {
@@ -562,36 +688,187 @@ fun MathScreen(onBack: () -> Unit) {
         addGraphPoint(SnapResult(x, pointY, PointKind.ON_CURVE, curveId = curveId))
     }
 
-    // 动点演示：在滑块范围里来回走。每帧从 rememberUpdatedState 拿当前值，
-    // 不会因为点列表每帧更新而重启
+    /* ---------------- 连线 ---------------- */
+
+    /**
+     * 收尾：把攒下来的端点存成一条折线。
+     *
+     * 不足两个点时只清空状态，不报错——学生常常点了「连线」又反悔，
+     * 这时弹一句「至少要两个点」纯属噪音。
+     */
+    fun finishLinking(ids: List<Int> = linkingIds) {
+        linkingIds = emptyList()
+        if (ids.size < 2) {
+            toolHint = null
+            return
+        }
+        if (segments.size >= MAX_SEGMENTS) {
+            toolHint = "最多连 $MAX_SEGMENTS 条线，先删掉用不上的"
+            return
+        }
+        val id = nextSegmentId(segments)
+        segments = segments + GraphSegment(id = id, pointIds = ids)
+        selectedSegmentId = id
+        val labels = ids.mapNotNull { pointId -> points.firstOrNull { it.id == pointId }?.label }
+        toolHint = "已连成一条折线（${labels.joinToString("、")}）"
+    }
+
+    /** 点一下已有点：把它接到正在连的那条线尾巴上；再点同一个点就收工。 */
+    fun linkTapPoint(id: Int) {
+        if (id in linkingIds) {
+            finishLinking(linkingIds.takeWhile { it != id })
+            return
+        }
+        if (linkingIds.size >= MAX_SEGMENT_VERTICES) {
+            toolHint = "一条线最多连 $MAX_SEGMENT_VERTICES 个点"
+            return
+        }
+        linkingIds = linkingIds + id
+        val label = points.firstOrNull { it.id == id }?.label ?: "点"
+        toolHint = if (linkingIds.size < 2) {
+            "已选 $label，再点一个点连成线段"
+        } else {
+            "已选 ${linkingIds.size} 个点，继续点可以连成折线"
+        }
+    }
+
+    /** 撤销最后选中的一个端点。 */
+    fun undoLinkPoint() {
+        if (linkingIds.isEmpty()) return
+        linkingIds = linkingIds.dropLast(1)
+        toolHint = if (linkingIds.isEmpty()) null else "还剩 ${linkingIds.size} 个点"
+    }
+
+    fun deleteSegment(id: Int) {
+        segments = segments.filterNot { it.id == id }
+        if (selectedSegmentId == id) selectedSegmentId = 0
+    }
+
+    /** 由点定函数：把选中的点交给一条新曲线，它会跟着这些点动。 */
+    fun createLinkedFunction(kind: LinkKind, pointIds: List<Int>) {
+        val picked = pointIds.distinct()
+        if (picked.size != kind.pointCount) {
+            toolHint = "「${kind.label}」需要${kind.requirement}，现在选了 ${picked.size} 个"
+            return
+        }
+        if (functions.size >= MAX_CURVES) {
+            toolHint = "最多 $MAX_CURVES 条曲线，先删掉用不上的"
+            return
+        }
+        val link = FnLink(kind, picked)
+        val solved = resolveLinkedCurve(link, resolvedPoints, points)
+        val id = (functions.maxOfOrNull { it.id } ?: 0) + 1
+        // 优先挑一个还没用过的颜色，和「添加函数」一致
+        val usedColors = functions.map { it.colorArgb }.toSet()
+        val color = curvePalette.firstOrNull { it !in usedColors }
+            ?: curvePalette[functions.size.coerceAtMost(curvePalette.lastIndex)]
+        val labels = picked.mapNotNull { pid -> points.firstOrNull { it.id == pid }?.label }
+        functions = functions + PlotFn(
+            id = id,
+            // 暂时解不出来就先留空串：函数行会标红并说明原因，等点补齐再自动出现
+            expr = solved.expr,
+            colorArgb = color,
+            mode = FnMode.EXPLICIT,
+            link = link,
+        )
+        selectedId = id
+        focusOnSwitch = false
+        toolHint = if (solved.problem == null) {
+            "已添加${kind.label}（过 ${labels.joinToString("、")}），拖动这些点它就会跟着动"
+        } else {
+            "已添加${kind.label}，但${solved.problem}，调整点之后才会显示"
+        }
+    }
+
+    /** 解除跟随：把当下这条曲线「定格」成普通函数，之后编辑它就等于编辑一个普通表达式。 */
+    fun unlinkFunction(id: Int) {
+        val fn = functions.firstOrNull { it.id == id } ?: return
+        val frozen = liveFunctions.firstOrNull { it.id == id }?.expr ?: fn.expr
+        functions = functions.map { if (it.id == id) it.copy(expr = frozen, link = null) else it }
+        if (id == selectedId) {
+            val base = DomainSuffix.strip(frozen)
+            editor = TextFieldValue(base, TextRange(base.length))
+        }
+        toolHint = "已解除跟随，这条函数现在可以自由编辑"
+    }
+
+    // 动点演示：每个正在演示的点在各自的滑块范围里来回走，可以多个同时动。
+    // 每帧从 rememberUpdatedState 拿当前值，不会因为点列表每帧更新而重启。
+    // 切到「函数」页签也继续走（画布还在旁边显示），只有退出工具才停。
     val latestPoints by rememberUpdatedState(points)
-    LaunchedEffect(playingPointId) {
-        val id = playingPointId
-        if (id == 0) return@LaunchedEffect
-        var direction = 1.0
-        var value = latestPoints.firstOrNull { it.id == id }?.x ?: return@LaunchedEffect
+    LaunchedEffect(playingPointIds) {
+        if (playingPointIds.isEmpty()) return@LaunchedEffect
+        // 每个点各自记方向和上一个进度值，互不干扰
+        val direction = HashMap<Int, Double>()
+        val current = HashMap<Int, Double>()
+        playingPointIds.forEach { id ->
+            direction[id] = 1.0
+            latestPoints.firstOrNull { it.id == id }?.let { current[id] = it.x }
+        }
         var lastFrame = withFrameNanos { it }
         while (true) {
-            val point = latestPoints.firstOrNull { it.id == id } ?: break
-            if (point.kind != PointKind.ON_CURVE) break
-            val lo = point.sliderMin
-            val hi = point.sliderMax
-            if (hi <= lo) break
             val now = withFrameNanos { it }
             val seconds = ((now - lastFrame) / 1_000_000_000.0).coerceIn(0.0, 0.1)
             lastFrame = now
-            // 用户刚拖过滑块：新位置优先，接着从那里走
-            if (abs(point.x - value) > (hi - lo) * 0.25) value = point.x
-            value += direction * (hi - lo) / 6.0 * seconds
-            if (value >= hi) { value = hi; direction = -1.0 }
-            if (value <= lo) { value = lo; direction = 1.0 }
-            points = points.map { if (it.id == id) it.copy(x = value) else it }
+            var changed = false
+            val next = points.map { point ->
+                if (point.id !in playingPointIds || point.kind != PointKind.ON_CURVE) {
+                    return@map point
+                }
+                val lo = point.sliderMin
+                val hi = point.sliderMax
+                if (hi <= lo) return@map point
+                var value = current[point.id] ?: point.x
+                // 用户刚拖过滑块：新位置优先，接着从那里走
+                if (abs(point.x - value) > (hi - lo) * 0.25) value = point.x
+                var dir = direction[point.id] ?: 1.0
+                value += dir * (hi - lo) / 6.0 * seconds
+                if (value >= hi) { value = hi; dir = -1.0 }
+                if (value <= lo) { value = lo; dir = 1.0 }
+                current[point.id] = value
+                direction[point.id] = dir
+                changed = true
+                point.copy(x = value)
+            }
+            if (!changed) break
+            points = next
         }
     }
-    // 离开作图页签就停下，别在函数页签里继续改点
-    LaunchedEffect(activeTab) {
-        if (activeTab != MathTab.DRAWING) playingPointId = 0
+
+    // 滑块自动滚动：同样在 [min, max] 内往返匀速，单程 6 秒，与动点一致。
+    LaunchedEffect(playingParams) {
+        if (playingParams.isEmpty()) return@LaunchedEffect
+        val direction = HashMap<String, Double>()
+        val current = HashMap<String, Double>()
+        playingParams.forEach { name ->
+            direction[name] = 1.0
+            params.firstOrNull { it.name == name }?.let { current[name] = it.value }
+        }
+        var lastFrame = withFrameNanos { it }
+        while (true) {
+            val now = withFrameNanos { it }
+            val seconds = ((now - lastFrame) / 1_000_000_000.0).coerceIn(0.0, 0.1)
+            lastFrame = now
+            val next = params.map { param ->
+                if (param.name !in playingParams) return@map param
+                val lo = param.min
+                val hi = param.max
+                if (hi <= lo) return@map param
+                var value = current[param.name] ?: param.value
+                // 用户刚拖过滑块：新位置优先
+                if (abs(param.value - value) > (hi - lo) * 0.25) value = param.value
+                var dir = direction[param.name] ?: 1.0
+                value += dir * (hi - lo) / 6.0 * seconds
+                if (value >= hi) { value = hi; dir = -1.0 }
+                if (value <= lo) { value = lo; dir = 1.0 }
+                current[param.name] = value
+                direction[param.name] = dir
+                param.copy(value = value)
+            }
+            params = next
+        }
     }
+    // 滑块或点被删掉后，把播放集合里的僵尸项清掉（上面的循环在全都消失时会自行结束）
 
     fun addFunction() {
         if (functions.size >= MAX_CURVES) return
@@ -623,7 +900,9 @@ fun MathScreen(onBack: () -> Unit) {
         if (removedPointIds.isNotEmpty()) {
             points = points.filterNot { it.id in removedPointIds }
             if (selectedPointId in removedPointIds) selectedPointId = 0
-            if (playingPointId in removedPointIds) playingPointId = 0
+            if (playingPointIds.any { it in removedPointIds }) {
+                playingPointIds = playingPointIds - removedPointIds
+            }
         }
         if (selectedId == id) selectFunction(remaining.first().id)
     }
@@ -692,7 +971,9 @@ fun MathScreen(onBack: () -> Unit) {
 
             val editorPanel: @Composable (Modifier) -> Unit = { panelModifier ->
                 EditorPanel(
-                    functions = functions,
+                    // 列表要显示当下算出来的表达式：跟随型函数模型里存的是上一次的式子，
+                    // 直接给 functions 会让列表和画布图例对不上（拖点后一个变、一个不变）
+                    functions = liveFunctions,
                     selected = selected,
                     selectedIndex = selectedIndex,
                     editor = editor,
@@ -727,6 +1008,55 @@ fun MathScreen(onBack: () -> Unit) {
                     // 拖动滑块也按「交互中」处理：先粗算保证跟手，停手后再补细的
                     onParamUpdate = { def -> updateParam(def); markGesture() },
                     onParamDelete = ::requestDeleteParam,
+                    playingParams = playingParams,
+                    onToggleParamPlay = { name ->
+                        playingParams = if (name in playingParams) {
+                            playingParams - name
+                        } else {
+                            playingParams + name
+                        }
+                    },
+                    // 由点决定的曲线：实际表达式、依赖的点、以及为什么暂时画不出来
+                    linkedCurve = selected.link?.let { link ->
+                        val info = linkedCurveInfo[selected.id]
+                        LinkedCurvePanel(
+                            expr = info?.expr.orEmpty(),
+                            pointLabels = link.pointIds.mapNotNull { pid ->
+                                points.firstOrNull { it.id == pid }?.label
+                            },
+                            kindLabel = link.kind.label,
+                            problem = info?.problem,
+                        )
+                    },
+                    onUnlink = { unlinkFunction(selected.id) },
+                    onShowLinkedPoints = {
+                        val first = selected.link?.pointIds?.firstOrNull()
+                        if (first != null) {
+                            selectedPointId = first
+                            activeTab = MathTab.DRAWING
+                            toolHint = null
+                        }
+                    },
+                    segments = segments,
+                    resolvedSegments = resolvedSegments,
+                    selectedSegmentId = selectedSegmentId,
+                    onSelectSegment = { id ->
+                        // 选中一条线就切到作图页签：连线只能在画布上改端点，列表里改不了
+                        selectedSegmentId = id
+                        activeTab = MathTab.DRAWING
+                        pointTool = PointTool.SEGMENT
+                        toolHint = null
+                    },
+                    onDeleteSegment = ::deleteSegment,
+                    onShowSegmentPoints = { id ->
+                        val first = segments.firstOrNull { it.id == id }?.pointIds?.firstOrNull()
+                        if (first != null) {
+                            selectedSegmentId = id
+                            selectedPointId = first
+                            activeTab = MathTab.DRAWING
+                            toolHint = null
+                        }
+                    },
                     modifier = panelModifier,
                 )
             }
@@ -742,9 +1072,27 @@ fun MathScreen(onBack: () -> Unit) {
                     showPointCoords = showPointCoords,
                     drawingMode = activeTab == MathTab.DRAWING,
                     tool = pointTool,
-                    onTapPoint = { id -> selectedPointId = id; toolHint = null },
+                    segments = resolvedSegments,
+                    selectedSegmentId = selectedSegmentId,
+                    linkingIds = linkingIds,
+                    onTapPoint = { id ->
+                        // 连线工具下点已有点就是「接上去」，不切换选中的点
+                        if (pointTool == PointTool.SEGMENT) {
+                            linkTapPoint(id)
+                        } else {
+                            selectedPointId = id
+                            toolHint = null
+                        }
+                    },
                     onTapCanvas = { x, y ->
-                        if (pointTool != PointTool.SELECT) createPointAt(x, y)
+                        when (pointTool) {
+                            PointTool.SELECT -> Unit
+                            PointTool.SEGMENT -> {
+                                // 连线工具点空白处 = 收工：已经连了两个点以上就先存成一条折线
+                                finishLinking()
+                            }
+                            else -> createPointAt(x, y)
+                        }
                     },
                     onDragPoint = ::dragPoint,
                     onPan = { dx, dy, w, h ->
@@ -768,18 +1116,29 @@ fun MathScreen(onBack: () -> Unit) {
             val pointPanel: @Composable (Modifier) -> Unit = { panelModifier ->
                 PointPanel(
                     tool = pointTool,
-                    onToolChange = { pointTool = it; toolHint = null },
+                    onToolChange = { newTool ->
+                        pointTool = newTool
+                        toolHint = null
+                        // 换工具就把没连完的那条线收掉，免得切回来时手感错乱
+                        linkingIds = emptyList()
+                    },
                     points = points,
                     resolved = resolvedPoints,
                     curves = pointCurveOptions,
                     curveLabels = pointCurveLabels,
                     selectedId = selectedPointId,
-                    playingId = playingPointId,
+                    playingIds = playingPointIds,
                     coordinateSpan = minOf(xSpan, xSpan * aspect),
                     params = paramsMap,
                     yMin = yCenter - xSpan * aspect / 2,
                     yMax = yCenter + xSpan * aspect / 2,
                     hint = toolHint,
+                    segments = segments,
+                    resolvedSegments = resolvedSegments,
+                    selectedSegmentId = selectedSegmentId,
+                    linkingIds = linkingIds,
+                    functions = functions,
+                    linkProblems = linkProblems,
                     onSelect = { selectedPointId = it },
                     onToggleVisible = { id ->
                         points = points.map {
@@ -790,8 +1149,25 @@ fun MathScreen(onBack: () -> Unit) {
                     onSlider = ::updatePointSlider,
                     onRange = ::updatePointRange,
                     onToggleTangent = ::togglePointTangent,
-                    onTogglePlay = { id -> playingPointId = if (playingPointId == id) 0 else id },
+                    onTogglePlay = { id ->
+                        playingPointIds = if (id in playingPointIds) {
+                            playingPointIds - id
+                        } else {
+                            playingPointIds + id
+                        }
+                    },
                     onPrecisePoint = ::addPrecisePoint,
+                    onSelectSegment = { selectedSegmentId = it },
+                    onDeleteSegment = ::deleteSegment,
+                    onUndoLinkPoint = ::undoLinkPoint,
+                    onFinishLinking = { finishLinking() },
+                    onCreateLinked = ::createLinkedFunction,
+                    onUnlink = ::unlinkFunction,
+                    onShowFunction = { fnId ->
+                        selectedId = fnId
+                        activeTab = MathTab.FUNCTIONS
+                        toolHint = null
+                    },
                     modifier = panelModifier,
                 )
             }
@@ -944,9 +1320,25 @@ private fun EditorPanel(
     onParamAdd: (ParamDef) -> Unit,
     onParamUpdate: (ParamDef) -> Unit,
     onParamDelete: (ParamDef) -> Unit,
+    playingParams: Set<String>,
+    onToggleParamPlay: (String) -> Unit,
+    /** 非空表示当前选中的是由点决定的曲线：这时不给键盘，改成只读卡片 + 解除跟随。 */
+    linkedCurve: LinkedCurvePanel?,
+    onUnlink: () -> Unit,
+    onShowLinkedPoints: () -> Unit,
+    /** 连线也进函数列表：它们同样是一眼能读的「式子」，只是由端点决定。 */
+    segments: List<GraphSegment>,
+    resolvedSegments: List<ResolvedSegment>,
+    selectedSegmentId: Int,
+    onSelectSegment: (Int) -> Unit,
+    onDeleteSegment: (Int) -> Unit,
+    onShowSegmentPoints: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val error = if (editor.text.isBlank()) {
+    val error = if (linkedCurve != null) {
+        // 跟随型曲线的表达式是算出来的，不该报「解析失败」；它画不出来的原因单独说
+        null
+    } else if (editor.text.isBlank()) {
         null
     } else {
         runCatching { parseCurve(selected.mode, editor.text) }.exceptionOrNull()?.message
@@ -968,7 +1360,12 @@ private fun EditorPanel(
             )
             Spacer(Modifier.weight(1f))
             Text(
-                text = "${functions.size}/$MAX_CURVES",
+                // 曲线与连线分开报数：连线不占 6 条曲线的额度，混在一起会对不上
+                text = if (segments.isEmpty()) {
+                    "${functions.size}/$MAX_CURVES"
+                } else {
+                    "${functions.size}/$MAX_CURVES + ${segments.size} 条线"
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -978,18 +1375,43 @@ private fun EditorPanel(
 
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             functions.forEachIndexed { index, fn ->
+                val linked = linkedCurve?.takeIf { selected.id == fn.id }
                 FunctionRow(
                     fn = fn,
                     index = index,
                     selected = fn.id == selected.id,
-                    hasError = fn.expr.isNotBlank() &&
-                        runCatching { parseCurve(fn.mode, fn.expr) }.isFailure,
+                    hasError = if (fn.link != null) {
+                        // 跟随型曲线画不出来不算「表达式写错」，用另一套提示
+                        linked?.problem != null
+                    } else {
+                        fn.expr.isNotBlank() && runCatching { parseCurve(fn.mode, fn.expr) }.isFailure
+                    },
+                    linkedLabel = fn.link?.let { link ->
+                        if (linked?.problem != null) "${link.kind.label} · 画不出" else link.kind.label
+                    },
                     canDelete = functions.size > 1,
                     attachedPoints = points.filter { it.curveId == fn.id || it.curveBId == fn.id },
                     onSelect = { onSelect(fn.id) },
                     onToggleVisible = { onToggleVisible(fn.id) },
                     onShowPoints = { onShowPoints(fn.id) },
                     onDelete = { onDelete(fn.id) },
+                )
+            }
+
+            // 连线跟在曲线后面单独一段：标号用 A—B 这样的点标签，不占用 f1/f2 的编号。
+            // 它不是 y=f(x)——竖直、来回折都可能——所以显示的「定义域」是它的 x 投影区间。
+            segments.forEach { segment ->
+                val resolved = resolvedSegments.firstOrNull { it.id == segment.id }
+                SegmentFnRow(
+                    segment = segment,
+                    resolved = resolved,
+                    pointLabels = segment.pointIds.map { pid ->
+                        points.firstOrNull { it.id == pid }?.label ?: "?"
+                    },
+                    selected = segment.id == selectedSegmentId,
+                    onSelect = { onSelectSegment(segment.id) },
+                    onShowPoints = { onShowSegmentPoints(segment.id) },
+                    onDelete = { onDeleteSegment(segment.id) },
                 )
             }
         }
@@ -1021,11 +1443,28 @@ private fun EditorPanel(
         ) {
             Column(modifier = Modifier.padding(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    ModeChip(
-                        mode = selected.mode,
-                        index = selectedIndex,
-                        onClick = { onToggleMode(selected.id) },
-                    )
+                    if (linkedCurve == null) {
+                        ModeChip(
+                            mode = selected.mode,
+                            index = selectedIndex,
+                            onClick = { onToggleMode(selected.id) },
+                        )
+                    } else {
+                        // 跟随型曲线固定是显式函数：它是从点的坐标解出来的，切模式没有意义
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                        ) {
+                            Text(
+                                text = "由点决定",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = FontFamily.Monospace,
+                                ),
+                                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            )
+                        }
+                    }
                     Spacer(Modifier.width(6.dp))
                     DomainChip(domain = selected.effectiveDomain(), onClick = onOpenDomain)
                     Spacer(Modifier.weight(1f))
@@ -1060,43 +1499,56 @@ private fun EditorPanel(
 
                 Spacer(Modifier.height(2.dp))
 
-                KeyedExpressionField(
-                    fnId = selected.id,
-                    value = editor,
-                    onValueChange = onEditorChange,
-                    label = if (selected.mode == FnMode.EXPLICIT) {
-                        "f${selectedIndex + 1}(x) ="
-                    } else {
-                        "F${selectedIndex + 1}(x,y):"
-                    },
-                    // 尾部装饰：定义域不是全体实数时，在输入框右端显示 {0,10} 这样的标记。
-                    // （正文里不再夹着花括号，公式保持干净，定义域也不会被误删改）
-                    suffix = selected.effectiveDomain()
-                        .takeIf { !it.isAll }
-                        ?.let { DomainSuffix.label(it) },
-                    isError = error != null,
-                    editing = editing,
-                    autoFocus = autoFocus,
-                    onEditingChange = onEditingChange,
-                )
+                if (linkedCurve != null) {
+                    // 只读卡片：表达式是算出来的，输入框会让人以为能改；直接列出依赖的点与当前式子
+                    LinkedCurveCard(
+                        panel = linkedCurve,
+                        color = Color(selected.colorArgb),
+                        onShowPoints = onShowLinkedPoints,
+                        onUnlink = onUnlink,
+                    )
+                } else {
+                    KeyedExpressionField(
+                        fnId = selected.id,
+                        value = editor,
+                        onValueChange = onEditorChange,
+                        label = if (selected.mode == FnMode.EXPLICIT) {
+                            "f${selectedIndex + 1}(x) ="
+                        } else {
+                            "F${selectedIndex + 1}(x,y):"
+                        },
+                        // 尾部装饰：定义域不是全体实数时，在输入框右端显示 {0,10} 这样的标记。
+                        // （正文里不再夹着花括号，公式保持干净，定义域也不会被误删改）
+                        suffix = selected.effectiveDomain()
+                            .takeIf { !it.isAll }
+                            ?.let { DomainSuffix.label(it) },
+                        isError = error != null,
+                        editing = editing,
+                        autoFocus = autoFocus,
+                        onEditingChange = onEditingChange,
+                    )
 
-                // 报错栏固定占位：出错时只换内容，不改变下方键盘的位置
-                ErrorBar(message = error, mode = selected.mode)
+                    // 报错栏固定占位：出错时只换内容，不改变下方键盘的位置
+                    ErrorBar(message = error, mode = selected.mode)
+                }
             }
         }
 
         Spacer(Modifier.height(6.dp))
 
-        // 键盘和 1.0.0 一样直接铺在面板上，不塞进卡片里
-        MathKeypad(
-            onChar = onChar,
-            onOperator = onOperator,
-            onFunction = onFunction,
-            onPower = onPower,
-            onBackspace = onBackspace,
-            onClear = onClear,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        // 键盘和 1.0.0 一样直接铺在面板上，不塞进卡片里。
+        // 跟随型曲线没有可编辑的表达式，这时整块键盘只会误导，收起来。
+        if (linkedCurve == null) {
+            MathKeypad(
+                onChar = onChar,
+                onOperator = onOperator,
+                onFunction = onFunction,
+                onPower = onPower,
+                onBackspace = onBackspace,
+                onClear = onClear,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
 
         Spacer(Modifier.height(10.dp))
 
@@ -1105,6 +1557,8 @@ private fun EditorPanel(
             onAdd = onParamAdd,
             onUpdate = onParamUpdate,
             onDelete = onParamDelete,
+            playingNames = playingParams,
+            onTogglePlay = onToggleParamPlay,
             modifier = Modifier.fillMaxWidth(),
         )
 
@@ -1116,6 +1570,108 @@ private fun EditorPanel(
 private val handleHitRadius = 12.dp
 
 /**
+ * 选中一条由点决定的曲线时，编辑面板需要的信息。
+ *
+ * [liveExpr] 是这一次真正拿去采样的表达式（随点动而变）；
+ * [problem] 非空表示它暂时画不出来，卡片上要如实说明原因。
+ */
+private data class LinkedCurvePanel(
+    /** 当前真正生效的表达式；解不出来时是空串。 */
+    val expr: String,
+    val pointLabels: List<String>,
+    val kindLabel: String,
+    val problem: String?,
+)
+
+/**
+ * 由点决定的曲线的只读卡片。
+ *
+ * 这里刻意不给输入框：表达式是算出来的，能改的只有「点」和「要不要跟随」。
+ * 想自己写式子，先点「解除跟随」拿到一个普通函数，再编辑。
+ */
+@Composable
+private fun LinkedCurveCard(
+    panel: LinkedCurvePanel,
+    color: Color,
+    onShowPoints: () -> Unit,
+    onUnlink: () -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = panel.kindLabel,
+                style = MaterialTheme.typography.labelLarge,
+                color = color,
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = if (panel.pointLabels.isEmpty()) {
+                    "依赖的点已删除"
+                } else {
+                    "过 ${panel.pointLabels.joinToString("、")}"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.weight(1f))
+            TextButton(
+                onClick = onShowPoints,
+                enabled = panel.pointLabels.isNotEmpty(),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                modifier = Modifier.height(26.dp),
+            ) {
+                Text("看这些点", style = MaterialTheme.typography.labelSmall)
+            }
+        }
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(10.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+        ) {
+            Text(
+                text = mathAnnotated(panel.expr.ifBlank { "—" }),
+                style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace),
+                color = if (panel.problem != null) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            )
+        }
+
+        if (panel.problem != null) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = panel.problem,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        } else {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "拖动这几个点，函数会跟着变；系数与表达式都是当场算的。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        Spacer(Modifier.height(4.dp))
+        TextButton(
+            onClick = onUnlink,
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+            modifier = Modifier.height(28.dp),
+        ) {
+            Text(
+                text = "解除跟随，改为手动编辑",
+                style = MaterialTheme.typography.labelMedium,
+            )
+        }
+    }
+}
+
+/**
  * 一条曲线占一行：颜色点（点一下切换显隐）+ 编号 + 表达式预览 + 定义域小字 + 错误标记
  * + 依附点标记（点一下跳到作图页签）+ 删除。
  */
@@ -1125,6 +1681,7 @@ private fun FunctionRow(
     index: Int,
     selected: Boolean,
     hasError: Boolean,
+    linkedLabel: String?,
     canDelete: Boolean,
     attachedPoints: List<GraphPoint>,
     onSelect: () -> Unit,
@@ -1171,7 +1728,12 @@ private fun FunctionRow(
             Spacer(Modifier.width(6.dp))
             Text(
                 text = mathAnnotated(
-                    if (fn.expr.isBlank()) "（空）" else DomainSuffix.strip(fn.expr),
+                    when {
+                        fn.expr.isNotBlank() -> DomainSuffix.strip(fn.expr)
+                        // 跟随型函数解不出式子时不要写「（空）」，那看起来像学生漏填了
+                        fn.link != null -> "暂时画不出"
+                        else -> "（空）"
+                    },
                 ),
                 style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
                 color = if (fn.visible) {
@@ -1183,6 +1745,22 @@ private fun FunctionRow(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
+            // 由点决定的曲线：一行小小的「直线 / 抛物线」，让人一眼看出它不是手打的式子
+            if (linkedLabel != null) {
+                Spacer(Modifier.width(4.dp))
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = color.copy(alpha = 0.16f),
+                ) {
+                    Text(
+                        text = linkedLabel,
+                        style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                        color = if (selected) color else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                    )
+                }
+            }
             // 定义域不是全体实数时，跟在表达式后面用 {…} 标出来（对话框设的、自己输入的都算）
             if (!fn.effectiveDomain().isAll) {
                 Spacer(Modifier.width(4.dp))
@@ -1243,6 +1821,125 @@ private fun FunctionRow(
         }
     }
 }
+
+/**
+ * 函数列表里的「连线」行。
+ *
+ * 连线不是 y=f(x)：它按端点连成折线，竖直、来回折都可能。所以这一行
+ * 沿用 [FunctionRow] 的排布（色点 / 标签 / 式子 / 定义域 / 点标 / 删除），
+ * 但「式子」位置写的是端点的串联，定义域位置写的是它在 x 轴上的投影区间
+ * ——学生要的正是「这条线横跨多宽」。
+ *
+ * 点这一行不算切换选中函数（它不是函数），而是切到作图页签并选中这条线，
+ * 这样在列表里点一下就能回到画布上改它。
+ */
+@Composable
+private fun SegmentFnRow(
+    segment: GraphSegment,
+    resolved: ResolvedSegment?,
+    pointLabels: List<String>,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    onShowPoints: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    // 画布上连线统一用中性色，这里保持同一个颜色，两处能对上号
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val span = resolved?.let { segmentSpan(it) }
+    val shape = pointLabels.joinToString("—")
+    Surface(
+        onClick = onSelect,
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) color.copy(alpha = 0.10f) else Color.Transparent,
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 6.dp, end = 10.dp, top = 2.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // 和曲线行同一个位置放一个空心点：连线没有独立显隐（跟着端点走），
+            // 用空心表示「不可单独关掉」，也比留白更容易对齐视线
+            Box(
+                modifier = Modifier.size(28.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(12.dp)
+                        .border(1.5.dp, color.copy(alpha = 0.45f), CircleShape),
+                )
+            }
+            Text(
+                text = "线",
+                style = MaterialTheme.typography.labelMedium.copy(fontFamily = FontFamily.Monospace),
+                color = if (selected) color else MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                modifier = Modifier.widthIn(min = 52.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = mathAnnotated(shape),
+                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            // 端点不够（被删 / 不可见）时如实说明，别显示一个空的定义域
+            if (resolved != null && resolutionNote(resolved) != null) {
+                Spacer(Modifier.width(4.dp))
+                Icon(
+                    Icons.Filled.Warning,
+                    contentDescription = resolutionNote(resolved),
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(14.dp),
+                )
+            }
+            if (span != null) {
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = span.label(),
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                )
+            }
+            Spacer(Modifier.width(4.dp))
+            Surface(
+                onClick = onShowPoints,
+                shape = RoundedCornerShape(6.dp),
+                color = color.copy(alpha = 0.14f),
+                modifier = Modifier.semantics {
+                    contentDescription = "查看这条连线的 ${pointLabels.size} 个端点"
+                },
+            ) {
+                Text(
+                    text = "点 ${pointLabels.take(3).joinToString("·")}" +
+                        if (pointLabels.size > 3) "+${pointLabels.size - 3}" else "",
+                    style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
+                )
+            }
+            IconButton(
+                onClick = onDelete,
+                modifier = Modifier.size(28.dp),
+            ) {
+                Icon(
+                    Icons.Filled.Delete,
+                    contentDescription = "删除连线 $shape",
+                    modifier = Modifier.size(15.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/** 连线的端点缺失说明；正常时返回 null。 */
+private fun resolutionNote(resolved: ResolvedSegment): String? = resolved.problem
 
 /** 显式/隐式切换胶囊：点一下就在 f(x) 与 F(x,y) 之间切换。 */
 @Composable
@@ -1805,6 +2502,9 @@ private fun PlotPane(
     showPointCoords: Boolean,
     drawingMode: Boolean,
     tool: PointTool,
+    segments: List<ResolvedSegment>,
+    selectedSegmentId: Int,
+    linkingIds: List<Int>,
     onTapPoint: (Int) -> Unit,
     onTapCanvas: (Double, Double) -> Unit,
     onDragPoint: (Int, Double, Double) -> Unit,
@@ -1821,6 +2521,11 @@ private fun PlotPane(
     val surfaceColor = MaterialTheme.colorScheme.surface
     val freePointColor = MaterialTheme.colorScheme.primary
     val pointHitRadius = with(LocalDensity.current) { 18.dp.toPx() }
+    val segmentColor = MaterialTheme.colorScheme.onSurfaceVariant
+    // 正在连的线的顶点：只取还画得出来的点，未定义的点会让虚线错位
+    val linkingVertices = linkingIds.mapNotNull { id ->
+        points.firstOrNull { it.id == id && it.defined }?.let { it.x to it.y }
+    }
 
     // 手势协程只启动一次，读最新状态必须走 rememberUpdatedState。
     // 回调也要一起包住：内部「描点」用的是当前曲线列表，闭包留在旧组合里就会
@@ -1951,6 +2656,11 @@ private fun PlotPane(
                 selectedPointId = selectedPointId,
                 showPointCoords = showPointCoords,
                 freePointColor = freePointColor,
+                segments = segments,
+                selectedSegmentId = selectedSegmentId,
+                // 正在连的那条线只画到最后一个已选端点，靠点选中的高亮提示「接下去」
+                linkingVertices = linkingVertices,
+                segmentColor = segmentColor,
             )
         }
 
@@ -2229,6 +2939,10 @@ private fun DrawScope.drawPlot(
     selectedPointId: Int,
     showPointCoords: Boolean,
     freePointColor: Color,
+    segments: List<ResolvedSegment>,
+    selectedSegmentId: Int,
+    linkingVertices: List<Pair<Double, Double>>,
+    segmentColor: Color,
 ) {
     val w = size.width
     val h = size.height
@@ -2297,6 +3011,51 @@ private fun DrawScope.drawPlot(
             color = Color(plot.series[index].colorArgb),
             style = Stroke(width = curveStroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
         )
+    }
+
+    // 点之间的折线：压在曲线之上，切线之下。线宽比曲线细一档，颜色取中性色，
+    // 这样它读起来是「辅助作图」而不是又一条函数。
+    val segmentStroke = 1.5.dp.toPx()
+    segments.filter { it.drawable }.forEach { segment ->
+        val path = Path()
+        val vertices = segment.vertices.map { (x, y) -> Offset(px(x), py(y)) }
+        path.moveTo(vertices[0].x, vertices[0].y)
+        vertices.drop(1).forEach { path.lineTo(it.x, it.y) }
+        if (segment.closed && vertices.size > 2) path.close()
+        val selected = segment.id == selectedSegmentId && selectedSegmentId != 0
+        drawPath(
+            path = path,
+            color = if (selected) freePointColor else segmentColor,
+            style = Stroke(
+                width = if (selected) segmentStroke * 1.7f else segmentStroke,
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+            ),
+        )
+    }
+
+    // 正在连的线：把已选的端点串起来，末尾加一个空心圈提示「下一个点接这里」
+    if (linkingVertices.size >= 1) {
+        val dash = PathEffect.dashPathEffect(floatArrayOf(7.dp.toPx(), 5.dp.toPx()))
+        if (linkingVertices.size >= 2) {
+            val path = Path()
+            val first = Offset(px(linkingVertices[0].first), py(linkingVertices[0].second))
+            path.moveTo(first.x, first.y)
+            linkingVertices.drop(1).forEach { (x, y) -> path.lineTo(px(x), py(y)) }
+            drawPath(
+                path = path,
+                color = freePointColor.copy(alpha = 0.85f),
+                style = Stroke(width = segmentStroke * 1.4f, cap = StrokeCap.Round, pathEffect = dash),
+            )
+        }
+        linkingVertices.forEach { (x, y) ->
+            drawCircle(
+                color = freePointColor.copy(alpha = 0.85f),
+                radius = 7.dp.toPx(),
+                center = Offset(px(x), py(y)),
+                style = Stroke(width = 1.6.dp.toPx()),
+            )
+        }
     }
 
     // 切线：虚线，压在曲线之上、圆点之下

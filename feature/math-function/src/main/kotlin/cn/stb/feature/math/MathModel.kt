@@ -58,7 +58,12 @@ internal data class PlotFn(
     val visible: Boolean = true,
     val mode: FnMode = FnMode.EXPLICIT,
     val domain: Domain = Domain(),
+    /** 非空表示这条曲线由几个点决定：表达式每次都由点坐标重算，[expr] 只是最近一次的结果。 */
+    val link: FnLink? = null,
 )
+
+/** 由点决定的曲线：表达式跟着点走，不能直接编辑。 */
+internal val PlotFn.isLinked: Boolean get() = link != null
 
 /** 实际生效的定义域：表达式末尾写了 `{…}` 就以它为准，否则用对话框里设的那个。 */
 internal fun PlotFn.effectiveDomain(): Domain = DomainSuffix.parse(expr).domain ?: domain
@@ -73,6 +78,8 @@ internal data class LegendItem(
     val number: Int,
     val mode: FnMode,
     val domain: Domain = Domain(),
+    /** 由点决定的曲线在图上标出它的来源，如「过 A、B」。 */
+    val linkNote: String? = null,
 )
 
 /* ------------------------------------------------------------------
@@ -303,12 +310,14 @@ internal val FnListSaver: Saver<List<PlotFn>, List<String>> = Saver(
                 fn.domain.start?.toString() ?: "",
                 fn.domain.end?.toString() ?: "",
                 fn.expr,
+                // 末尾追加字段：老快照只有前 7 段，恢复时自动当成「不由点决定」
+                fn.link?.encode() ?: "",
             ).joinToString(SEP)
         }
     },
     restore = { saved ->
         saved.mapNotNull { raw ->
-            val parts = raw.split(SEP, limit = 7)
+            val parts = raw.split(SEP, limit = 8)
             if (parts.size < 7) return@mapNotNull null
             PlotFn(
                 id = parts[0].toIntOrNull() ?: return@mapNotNull null,
@@ -320,6 +329,7 @@ internal val FnListSaver: Saver<List<PlotFn>, List<String>> = Saver(
                     end = parts[5].takeIf { it.isNotBlank() }?.toDoubleOrNull(),
                 ),
                 expr = parts[6],
+                link = parts.getOrNull(7)?.takeIf { it.isNotBlank() }?.let(::decodeFnLink),
             )
         }
     },

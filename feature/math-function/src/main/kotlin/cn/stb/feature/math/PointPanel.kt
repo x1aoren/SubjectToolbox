@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,6 +39,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -74,6 +76,7 @@ internal data class PointCurve(val fn: PlotFn, val label: String)
  * 与编辑面板同处一个位置，由顶部子页签切换。点列表只负责展示与操作，
  * 点的增删、吸附、解析都在 [MathScreen] 与 [PlotPoints] 里完成。
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PointPanel(
     tool: PointTool,
@@ -83,12 +86,21 @@ internal fun PointPanel(
     curves: List<PointCurve>,
     curveLabels: Map<Int, String>,
     selectedId: Int,
-    playingId: Int,
+    playingIds: Set<Int>,
     coordinateSpan: Double,
     params: Map<String, Double>,
     yMin: Double,
     yMax: Double,
     hint: String?,
+    /** 已连好的折线（模型）与解析结果（坐标），两者一一对应。 */
+    segments: List<GraphSegment>,
+    resolvedSegments: List<ResolvedSegment>,
+    selectedSegmentId: Int,
+    linkingIds: List<Int>,
+    /** 全部函数，用来在「由点定函数」里显示已有的跟随关系。 */
+    functions: List<PlotFn>,
+    /** 跟随型函数画不出来的原因，键是函数 id。 */
+    linkProblems: Map<Int, LinkedCurve>,
     onSelect: (Int) -> Unit,
     onToggleVisible: (Int) -> Unit,
     onDelete: (Int) -> Unit,
@@ -97,13 +109,31 @@ internal fun PointPanel(
     onToggleTangent: (Int) -> Unit,
     onTogglePlay: (Int) -> Unit,
     onPrecisePoint: (Int, Double, Double) -> Unit,
+    onSelectSegment: (Int) -> Unit,
+    onDeleteSegment: (Int) -> Unit,
+    onUndoLinkPoint: () -> Unit,
+    onFinishLinking: () -> Unit,
+    onCreateLinked: (LinkKind, List<Int>) -> Unit,
+    onUnlink: (Int) -> Unit,
+    onShowFunction: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var rangePointId by rememberSaveable { mutableIntStateOf(0) }
     var preciseOpen by rememberSaveable { mutableStateOf(false) }
+    // 「由点定函数」里勾选的点，按勾选顺序给系数用
+    var pickedIds by rememberSaveable { mutableStateOf(listOf<Int>()) }
+    var linkKindName by rememberSaveable { mutableStateOf(LinkKind.LINE.name) }
+    var linkError by remember { mutableStateOf<String?>(null) }
 
     val resolvedById = remember(resolved) { resolved.associateBy { it.id } }
     val functionsById = remember(curves) { curves.associate { it.fn.id to it.fn } }
+    val linkKind = runCatching { LinkKind.valueOf(linkKindName) }.getOrDefault(LinkKind.LINE)
+
+    // 点被删掉后，勾选里的僵尸 id 一并清掉
+    LaunchedEffect(points) {
+        val alive = pickedIds.filter { id -> points.any { it.id == id } }
+        if (alive != pickedIds) pickedIds = alive
+    }
 
     Column(
         modifier = modifier
@@ -149,6 +179,54 @@ internal fun PointPanel(
                 selected = tool == PointTool.INTERSECTION,
                 onClick = { onToolChange(PointTool.INTERSECTION) },
             )
+            ToolChip(
+                tool = PointTool.SEGMENT,
+                label = "连线",
+                description = "依次点已有点把它们连成折线，点同一个点或空白处结束",
+                selected = tool == PointTool.SEGMENT,
+                onClick = { onToolChange(PointTool.SEGMENT) },
+            )
+        }
+
+        // 连线进行中：把「还差几步」说清楚，并给一个撤销
+        if (linkingIds.isNotEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = "已选 ${linkingIds.size} 个点" + when {
+                            linkingIds.size == 1 -> "，再点一个点"
+                            else -> "，继续点或点空白处结束"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
+                        onClick = onUndoLinkPoint,
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                        modifier = Modifier.height(24.dp),
+                    ) {
+                        Text("撤销", style = MaterialTheme.typography.labelSmall)
+                    }
+                    if (linkingIds.size >= 2) {
+                        TextButton(
+                            onClick = onFinishLinking,
+                            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                            modifier = Modifier.height(24.dp),
+                        ) {
+                            Text("结束", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
         }
 
         if (hint != null) {
@@ -168,6 +246,12 @@ internal fun PointPanel(
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = if (segments.isEmpty()) "" else "线条 ${segments.size}/$MAX_SEGMENTS",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         Spacer(Modifier.height(4.dp))
@@ -180,7 +264,8 @@ internal fun PointPanel(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Text(
-                    text = "选「描点」，点一下图像就能加点；靠近交点、曲线或网格刻度会自动吸附上去。",
+                    text = "选「描点」，点一下图像就能加点；靠近交点、曲线或网格刻度会自动吸附上去。" +
+                        "有两个点之后，用「连线」把它们连起来，或用「由点定函数」让它变成一条直线。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(14.dp),
@@ -196,8 +281,11 @@ internal fun PointPanel(
                         curveLabels = curveLabels,
                         coordinateSpan = coordinateSpan,
                         selected = point.id == selectedId,
+                        playing = point.id in playingIds,
+                        linking = point.id in linkingIds,
                         onSelect = { onSelect(point.id) },
                         onToggleVisible = { onToggleVisible(point.id) },
+                        onTogglePlay = { onTogglePlay(point.id) },
                         onDelete = { onDelete(point.id) },
                     )
                     if (point.id == selectedId) {
@@ -205,7 +293,7 @@ internal fun PointPanel(
                             point = point,
                             item = item,
                             curve = functionsById[point.curveId],
-                            playing = point.id == playingId,
+                            playing = point.id in playingIds,
                             onSlider = { value -> onSlider(point.id, value) },
                             onOpenRange = { rangePointId = point.id },
                             onToggleTangent = { onToggleTangent(point.id) },
@@ -216,18 +304,207 @@ internal fun PointPanel(
             }
         }
 
-        Spacer(Modifier.height(10.dp))
-
-        OutlinedButton(
-            onClick = { preciseOpen = true },
-            enabled = curves.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth().height(34.dp),
-            shape = RoundedCornerShape(10.dp),
-        ) {
-            Text("精确取点", style = MaterialTheme.typography.labelLarge)
+        if (segments.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "连线段",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(4.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                segments.forEach { segment ->
+                    val resolvedSegment = resolvedSegments.firstOrNull { it.id == segment.id }
+                    SegmentRow(
+                        segment = segment,
+                        resolvedSegment = resolvedSegment,
+                        pointLabels = segment.pointIds.map { id ->
+                            points.firstOrNull { it.id == id }?.label ?: "?"
+                        },
+                        selected = segment.id == selectedSegmentId,
+                        onSelect = { onSelectSegment(segment.id) },
+                        onDelete = { onDeleteSegment(segment.id) },
+                    )
+                }
+            }
         }
 
-        Spacer(Modifier.height(10.dp))
+        // 由点定函数只在「连线」工具下出现：它和连线是同一件事的两种用法（连成线 / 连成曲线），
+        // 摆在其他工具下只会占地方，学生也不会在这里找它
+        if (tool == PointTool.SEGMENT) {
+            Spacer(Modifier.height(10.dp))
+            Text(
+                text = "由点定函数",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = "选好点再生成：两点定一条直线，三点定一条抛物线。之后拖动这些点，曲线和表达式都跟着变。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                LinkKind.entries.forEach { kind ->
+                    FilterChip(
+                        selected = kind == linkKind,
+                        onClick = {
+                            linkKindName = kind.name
+                            linkError = null
+                        },
+                        label = { Text(kind.label, style = MaterialTheme.typography.labelMedium) },
+                    )
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                points.forEach { point ->
+                    val order = pickedIds.indexOf(point.id)
+                    FilterChip(
+                        selected = order >= 0,
+                        onClick = {
+                            linkError = null
+                            pickedIds = if (order >= 0) {
+                                pickedIds - point.id
+                            } else {
+                                // 超过这个类型需要的点数时，从最早选的那个挤出去
+                                val next = pickedIds + point.id
+                                if (next.size > linkKind.pointCount) next.drop(next.size - linkKind.pointCount) else next
+                            }
+                        },
+                        label = {
+                            Text(
+                                // 标上序号：抛物线的系数依赖点的顺序，看不到顺序就没法解释结果
+                                text = if (order >= 0) "${order + 1}·${point.label}" else point.label,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFamily = FontFamily.Monospace,
+                                ),
+                            )
+                        },
+                    )
+                }
+            }
+            if (linkError != null) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = linkError!!,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = {
+                        val picked = pickedIds.distinct()
+                        if (picked.size != linkKind.pointCount) {
+                            linkError = "「${linkKind.label}」需要${linkKind.requirement}，现在选了 ${picked.size} 个"
+                        } else {
+                            onCreateLinked(linkKind, picked)
+                            pickedIds = emptyList()
+                        }
+                    },
+                    enabled = points.size >= linkKind.pointCount,
+                    modifier = Modifier.weight(1f).height(34.dp),
+                    shape = RoundedCornerShape(10.dp),
+                ) {
+                    Text(
+                        text = "生成${linkKind.label}",
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+                OutlinedButton(
+                    onClick = { pickedIds = emptyList(); linkError = null },
+                    enabled = pickedIds.isNotEmpty(),
+                    modifier = Modifier.height(34.dp),
+                    shape = RoundedCornerShape(10.dp),
+                ) {
+                    Text("清空", style = MaterialTheme.typography.labelLarge)
+                }
+            }
+
+            // 已有的跟随关系：一眼看出哪条曲线被哪几个点拴着，也能就地解除
+            val linkedFns = functions.filter { it.link != null }
+            if (linkedFns.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    linkedFns.forEach { fn ->
+                        val index = functions.indexOfFirst { it.id == fn.id }
+                        val problem = linkProblems[fn.id]?.problem
+                        Surface(
+                            onClick = { onShowFunction(fn.id) },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(start = 8.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    Modifier
+                                        .size(9.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(fn.colorArgb)),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "${fnLabel(index, fn.mode).substringBefore("(")} · " +
+                                            (fn.link?.kind?.label ?: "") +
+                                            "（${fn.link?.pointIds?.size ?: 0} 点）",
+                                        style = MaterialTheme.typography.bodySmall.copy(
+                                            fontFamily = FontFamily.Monospace,
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    if (problem != null) {
+                                        Text(
+                                            text = problem,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.error,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                                TextButton(
+                                    onClick = { onUnlink(fn.id) },
+                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                                    modifier = Modifier.height(26.dp),
+                                ) {
+                                    Text("解除", style = MaterialTheme.typography.labelSmall)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 精确取点只在「描点」工具下出现：它是描点的精确版（输入 x 而不是点画布），
+        // 摆在拖动/交点/连线下都只是噪音
+        if (tool == PointTool.POINT) {
+            Spacer(Modifier.height(10.dp))
+
+            OutlinedButton(
+                onClick = { preciseOpen = true },
+                enabled = curves.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth().height(34.dp),
+                shape = RoundedCornerShape(10.dp),
+            ) {
+                Text("精确取点", style = MaterialTheme.typography.labelLarge)
+            }
+
+            Spacer(Modifier.height(10.dp))
+        }
     }
 
     val rangePoint = points.firstOrNull { it.id == rangePointId }
@@ -347,6 +624,99 @@ private fun ToolGlyph(tool: PointTool, modifier: Modifier = Modifier) {
                 drawCircle(surface, radius = 3.8.dp.toPx(), center = Offset(cx, cy))
                 drawCircle(color, radius = 2.2.dp.toPx(), center = Offset(cx, cy))
             }
+
+            PointTool.SEGMENT -> {
+                // 三个点连成折线：左下 → 右上 → 右下，末端点实心强调
+                val r = 2.1.dp.toPx()
+                val a = Offset(size.width * 0.16f, size.height * 0.82f)
+                val b = Offset(size.width * 0.5f, size.height * 0.24f)
+                val c = Offset(size.width * 0.86f, size.height * 0.78f)
+                drawLine(color, a, b, stroke, cap = StrokeCap.Round)
+                drawLine(color, b, c, stroke, cap = StrokeCap.Round)
+                drawCircle(surface, radius = r + 1.2.dp.toPx(), center = a)
+                drawCircle(surface, radius = r + 1.2.dp.toPx(), center = b)
+                drawCircle(surface, radius = r + 1.2.dp.toPx(), center = c)
+                drawCircle(color, radius = r, center = a)
+                drawCircle(color, radius = r, center = b)
+                drawCircle(color, radius = r, center = c)
+            }
+        }
+    }
+}
+
+/**
+ * 一条连线：颜色点 + 端点标签 + 解析后的状态 + 删除。
+ *
+ * 点一下选中（画布上会加粗显示），这样能确认自己要删的是哪一条。
+ */
+@Composable
+private fun SegmentRow(
+    segment: GraphSegment,
+    resolvedSegment: ResolvedSegment?,
+    pointLabels: List<String>,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val label = pointLabels.joinToString("—")
+    val note = when {
+        !segment.visible -> "已隐藏"
+        resolvedSegment == null -> "端点不足"
+        !resolvedSegment.drawable -> "端点不足"
+        resolvedSegment.problem != null -> resolvedSegment.problem
+        else -> if (segment.closed) "闭合折线" else "${pointLabels.size} 个端点"
+    }
+    Surface(
+        onClick = onSelect,
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)
+        } else {
+            MaterialTheme.colorScheme.surface
+        },
+        border = BorderStroke(
+            1.dp,
+            if (selected) {
+                MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+            } else {
+                MaterialTheme.colorScheme.outlineVariant
+            },
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(start = 10.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label.ifBlank { "—" },
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = note,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (resolvedSegment?.drawable == true) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
+                Icon(
+                    Icons.Filled.Delete,
+                    contentDescription = "删除连线 $label",
+                    modifier = Modifier.size(15.dp),
+                    tint = color,
+                )
+            }
         }
     }
 }
@@ -359,8 +729,12 @@ private fun PointRow(
     curveLabels: Map<Int, String>,
     coordinateSpan: Double,
     selected: Boolean,
+    playing: Boolean,
+    /** 正在连的线是否已经把这个点选作端点。 */
+    linking: Boolean,
     onSelect: () -> Unit,
     onToggleVisible: () -> Unit,
+    onTogglePlay: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val color = item?.colorArgb?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
@@ -383,6 +757,7 @@ private fun PointRow(
         !point.visible -> " · 已隐藏"
         item?.visible == false -> " · 所属曲线已隐藏"
         !defined -> " · 未定义"
+        linking -> " · 已选为端点"
         else -> ""
     }
 
@@ -446,6 +821,17 @@ private fun PointRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            // 曲线上的点才有「沿曲线走」这件事：每一行都给开关，多个点可以同时演示
+            if (point.kind == PointKind.ON_CURVE) {
+                IconButton(onClick = onTogglePlay, modifier = Modifier.size(28.dp)) {
+                    PlayPauseGlyph(
+                        playing = playing,
+                        modifier = Modifier.semantics {
+                            contentDescription = if (playing) "暂停演示 ${point.label}" else "演示动点 ${point.label}"
+                        },
+                    )
+                }
             }
             IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
                 Icon(
@@ -614,7 +1000,7 @@ private fun sliderStepsOf(start: Double, end: Double, step: Double): Int {
  * Material 的基础图标集里没有 Pause，为它单独引整个扩展包太重，直接画两笔。
  */
 @Composable
-private fun PlayPauseGlyph(playing: Boolean, modifier: Modifier = Modifier) {
+internal fun PlayPauseGlyph(playing: Boolean, modifier: Modifier = Modifier) {
     val color = LocalContentColor.current
     Canvas(modifier = modifier.size(16.dp)) {
         if (playing) {

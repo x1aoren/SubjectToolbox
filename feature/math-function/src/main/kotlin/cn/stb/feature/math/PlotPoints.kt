@@ -22,8 +22,15 @@ import kotlin.math.sqrt
 
 internal enum class PointKind { FREE, ON_CURVE, INTERSECTION }
 
-/** 作图工具。拖动：平移画布、拖动已有点；描点：点击加点并吸附；交点：只吸附到两曲线交点。 */
-internal enum class PointTool { SELECT, POINT, INTERSECTION }
+/**
+ * 作图工具。
+ *
+ * 拖动：平移画布、拖动已有点；
+ * 描点：点击加点并吸附；
+ * 交点：只吸附到两曲线交点；
+ * 连线：依次点两个及以上的点，把它们连成折线（不吸附，也不必真的连成直线）。
+ */
+internal enum class PointTool { SELECT, POINT, INTERSECTION, SEGMENT }
 
 /** 一张图上最多标 26 个点，标签从 A 排到 Z。 */
 internal const val MAX_POINTS = 26

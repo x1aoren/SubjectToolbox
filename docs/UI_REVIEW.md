@@ -662,3 +662,58 @@ SideEffect {
 
 - `:app:assembleDebug` 通过，装到 `emulator-5554`；实测：管理员回复后展开出现输入框 → 输入并发送 → 服务端 3 条消息、状态回到「已补充，等管理员下次回复」→ 管理员再回复 → 刷新后输入框重新出现。
 - 截图：`.temp/feedback-collapsed.png`（收起）、`.temp/feedback-conversation.png`（完整对话）、`.temp/feedback-composer.png`（可补充输入框）。
+
+---
+
+## 14. 第七批实施记录（2026-12-13）· 作图连线与「由点定函数」
+
+作图页签从「只能描点、只能读数」升级成能构造：可以把点连成线段 / 折线，也可以让曲线反过来由点决定。
+
+| 文件 | 改动 |
+| --- | --- |
+| `feature/math-function/.../PointLink.kt`（新） | 由点定函数的全部纯逻辑：`LinkKind`（LINE 2 点 / PARABOLA 3 点）、`solveLineThrough`、`solveParabolaThrough`（Cramer + 范德蒙德行列式判退化）、`polynomialExpression`（系数 → 能被自家解析器读回的表达式）、`FnLink` 编解码、`resolveLinkedCurve` / `resolveLinkedFunctions`、**两趟解析** `resolvePointState` |
+| `feature/math-function/.../PlotSegments.kt`（新） | 连线模型与解析：`GraphSegment`（只存端点 id）、`ResolvedSegment`、`resolveSegments`、`SegmentListSaver`、`pruneSegments`；上限 16 条 / 每条 12 个顶点 |
+| `feature/math-function/.../PlotPoints.kt` | `PointTool` 增加 `SEGMENT` |
+| `feature/math-function/.../MathModel.kt` | `PlotFn.link: FnLink?`、`LegendItem.linkNote`；`FnListSaver` 扩到 8 段，老快照 7 段时 `link = null` |
+| `feature/math-function/.../MathPersistence.kt` | `MathSavedState.segments`、`KEY_SEGMENTS`；恢复时用 `pruneSegments` 清掉端点已不存在的连线 |
+| `feature/math-function/.../MathScreen.kt` | 新增 `segments` / `selectedSegmentId` / `linkingIds` 状态；把原来的 `resolvedPoints` 换成 `pointScene`（`resolvePointState`），派生 `liveFunctions` 与 `resolvedPoints`；`legend` / `activeCurves` / 采样 / 吸附 / 精确取点全部改用 `liveFunctions`；连线与跟随函数的一整套操作函数；`deletePoint` 连带修剪连线并解绑跟随函数（定格当下表达式）；函数列表改用 `liveFunctions` 显示实时表达式 |
+| `feature/math-function/.../PointPanel.kt` | 工具行第四个「连线」；连线中的提示条（已选 N 点 + 撤销 + 结束）；「连线段」区块；「由点定函数」区块（直线 / 抛物线、按勾选顺序标序号、生成、清空、已有跟随关系可解除） |
+| `feature/math-function/src/test/.../PointLinkTest.kt`（新，14 条） | 直线 / 抛物线求解、退化说明、表达式生成与回读、拖点重算、删点说明、跟随关系存取、两趟解析 |
+| `feature/math-function/src/test/.../PlotSegmentTest.kt`（新，8 条） | 端点解析、缺失端点、隐藏端点、`pruneSegments`、Saver 往返 |
+
+### 界面要点
+
+- 连线：点已有点按顺序接上去，正在连的那段画成同色虚线并在端点上套空心圈；点同一个点或点空白处收工；不足两个点不留痕也不报错（学生点了又反悔是常态）。
+- 连线列表一条一行：`A—B`、`A—B—C` + 「N 个端点」，选中加粗到 1.7 倍。
+- 由点定函数：勾选的点按顺序标 `1·A`、`2·B`、`3·C`，系数顺序与勾选顺序一致；生成后函数列表带「直线 / 抛物线」小标签。
+- 跟随型函数的编辑面板换成**只读卡片**：露出当前表达式、「过 A、B」、「看这些点」、「解除跟随，改为手动编辑」；不给输入框和键盘——表达式是算出来的，给键盘只会误导。
+- 画不出来的情形如实说明而不是画假曲线：两点 x 相同 → 「两点的 x 相同，连成的是竖直线」；三点几乎共线 → 「三点几乎在一条直线上，退化成直线」；点被删 → 「已被删除」。
+
+### 验证
+
+- `:feature:math-function:testDebugUnitTest` 166 条全绿（其中 `PointLinkTest` 14、`PlotSegmentTest` 8）；`:core:model:test` 全绿。
+- `:app:assembleDebug` 通过，装到 MuMu #2（`127.0.0.1:16448`，900×1600 @240dpi）。
+- 实测链路：
+  - 两点连线 → 画布出现 A—B；三点 → `A—B—C` 折线并自动选中。
+  - 两点生成直线：f2 = `0.027873*x+0.538325`；把 B 拖到别处后表达式重算、曲线跟着动。
+  - 三点生成抛物线：f3 = `0.165373*x^2-0.172412*x-6.399975`；拖 C 后 f4 = `-0.92584*x^2+1.149167*x+39.382444`，回代三点分别得 0.749 / 0.374 / 2.164，与 `A(7.11,0.74)`、`B(-5.90,0.37)`、`C(-5.75,2.15)` 一致。
+  - 删除 C 点：f4 定格在拖点后的新值（`0.165372*x^2-0.172411*x-6.399954`），并提示「已删除该点，f4 不再跟着点动，保留为普通函数」。
+  - 解除跟随：f2 的「直线」标签消失、输入框与键盘恢复可编辑，表达式定格在当时的值。
+  - 退出重进：曲线、两条连线（含折线）全部恢复；删掉折线中间的 B 后自动修剪为 A—C，只剩一个端点的线段一并去掉。
+
+### 本次踩到的坑
+
+- 抛物线 Cramer 的 `det` 必须取 `(x1−x2)(x1−x3)(x2−x3)`：换成 `(x2−x1)(x3−x1)(x3−x2)` 会让 a、b、c 全部反号，曲线开口反了（单测直接抓到 `expected:<1.0> but was:<-1.0>`）。
+- `polynomialExpression` 在系数为 ±1 且带 x 时不能补 `*`，否则拼出以 `*` 开头的 `*x^2`，解析器读不回来。
+- 函数列表一开始用的是 `functions`（模型里的旧表达式），拖点后列表与画布图例对不上；改成 `liveFunctions` 后一致。
+- 删点解绑时若直接 `fn.copy(link = null)`，曲线会在删点瞬间跳回上一次拖点之前的表达式；必须用 `liveFunctions` 里的当下值定格。
+
+### 14.1 后续调整（同日）
+
+- **面板按工具收窄**：`精确取点` 只在「描点」工具下出现（它是描点的精确版），`由点定函数` 只在「连线」工具下出现（它和连线是同一件事的两种用法）。其他工具下整块不渲染，后面内容顺次上移，原位置不留提示文字。
+- **连线进函数列表**：曲线行之后追加「线」行，格式与曲线行对齐（空心圆 / `线` / 端点串联 `A—B` / 定义域 / `点 A·B` / 删除）。
+  - 显示的「定义域」是连线在 x 轴上的**投影区间**（`PlotSegments.SegmentSpan`），写成与曲线一致的 `{a,b}`；竖直折线写成 `{a}`。折线连续经过区间里每个 x，所以这个包络确实就是它的定义域，比拆成分段函数更好理解。
+  - 计数分开报：`2/6 + 1 条线`，连线不占 6 条曲线的额度。
+  - 端点不足或不可见时在行内给警告图标，不显示空的定义域。
+  - 点「线」行会切到作图页签、选中这条线并切到连线工具（连线只能在画布上改）。
+- 新增单测 5 条（`PlotSegmentTest`）：投影区间、顺序无关、竖直退化、端点不足、数字去零。math 模块 171 条全绿。
