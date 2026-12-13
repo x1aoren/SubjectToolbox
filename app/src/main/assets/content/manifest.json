@@ -1,9 +1,9 @@
 {
   "schema": 2,
   "contentVersion": 17,
-  "versionName": "2026.12.12",
+  "versionName": "2026.12.13",
   "minAppVersionCode": 3,
-  "builtAt": "2026-12-12T23:10:04+08:00",
+  "builtAt": "2026-12-13T09:01:00+08:00",
   "notes": "内置内容基线，云端发布新版本后会被覆盖层替换",
   "datasets": [
     {
@@ -257,8 +257,8 @@
     {
       "id": "formula.standard",
       "path": "content/formula/formulas.json",
-      "bytes": 185387,
-      "sha256": "27dda088a7c9f23ac0288f3ddfd4726bb8625c0a20ea7f317c987858cb82573d",
+      "bytes": 200059,
+      "sha256": "1fa90d1e3f98726326016c97d2376410932cac1e36a3617f6b53814d4dd8a69a",
       "kind": "json",
       "version": 1
     },
