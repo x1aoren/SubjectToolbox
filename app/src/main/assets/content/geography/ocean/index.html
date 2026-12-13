@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>中国高中地理：双模式实时洋流地球</title>
+  <script>window.__stbNoLite = true;</script>
   <style>
     :root {
       color-scheme: dark;
@@ -201,7 +202,7 @@
       right: 14px;
       z-index: 12;
       width: min(420px, calc(100vw - 28px));
-      max-height: calc(100vh - 28px);
+      max-height: calc(100% - 28px);
       overflow: auto;
       padding: 10px;
       border: 1px solid var(--border);
@@ -486,7 +487,7 @@
         right: 10px;
         top: 64px;
         width: auto;
-        max-height: calc(100vh - 78px);
+        max-height: calc(100% - 78px);
       }
 
       #hudToggle {
@@ -907,13 +908,13 @@
       camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.05, 100);
       camera.position.set(0, 1.45, 3.25);
 
-      renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: false });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+      renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.domElement.style.touchAction = "none";
       app.appendChild(renderer.domElement);
-      window.__stbRig = { r: renderer, cam: camera, scene: scene };
+
 
       controls = new OrbitControls(camera, renderer.domElement);
       controls.enableDamping = true;

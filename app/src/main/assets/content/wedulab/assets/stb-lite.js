@@ -29,6 +29,10 @@
 (function () {
   "use strict";
 
+  // 非 WeduLab 页面（例如洋流）在 <head> 里置 true：保留它自己的原始画质，
+  // 不套这套给第三方 3D 产物准备的降载逻辑。
+  if (window.__stbNoLite) return;
+
   /** 采样多久判定「这个网格是静止的」。太短会把动画开场当作静止。 */
   var STATIC_SAMPLE_MS = 1200;
   /** 单个网格太大就不参与合批：合并要展开成非索引数组，10 万三角形的膜会吃掉几十 MB。 */

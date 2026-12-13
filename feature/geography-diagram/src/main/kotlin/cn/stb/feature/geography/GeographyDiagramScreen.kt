@@ -124,6 +124,8 @@ private val GEOGRAPHY_DIAGRAMS = listOf(
         glyph = "洋",
         tag = "必修一",
         contentPath = "content/geography/ocean/index.html",
+        // 洋流页不是 WeduLab 产物：保留它自己的原始渲染精度，不套「流畅」降载
+        webgl = false,
         keywords = listOf(
             "洋流", "寒流", "暖流", "季风洋流", "表层洋流", "风海流", "补偿流",
             "密度流", "墨西哥湾暖流", "北大西洋暖流", "秘鲁寒流", "西风漂流",

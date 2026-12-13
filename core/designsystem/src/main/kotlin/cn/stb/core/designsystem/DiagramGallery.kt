@@ -576,6 +576,8 @@ private fun injectedHead(quality: String): String {
 </script>
 <script>
 (function () {
+  // 洋流等非 WeduLab 页面保留自己的原始画质，不进入降载 / 动态分辨率逻辑。
+  if (window.__stbNoLite) return;
   // 页面的渲染器 / 场景 / composer 由 patch_wedulab.py 挂在 window.__stbRig 上。
   // 拿不到就什么都不做——地球运动等页面本来就不重，让它按原样跑。
   var B = window.$BRIDGE_NAME;

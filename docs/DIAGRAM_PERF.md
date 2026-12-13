@@ -127,6 +127,7 @@ node tools/perf/cdp.mjs --file <一段返回字符串的 JS>
 
 洋流页不是 WeduLab 的产物，而是从 <https://xfcy111.github.io/oceandata/> 抓取后离线内置：
 three.js 0.161、OrbitControls 与地球贴图都放进 `content/geography/ocean/`，删掉情境模式、
-联网 JSON、数据来源与顶部模式栏；页面在 renderer 创建后把 `window.__stbRig` 交给同一个
-`stb-lite.js`，所以「流畅 / 高清」、合批与动态分辨率对其他图完全一致。高清档下洋流页仍是
-本地贴图与教材洋流，不会发起网络请求。
+联网 JSON、数据来源与顶部模式栏。它不是第三方 3D 构建产物，不需要「流畅 / 高清」降载，
+因此页面在 `<head>` 里置 `window.__stbNoLite = true`，`stb-lite.js` 与动态分辨率脚本
+直接退出；renderer 保留原本的 `antialias`、`preserveDrawingBuffer` 与 2 倍像素比，
+地球贴图与文字都按原画质渲染。洋流页仍然完全离线，高清档下不会发起网络请求。
