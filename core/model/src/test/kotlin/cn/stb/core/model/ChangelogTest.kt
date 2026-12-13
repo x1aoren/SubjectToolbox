@@ -44,20 +44,20 @@ class ChangelogTest {
     @Test
     fun `内置日志按新到旧排列`() {
         assertEquals(
-            listOf("1.2.1", "1.2.0", "1.1.0", "1.0.0"),
+            listOf("1.3.0", "1.2.0", "1.1.0", "1.0.0"),
             Changelog.releases.map { it.versionName },
         )
         assertEquals(4, Changelog.releases.size)
 
         val current = Changelog.current()
-        assertEquals("1.2.1", current.versionName)
+        assertEquals("1.3.0", current.versionName)
         assertEquals(4, current.versionCode)
-        assertEquals("2026-12-07", current.date)
+        assertEquals("2026-12-13", current.date)
         assertEquals(
-            "交互示意图在平板上全面提速：换掉最贵的后处理链、按真实帧时自动降分辨率，六张图不再卡顿与黑屏。",
+            "新增背单词；公式大全补上生物与地理两科；交互示意图在平板上全面提速。",
             current.headline,
         )
-        assertEquals("1.2.1", Changelog.currentVersionName())
+        assertEquals("1.3.0", Changelog.currentVersionName())
 
         val oldest = Changelog.releases.last()
         assertEquals("1.0.0", oldest.versionName)
@@ -66,8 +66,46 @@ class ChangelogTest {
     }
 
     @Test
-    fun `1_2_1 覆盖平板渲染路径与画质开关`() {
-        val changes = Changelog.releases.first { it.versionName == "1.2.1" }.changes
+    fun `1_3_0 覆盖背单词与词典联动`() {
+        val changes = Changelog.releases.first { it.versionName == "1.3.0" }.changes
+        assertTrue(
+            "应说明内置人教版词表与按单元选范围",
+            changes.any { it.kind == ChangeKind.NEW && it.text.contains("背单词") && it.text.contains("2525") },
+        )
+        assertTrue(
+            "应说明三种练习方式",
+            changes.any { it.kind == ChangeKind.NEW && it.text.contains("翻卡") && it.text.contains("拼写") },
+        )
+        assertTrue(
+            "应说明跨天复习",
+            changes.any { it.kind == ChangeKind.NEW && it.text.contains("跨天复习") },
+        )
+        assertTrue(
+            "应说明词典的加入背诵计划",
+            changes.any { it.kind == ChangeKind.NEW && it.text.contains("加入背诵计划") },
+        )
+        assertTrue(
+            "应说明进度只存本机",
+            changes.any { it.text.contains("只存在本机") },
+        )
+        assertTrue(
+            "应说明公式大全新增生物与地理两科",
+            changes.any {
+                it.kind == ChangeKind.NEW && it.text.contains("生物与地理") && it.text.contains("386")
+            },
+        )
+        assertTrue(
+            "应说明变量名按公式排版",
+            changes.any {
+                it.kind == ChangeKind.IMPROVE && it.text.contains("变量说明") && it.text.contains("公式排版")
+            },
+        )
+        assertTrue(changes.all { it.text.isNotBlank() })
+    }
+
+    @Test
+    fun `1_3_0 覆盖平板渲染路径与画质开关`() {
+        val changes = Changelog.releases.first { it.versionName == "1.3.0" }.changes
         assertEquals(
             setOf(ChangeKind.NEW, ChangeKind.IMPROVE, ChangeKind.FIX),
             changes.map { it.kind }.toSet(),
@@ -92,8 +130,8 @@ class ChangelogTest {
     }
 
     @Test
-    fun `1_2_1 记录函数编辑器的字母连乘`() {
-        val changes = Changelog.releases.first { it.versionName == "1.2.1" }.changes
+    fun `1_3_0 记录函数编辑器的字母连乘`() {
+        val changes = Changelog.releases.first { it.versionName == "1.3.0" }.changes
         assertTrue(
             "应说明字母连写等于相乘，并给出 2ab 这个例子",
             changes.any { it.kind == ChangeKind.IMPROVE && it.text.contains("连乘") && it.text.contains("2ab") },
@@ -102,7 +140,7 @@ class ChangelogTest {
 
     @Test
     fun `上一版版本号用于没有记录时的升级提示`() {
-        assertEquals("1.2.0", Changelog.previousVersionName("1.2.1"))
+        assertEquals("1.2.0", Changelog.previousVersionName("1.3.0"))
         assertEquals("1.1.0", Changelog.previousVersionName("1.2.0"))
         assertEquals("1.0.0", Changelog.previousVersionName("1.1.0"))
         assertNull("最老的版本没有更早的版本", Changelog.previousVersionName("1.0.0"))
@@ -112,19 +150,19 @@ class ChangelogTest {
 
     @Test
     fun `升级提示只包含比旧版本新的版本`() {
-        // 1.0.0 → 1.2.1：1.1.0 之后的三版都要提示
+        // 1.0.0 → 1.3.0：1.1.0 之后的三版都要提示
         val newer = Changelog.releasesNewerThan("1.0.0")
-        assertEquals(listOf("1.2.1", "1.2.0", "1.1.0"), newer.map { it.versionName })
+        assertEquals(listOf("1.3.0", "1.2.0", "1.1.0"), newer.map { it.versionName })
 
-        // 1.2.0 → 1.2.1：只提示这次
+        // 1.2.0 → 1.3.0：只提示这次
         val patch = Changelog.releasesNewerThan("1.2.0")
         assertEquals(1, patch.size)
-        assertEquals("1.2.1", patch.first().versionName)
+        assertEquals("1.3.0", patch.first().versionName)
 
         // 同版本、更高版本、以及补齐 0 的等价写法：都没有新内容
-        assertTrue(Changelog.releasesNewerThan("1.2.1").isEmpty())
-        assertTrue(Changelog.releasesNewerThan("v1.2.1").isEmpty())
-        assertTrue(Changelog.releasesNewerThan("1.2.2").isEmpty())
+        assertTrue(Changelog.releasesNewerThan("1.3.0").isEmpty())
+        assertTrue(Changelog.releasesNewerThan("v1.3.0").isEmpty())
+        assertTrue(Changelog.releasesNewerThan("1.3.1").isEmpty())
         assertEquals(3, Changelog.releasesNewerThan("1.0.0.0").size)
 
         // 跨版本升级不遗漏中间版本
@@ -140,8 +178,8 @@ class ChangelogTest {
     }
 
     @Test
-    fun `1_2_1 覆盖交互示意图的性能与稳定性修复`() {
-        val changes = Changelog.releases.first { it.versionName == "1.2.1" }.changes
+    fun `1_3_0 覆盖交互示意图的性能与稳定性修复`() {
+        val changes = Changelog.releases.first { it.versionName == "1.3.0" }.changes
         assertEquals(
             setOf(ChangeKind.NEW, ChangeKind.IMPROVE, ChangeKind.FIX),
             changes.map { it.kind }.toSet(),

@@ -43,7 +43,7 @@ android {
         minSdk = 26
         targetSdk = 34
         versionCode = 4
-        versionName = "1.2.1"
+        versionName = "1.3.0"
         buildConfigField("String", "STB_API_KEY", "\"$apiKey\"")
         // 是否跳过 HTTPS 证书校验（临时 IP 直连用），见上方 allowInsecureTls
         buildConfigField("boolean", "STB_ALLOW_INSECURE_TLS", allowInsecureTls.toString())
@@ -117,6 +117,7 @@ dependencies {
     implementation(project(":feature:math-function"))
     implementation(project(":feature:english-dictionary"))
     implementation(project(":feature:english-grammar"))
+    implementation(project(":feature:english-vocab"))
     implementation(project(":feature:chemistry-equation"))
     implementation(project(":feature:biology-diagram"))
     implementation(project(":feature:geography-diagram"))
