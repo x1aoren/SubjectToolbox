@@ -99,6 +99,10 @@ object Changelog {
                 ),
                 ChangeItem(
                     ChangeKind.NEW,
+                    "公式大全可以按需隐藏学科：顶栏齿轮里关掉暂时不看的学科，左侧分类和搜索都不再出现它，顶栏的条数与知识点数跟着变；设置只存在本机，随时可以再打开。",
+                ),
+                ChangeItem(
+                    ChangeKind.NEW,
                     "意见反馈改成对话式：原始描述单独一块，管理员在左、自己在右，系统提示居中。管理员公开回复后才出现「补充说明」输入框，一轮只补充一次，发出即收口；还没放开时按情况显示「等回复 / 已补充 / 已合并」的锁定提示。",
                 ),
                 ChangeItem(
@@ -108,6 +112,10 @@ object Changelog {
                 ChangeItem(
                     ChangeKind.IMPROVE,
                     "公式大全的变量说明里出现带上下标、希腊字母或分式的符号（如 C_{n}、\\rho、v_{0}）时按公式排版，不再显示成一行原始代码；普通字母仍保持原来的文字观感。",
+                ),
+                ChangeItem(
+                    ChangeKind.IMPROVE,
+                    "公式大全左栏的展开 / 收起改成滑动加淡入淡出，箭头跟着转过去，收起后列表铺满整屏。",
                 ),
                 ChangeItem(
                     ChangeKind.IMPROVE,

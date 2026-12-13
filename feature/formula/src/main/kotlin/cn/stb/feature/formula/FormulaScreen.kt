@@ -1,5 +1,6 @@
 package cn.stb.feature.formula
 
+import android.content.Context
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -10,7 +11,12 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -33,6 +39,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -40,6 +48,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -56,6 +65,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
@@ -109,6 +119,26 @@ private val subjectAccents = mapOf(
     "地理" to 0xFF9A6A22,
 )
 
+/**
+ * 隐藏哪些学科是「这台设备上的显示偏好」，不跟着云端走，也不进学习统计，
+ * 所以直接放本机 SharedPreferences，不往 Settings 里加字段。
+ */
+private const val FORMULA_PREFS = "formula_prefs"
+private const val KEY_HIDDEN_SUBJECTS = "hidden_subjects"
+
+private fun loadHiddenSubjects(context: Context): Set<String> =
+    context.getSharedPreferences(FORMULA_PREFS, Context.MODE_PRIVATE)
+        .getStringSet(KEY_HIDDEN_SUBJECTS, emptySet())
+        ?.toSet()
+        .orEmpty()
+
+private fun saveHiddenSubjects(context: Context, hidden: Set<String>) {
+    context.getSharedPreferences(FORMULA_PREFS, Context.MODE_PRIVATE)
+        .edit()
+        .putStringSet(KEY_HIDDEN_SUBJECTS, hidden)
+        .apply()
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FormulaScreen(onBack: () -> Unit) {
@@ -118,8 +148,20 @@ fun FormulaScreen(onBack: () -> Unit) {
     val orderJson = remember { repository.chapterOrderJson() }
     val fullNav = remember { repository.nav() }
 
-    val total = remember(fullNav) { fullNav.sumOf { it.count } }
-    val topicTotal = remember(fullNav) { fullNav.sumOf { subject -> subject.chapters.sumOf { it.topics.size } } }
+    var hiddenSubjects by remember { mutableStateOf(loadHiddenSubjects(context)) }
+    var settingsOpen by remember { mutableStateOf(false) }
+    // 至少留一个学科可见：全都隐藏时退回完整列表，免得进到一个空页面
+    val visibleSubjects = remember(hiddenSubjects) {
+        formulaSubjects.filter { it !in hiddenSubjects }.ifEmpty { formulaSubjects }
+    }
+
+    val visibleNav = remember(fullNav, visibleSubjects) {
+        fullNav.filter { it.subject in visibleSubjects }
+    }
+    val total = remember(visibleNav) { visibleNav.sumOf { it.count } }
+    val topicTotal = remember(visibleNav) {
+        visibleNav.sumOf { entry -> entry.chapters.sumOf { board -> board.topics.size } }
+    }
 
     var query by rememberSaveable { mutableStateOf("") }
     var subject by rememberSaveable { mutableStateOf(formulaSubjects.first()) }
@@ -132,13 +174,27 @@ fun FormulaScreen(onBack: () -> Unit) {
     var narrowListed by rememberSaveable { mutableStateOf(false) }
 
     val searching = query.isNotBlank()
-    // 有搜索词时导航树跟着结果一起收窄；没搜索就复用已建好的完整目录，别白重建一遍
-    val nav = remember(query) { if (query.isBlank()) fullNav else repository.nav(query) }
+    // 有搜索词时导航树跟着结果一起收窄；没搜索就复用已建好的完整目录，别白重建一遍。
+    // 隐藏的学科在搜索里也一并排除，否则会出现「搜到 N 条、点进去却看不到」。
+    val nav = remember(query, visibleSubjects) {
+        (if (query.isBlank()) fullNav else repository.nav(query))
+            .filter { it.subject in visibleSubjects }
+    }
     val currentNav = nav.firstOrNull { it.subject == subject }
     val otherSubjectHits = if (searching) {
         nav.filter { it.subject != subject }.sumOf { it.count }
     } else {
         0
+    }
+
+    // 当前学科被隐藏时，自动切到第一个可见学科
+    LaunchedEffect(visibleSubjects, subject) {
+        if (visibleSubjects.isNotEmpty() && subject !in visibleSubjects) {
+            subject = visibleSubjects.first()
+            chapter = ""
+            topic = ""
+            expandedChapter = ""
+        }
     }
 
     val select: (String, String) -> Unit = { nextChapter, nextTopic ->
@@ -181,16 +237,21 @@ fun FormulaScreen(onBack: () -> Unit) {
                     },
                     actions = {
                         if (wide) {
+                            // 箭头自身转 180°，和左栏的展开/收起动画同步，不再硬换图标
+                            val chevronRotation by animateFloatAsState(
+                                targetValue = if (indexCollapsed) 180f else 0f,
+                                label = "index-chevron",
+                            )
                             IconButton(onClick = { indexCollapsed = !indexCollapsed }) {
                                 Icon(
-                                    imageVector = if (indexCollapsed) {
-                                        Icons.AutoMirrored.Filled.KeyboardArrowRight
-                                    } else {
-                                        Icons.AutoMirrored.Filled.KeyboardArrowLeft
-                                    },
+                                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                                     contentDescription = if (indexCollapsed) "展开分类" else "收起分类",
+                                    modifier = Modifier.rotate(chevronRotation),
                                 )
                             }
+                        }
+                        IconButton(onClick = { settingsOpen = true }) {
+                            Icon(Icons.Filled.Settings, contentDescription = "公式设置")
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -200,38 +261,46 @@ fun FormulaScreen(onBack: () -> Unit) {
             },
         ) { padding ->
             Row(modifier = Modifier.fillMaxSize().padding(padding)) {
-                if (wide && !indexCollapsed) {
-                    FormulaIndex(
-                        subject = subject,
-                        current = currentNav,
-                        searching = searching,
-                        otherSubjectHits = otherSubjectHits,
-                        chapter = chapter,
-                        topic = topic,
-                        expandedChapter = expandedChapter,
-                        onSubjectChange = onSubjectChange,
-                        onAll = {
-                            expandedChapter = ""
-                            select("", "")
-                        },
-                        onChapter = { name ->
-                            if (searching) {
-                                select(name, "")
-                            } else if (expandedChapter == name) {
+                AnimatedVisibility(
+                    visible = wide && !indexCollapsed,
+                    enter = fadeIn() + expandHorizontally(),
+                    exit = fadeOut() + shrinkHorizontally(),
+                ) {
+                    Row(modifier = Modifier.fillMaxHeight().clipToBounds()) {
+                        FormulaIndex(
+                            subject = subject,
+                            subjects = visibleSubjects,
+                            current = currentNav,
+                            searching = searching,
+                            otherSubjectHits = otherSubjectHits,
+                            chapter = chapter,
+                            topic = topic,
+                            expandedChapter = expandedChapter,
+                            onSubjectChange = onSubjectChange,
+                            onAll = {
                                 expandedChapter = ""
-                            } else {
-                                select(name, "")
-                            }
-                        },
-                        onTopic = { name, knowledge -> select(name, knowledge) },
-                        modifier = Modifier.width(300.dp).fillMaxHeight(),
-                    )
-                    VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                select("", "")
+                            },
+                            onChapter = { name ->
+                                if (searching) {
+                                    select(name, "")
+                                } else if (expandedChapter == name) {
+                                    expandedChapter = ""
+                                } else {
+                                    select(name, "")
+                                }
+                            },
+                            onTopic = { name, knowledge -> select(name, knowledge) },
+                            modifier = Modifier.width(300.dp).fillMaxHeight(),
+                        )
+                        VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    }
                 }
 
                 if (!wide && !narrowListed) {
                     FormulaIndex(
                         subject = subject,
+                        subjects = visibleSubjects,
                         current = currentNav,
                         searching = searching,
                         otherSubjectHits = otherSubjectHits,
@@ -286,7 +355,64 @@ fun FormulaScreen(onBack: () -> Unit) {
                 }
             }
         }
+
+        // 学科显示设置：勾掉即隐藏，写本机 SharedPreferences，下次打开仍然生效
+        if (settingsOpen) {
+            SubjectVisibilityDialog(
+                hidden = hiddenSubjects,
+                onToggle = { name, shown ->
+                    hiddenSubjects = if (shown) hiddenSubjects - name else hiddenSubjects + name
+                    saveHiddenSubjects(context, hiddenSubjects)
+                },
+                onDismiss = { settingsOpen = false },
+            )
+        }
     }
+}
+
+/**
+ * 「显示哪些学科」对话框。
+ *
+ * 不允许把最后一个学科也关掉：至少留一个，否则左栏会空成一片、用户还得再找回来。
+ */
+@Composable
+private fun SubjectVisibilityDialog(
+    hidden: Set<String>,
+    onToggle: (name: String, shown: Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val visibleCount = formulaSubjects.count { it !in hidden }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("显示哪些学科") },
+        text = {
+            Column {
+                Text(
+                    text = "关掉的学科不会出现在左侧分类里，也不参与搜索；随时可以再打开。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(10.dp))
+                formulaSubjects.forEach { name ->
+                    val shown = name !in hidden
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(text = name, modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = shown,
+                            enabled = shown || visibleCount > 1,
+                            onCheckedChange = { next -> onToggle(name, next) },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("完成") }
+        },
+    )
 }
 
 /**
@@ -298,6 +424,7 @@ fun FormulaScreen(onBack: () -> Unit) {
 @Composable
 private fun FormulaIndex(
     subject: String,
+    subjects: List<String>,
     current: FormulaSubjectNav?,
     searching: Boolean,
     otherSubjectHits: Int,
@@ -315,7 +442,7 @@ private fun FormulaIndex(
 
     Column(modifier = modifier) {
         SubjectSwitch(
-            subjects = formulaSubjects,
+            subjects = subjects,
             selected = subject,
             onSelect = onSubjectChange,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
