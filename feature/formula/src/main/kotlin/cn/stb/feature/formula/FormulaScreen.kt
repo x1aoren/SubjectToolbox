@@ -87,7 +87,7 @@ class FormulaToolProvider : ToolProvider {
         id = ToolId("other.formula"),
         subjectId = SubjectId("other"),
         title = "公式大全",
-        summary = "初高中数理化 · 按知识点查找 · 变量说明",
+        summary = "数理化生与地理 · 按知识点查找 · 变量说明",
         glyph = "公",
         icon = ToolIcon.SIGMA,
         keywords = listOf("公式", "数学", "物理", "化学", "初中", "高中", "速查", "定理", "知识点"),
@@ -99,12 +99,14 @@ class FormulaToolProvider : ToolProvider {
     }
 }
 
-private val formulaSubjects = listOf("数学", "物理", "化学")
+private val formulaSubjects = listOf("数学", "物理", "化学", "生物", "地理")
 
 private val subjectAccents = mapOf(
     "数学" to 0xFF34558B,
     "物理" to 0xFF1F6F78,
     "化学" to 0xFF6B4A8F,
+    "生物" to 0xFF3D7A46,
+    "地理" to 0xFF9A6A22,
 )
 
 @OptIn(ExperimentalMaterial3Api::class)

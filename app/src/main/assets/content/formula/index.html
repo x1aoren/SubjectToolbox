@@ -292,7 +292,18 @@
     block.appendChild(el("div", "block-title", "变量说明"));
     var grid = el("div", "vars");
     f.vars.forEach(function (v) {
-      grid.appendChild(el("div", "var-name", v.n));
+      var nameNode = el("div", "var-name");
+      // 符号是 LaTeX（含 \, _ ^ { }）时按公式渲染；纯符号（a、ρ）仍走文本，保持原有观感
+      if (v.n && /[\\_^{}]/.test(v.n)) {
+        try {
+          katex.render(v.n, nameNode, { throwOnError: true, strict: "ignore" });
+        } catch (error) {
+          nameNode.textContent = v.n;
+        }
+      } else {
+        nameNode.textContent = v.n;
+      }
+      grid.appendChild(nameNode);
       var desc = el("div", "var-desc", v.d || "");
       if (v.u) desc.appendChild(el("span", "var-unit", "（" + v.u + "）"));
       grid.appendChild(desc);
