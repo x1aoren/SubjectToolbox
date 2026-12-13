@@ -5,10 +5,12 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.BaselineShift
 import cn.stb.core.model.niceStep
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.PI
 
 class ExpressionTest {
 
@@ -25,6 +27,47 @@ class ExpressionTest {
     @Test
     fun `隐式乘号 - 3(x+1)`() {
         assertEquals(9.0, evalAt("3(x+1)", 2.0), 1e-9)
+    }
+
+    @Test
+    fun `隐式乘号 - 字母连乘 2ab`() {
+        assertEquals(12.0, evalAt("2ab", 1.0, mapOf("a" to 2.0, "b" to 3.0)), 1e-9)
+        // 2ab 是 2·a·b，不是「2 乘一个叫 ab 的参数」
+        assertEquals(listOf("a", "b"), parseExpression("2ab").variables())
+    }
+
+    @Test
+    fun `隐式乘号 - 字母连乘幂优先`() {
+        // 2a^2 是 2·(a^2)，不是 (2a)^2
+        assertEquals(18.0, evalAt("2a^2", 0.0, mapOf("a" to 3.0)), 1e-9)
+    }
+
+    @Test
+    fun `隐式乘号 - 常数、函数与字母之间都能连写`() {
+        assertEquals(2 * PI, evalAt("2πr", 1.0, mapOf("r" to 1.0)), 1e-9)
+        assertEquals(2.0, evalAt("2sin(pi/2)", 0.0), 1e-9)
+        // x·sin(x)：x 不会被并进函数名
+        assertEquals(PI / 2, evalAt("xsin(x)", PI / 2), 1e-9)
+    }
+
+    @Test
+    fun `函数名漏写括号给出提示`() {
+        val error = runCatching { parseExpression("sinx") }.exceptionOrNull()
+        assertTrue("应当抛 ParseException，实际 $error", error is ParseException)
+        assertTrue(
+            "错误信息要提示写成 sin(x)：${error?.message}",
+            error?.message?.contains("sin(x)") == true,
+        )
+    }
+
+    @Test
+    fun `独立标识符判断认得连写的字母`() {
+        assertTrue(expressionContainsIdentifier("2ab", "a"))
+        assertTrue(expressionContainsIdentifier("2ab", "b"))
+        // 表达式打到一半（a*）也要认得出 a，自动滑块不能被误删
+        assertTrue(expressionContainsIdentifier("a*", "a"))
+        assertFalse(expressionContainsIdentifier("2ab", "ab"))
+        assertFalse(expressionContainsIdentifier("x^2+1", "a"))
     }
 
     @Test
@@ -232,6 +275,14 @@ class ExpressionTest {
         assertEquals(7, d.mapping.transformedToOriginal(2))
     }
 
+    @Test
+    fun `字母连写里的开方仍显示为根号`() {
+        // 解析器把 xsqrt(x) 读成 x·√x，显示层必须给出同样的理解
+        assertEquals("x√x", display("xsqrt(x)").text)
+        assertEquals("a√x", display("asqrt(x)").text)
+        assertEquals("x|x|", display("xabs(x)").text)
+    }
+
     /* ---------------- 显示层：绝对值 ---------------- */
 
     @Test
@@ -385,14 +436,20 @@ class ExpressionTest {
         assertEquals("sqrt(sqrt())", nested.text)
         assertEquals(10, nested.caret)
 
-        // 可见的右括号照常删掉：sin(x) 的括号、以及 asqrt(1) 这种不算根号的写法
+        // 可见的右括号照常删掉：sin(x) 的括号
         val visible = MathEdit.backspace("sin(x)", TextRange(6))
         assertEquals("sin(x", visible.text)
         assertEquals(5, visible.caret)
 
-        val notRadical = MathEdit.backspace("asqrt(1)", TextRange(8))
-        assertEquals("asqrt(1", notRadical.text)
-        assertEquals(7, notRadical.caret)
+        // 字母连写后的 sqrt 也是根号：asqrt(1) 读作 a·√1，退格先吃被开方数
+        val radicalAfterLetter = MathEdit.backspace("asqrt(1)", TextRange(8))
+        assertEquals("asqrt()", radicalAfterLetter.text)
+        assertEquals(6, radicalAfterLetter.caret)
+
+        // 被更长的名字吃掉时不是根号：absqrt(1) 里的 abs 先被切走，括号是可见的
+        val notRadical = MathEdit.backspace("absqrt(1)", TextRange(9))
+        assertEquals("absqrt(1", notRadical.text)
+        assertEquals(8, notRadical.caret)
     }
 
     @Test

@@ -111,7 +111,7 @@ internal fun ParamPanel(
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             ) {
                 Text(
-                    text = "表达式里输入 a、b、k 等字母会自动生成滑块，也可以手动添加。",
+                    text = "表达式里输入 a、b、k 等字母会自动生成滑块；字母连写表示相乘（2ab = 2×a×b），所以每个滑块只用一个字母。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(14.dp),

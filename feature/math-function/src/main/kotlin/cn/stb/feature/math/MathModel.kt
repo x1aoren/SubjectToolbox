@@ -161,13 +161,14 @@ internal const val MAX_CURVES = 6
 
 /**
  * 校验滑块变量名。返回 null 表示合法，否则返回给用户看的中文错误。
- * 名字会直接进表达式解析器，所以必须是纯字母、且不与 x/y/常数/函数名冲突。
+ * 名字会直接进表达式解析器，所以必须是**单个**字母、且不与 x/y/常数/函数名冲突：
+ * 解析器把字母连写当成相乘（2ab = 2×a×b），多字母的名字在表达式里永远对不上。
  */
 internal fun validateParamName(raw: String, existing: Collection<ParamDef>): String? {
     val name = raw.trim()
     return when {
         name.isEmpty() -> "请输入变量名"
-        name.length > 8 -> "变量名最多 8 个字母"
+        name.length > 1 -> "变量名只能是一个字母，字母连写会被当成相乘"
         !name.all { it.isLetter() } -> "变量名只能包含字母"
         name in RESERVED_PARAM_NAMES -> "x、y、π、e 和函数名不能用作滑块变量"
         existing.any { it.name == name } -> "已经有一条叫 $name 的滑块了"

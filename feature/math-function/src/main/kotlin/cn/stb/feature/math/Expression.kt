@@ -38,6 +38,32 @@ private sealed interface Token {
 /** 解析器认识的函数名。滑块变量名也会拿它做保留字检查，所以不能是 private。 */
 internal val FUNCTION_NAMES = setOf("sin", "cos", "tan", "ln", "lg", "log", "sqrt", "abs", "exp")
 
+/**
+ * 字母串的切分规则：函数名与常数优先（最长匹配），剩下的每个字母都是一个独立变量。
+ *
+ * 学生写 `2ab`、`πr`、`3xy` 时不该被逼着再按一次 ×，所以字母连写一律按相乘处理；
+ * 只有整段恰好是 `sin`、`log`、`pi` 这类名字时才保持整体。解析器与显示层共用这一条规则，
+ * 避免 `xsqrt(x)` 这种写法两边理解不一致。
+ */
+private val MULTI_CHAR_IDENTIFIERS: List<String> =
+    (FUNCTION_NAMES + "pi").sortedByDescending { it.length }
+
+internal fun splitIdentifierRun(run: String): List<String> {
+    val out = ArrayList<String>(run.length)
+    var i = 0
+    while (i < run.length) {
+        val named = MULTI_CHAR_IDENTIFIERS.firstOrNull { run.startsWith(it, i) }
+        if (named != null) {
+            out += named
+            i += named.length
+        } else {
+            out += run[i].toString()
+            i += 1
+        }
+    }
+    return out
+}
+
 private fun tokenize(input: String): List<Token> {
     val out = mutableListOf<Token>()
     var i = 0
@@ -58,7 +84,8 @@ private fun tokenize(input: String): List<Token> {
             c.isLetter() -> {
                 val start = i
                 while (i < input.length && input[i].isLetter()) i++
-                out += Token.Ident(input.substring(start, i))
+                // 字母连写：函数名 / 常数之外逐字母拆成相乘的变量（2ab 就是 2*a*b）
+                splitIdentifierRun(input.substring(start, i)).forEach { out += Token.Ident(it) }
             }
 
             c in "+-*/^" -> { out += Token.Op(c); i++ }
@@ -154,6 +181,10 @@ private class Parser(private val tokens: List<Token>) {
                     if (peek() !is Token.RParen) throw ParseException("括号没有闭合", pos)
                     pos++
                     Expr.Call(name, args)
+                } else if (name in FUNCTION_NAMES) {
+                    // 字母连写会把 sinx 拆成 sin、x；这时与其悄悄算出一个 NaN，
+                    // 不如直接告诉学生函数名后面要跟括号。
+                    throw ParseException("$name 是函数，后面要跟括号，例如 ${name}(x)", pos)
                 } else {
                     when (name) {
                         "pi", "π" -> Expr.Num(PI)
@@ -177,6 +208,47 @@ private class Parser(private val tokens: List<Token>) {
 }
 
 fun parseExpression(input: String): Expr = Parser(tokenize(input.replace(" ", ""))).parse()
+
+/**
+ * [index] 处的字母解析成的标识符，用来判断 `sqrt(`、`abs(` 是不是一个函数调用的开头。
+ * 必须和 [splitIdentifierRun] 用同一套规则：`xsqrt(x)` 解析成 x·√x，显示层也要画成 `x√x`。
+ */
+internal fun identifierAt(text: String, index: Int): String? {
+    if (index !in text.indices || !text[index].isLetter()) return null
+    var start = index
+    while (start > 0 && text[start - 1].isLetter()) start--
+    var end = index
+    while (end < text.length && text[end].isLetter()) end++
+
+    var offset = start
+    for (token in splitIdentifierRun(text.substring(start, end))) {
+        if (offset == index) return token
+        offset += token.length
+        if (offset > index) return null
+    }
+    return null
+}
+
+/**
+ * 表达式里是否还出现名为 [name] 的独立标识符。
+ *
+ * 不能拿整段文字做正则匹配：`2ab` 里的 a、b 前后都紧贴字母，按「前后不是字母」判会漏掉，
+ * 自动滑块就会被误删。这里按解析器的切分规则逐个字母串比对。
+ */
+internal fun expressionContainsIdentifier(text: String, name: String): Boolean {
+    if (name.isEmpty()) return false
+    var i = 0
+    while (i < text.length) {
+        if (!text[i].isLetter()) {
+            i++
+            continue
+        }
+        val start = i
+        while (i < text.length && text[i].isLetter()) i++
+        if (splitIdentifierRun(text.substring(start, i)).contains(name)) return true
+    }
+    return false
+}
 
 fun Expr.variables(): List<String> {
     val found = linkedSetOf<String>()

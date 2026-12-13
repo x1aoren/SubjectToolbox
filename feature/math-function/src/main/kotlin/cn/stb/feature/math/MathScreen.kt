@@ -314,7 +314,7 @@ fun MathScreen(onBack: () -> Unit) {
     }
     LaunchedEffect(freeVars, visibleExprs, dismissedVars, params.size) {
         val kept = params.filterNot { param ->
-            param.auto && visibleExprs.none { expr -> containsVariable(expr, param.name) }
+            param.auto && visibleExprs.none { expr -> expressionContainsIdentifier(expr, param.name) }
         }
         val missing = freeVars.filter { name ->
             kept.none { it.name == name } && name !in dismissedVars && validateParamName(name, kept) == null
@@ -1655,7 +1655,7 @@ private fun ExpressionField(
 @Composable
 private fun ErrorBar(message: String?, mode: FnMode) {
     val hint = when (mode) {
-        FnMode.EXPLICIT -> "按 √ 开方、^ 乘方，双击输入框可唤起系统键盘，点 f(x) 可切换为隐式方程"
+        FnMode.EXPLICIT -> "字母连写即相乘（2ab、πr），√ 开方、^ 乘方，双击输入框可唤起系统键盘"
         FnMode.IMPLICIT -> "隐式方程 F(x,y)=0，例如 x^2+y^2=25"
     }
     Row(
@@ -2514,10 +2514,4 @@ private fun DrawScope.drawPlot(
             }
         }
     }
-}
-
-/** 表达式文本里是否还有名为 [name] 的独立标识符，用来判断自动滑块对应的字母是否已经删掉。 */
-private fun containsVariable(expr: String, name: String): Boolean {    if (name.isEmpty()) return false
-    val pattern = Regex("(?<![\\p{L}\\p{N}_])${Regex.escape(name)}(?![\\p{L}\\p{N}_])")
-    return pattern.containsMatchIn(expr)
 }

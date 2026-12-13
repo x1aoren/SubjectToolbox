@@ -54,7 +54,7 @@ class ChangelogTest {
         assertEquals(4, current.versionCode)
         assertEquals("2026-12-07", current.date)
         assertEquals(
-            "交互示意图在平板上全面提速：换掉最贵的后处理链、按真实帧时自动降分辨率，六张图不再卡顿与黑屏，后台可直接管控每一张。",
+            "交互示意图在平板上全面提速：换掉最贵的后处理链、按真实帧时自动降分辨率，六张图不再卡顿与黑屏。",
             current.headline,
         )
         assertEquals("1.2.1", Changelog.currentVersionName())
@@ -89,6 +89,15 @@ class ChangelogTest {
             changes.any { it.text.contains("绘制次数") },
         )
         assertTrue(changes.all { it.text.isNotBlank() })
+    }
+
+    @Test
+    fun `1_2_1 记录函数编辑器的字母连乘`() {
+        val changes = Changelog.releases.first { it.versionName == "1.2.1" }.changes
+        assertTrue(
+            "应说明字母连写等于相乘，并给出 2ab 这个例子",
+            changes.any { it.kind == ChangeKind.IMPROVE && it.text.contains("连乘") && it.text.contains("2ab") },
+        )
     }
 
     @Test
@@ -155,8 +164,8 @@ class ChangelogTest {
             changes.any { it.kind == ChangeKind.FIX && it.text.contains("闪退") },
         )
         assertTrue(
-            "应说明六张图纳入后台管控",
-            changes.any { it.kind == ChangeKind.NEW && it.text.contains("后台管控") },
+            "应说明真机指标回传后台",
+            changes.any { it.kind == ChangeKind.IMPROVE && it.text.contains("报回后台") },
         )
         assertTrue(
             "应说明内容清单校正",

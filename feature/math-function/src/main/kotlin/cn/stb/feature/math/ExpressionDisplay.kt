@@ -184,11 +184,9 @@ internal fun isRadicalCloseParen(text: String, index: Int): Boolean {
             '(' -> {
                 depth -= 1
                 if (depth == 0) {
-                    // 和排版层一致：前面紧贴字母的 sqrt( 不算函数（如 asqrt(x)）
+                    // 和排版层一致：按解析器的字母切分规则，这里确实是一个 sqrt 调用
                     val start = i - 4
-                    return start >= 0 &&
-                        text.startsWith("sqrt(", start) &&
-                        (start == 0 || !text[start - 1].isLetter())
+                    return start >= 0 && identifierAt(text, start) == "sqrt"
                 }
             }
         }
@@ -312,18 +310,18 @@ private class MathDisplayBuilder(private val src: String) {
         }
     }
 
-    /** 「sqrt(」开头且前面的字符不是字母（避免把 `asqrt(x)` 里的 sqrt 当函数）。 */
+    /** 「sqrt(」开头，且按解析器的字母切分规则这里确实是一个函数调用（不是被更长的名字吃掉的 sqrt）。 */
     private fun isSqrtCall(index: Int, end: Int): Boolean {
         if (index + 5 > end) return false
         if (!src.startsWith("sqrt(", index)) return false
-        return index == 0 || !src[index - 1].isLetter()
+        return identifierAt(src, index) == "sqrt"
     }
 
-    /** 「abs(」开头且前面的字符不是字母（避免把 `xabs(x)` 当绝对值）。 */
+    /** 「abs(」开头，且按解析器的字母切分规则这里确实是一个函数调用。 */
     private fun isAbsCall(index: Int, end: Int): Boolean {
         if (index + 4 > end) return false
         if (!src.startsWith("abs(", index)) return false
-        return index == 0 || !src[index - 1].isLetter()
+        return identifierAt(src, index) == "abs"
     }
 
     /** 从开括号出发找配对的闭括号；找不到（还没输完）返回 null。 */

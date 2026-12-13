@@ -101,12 +101,15 @@ class ParamModelTest {
     }
 
     @Test
-    fun `validateParamName 拒绝空名和超长名`() {
+    fun `validateParamName 拒绝空名和多字母名`() {
         assertEquals("请输入变量名", validateParamName("", emptyList()))
         assertEquals("请输入变量名", validateParamName("   ", emptyList()))
-        val tooLong = validateParamName("abcdefghij", emptyList())
-        assertNotNull(tooLong)
-        assertTrue(tooLong!!.contains("8"))
+        // 字母连写等于相乘（2ab = 2×a×b），滑块名只能是一个字母
+        listOf("ab", "abc", "abcdefghij").forEach { multi ->
+            val message = validateParamName(multi, emptyList())
+            assertNotNull("$multi 应当被拒绝", message)
+            assertTrue("错误信息要说明只能一个字母：$message", message!!.contains("一个字母"))
+        }
     }
 
     @Test
